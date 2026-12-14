@@ -45,3 +45,16 @@ jobs:
       - uses: ramsey/composer-install@v3
       - run: vendor/bin/php-cs-fixer check --diff
       - run: vendor/bin/phpstan analyse --no-progress
+
+  # One check to require in branch protection: it stays the same name when the
+  # matrix above grows a PHP version.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [tests, quality]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded
+        run: |
+          test "${{ needs.tests.result }}" = "success"
+          test "${{ needs.quality.result }}" = "success"
