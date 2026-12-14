@@ -20,12 +20,12 @@ Every term of the model, as described in the README. Unchanged by the readers ad
 
 ## UN/CEFACT CII (D16B)
 
-Root `rsm:CrossIndustryInvoice` in `urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100`, the EN 16931 CII syntax (EN 16931-3-3). This is also the XML of Factur-X, ZUGFeRD 2.x and XRechnung CII. Every term of the model is read, with the paths of the EN 16931 syntax binding.
+Root `rsm:CrossIndustryInvoice` in `urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100`, the EN 16931 CII syntax (EN 16931-3-3). This is also the XML of Factur-X, ZUGFeRD 2.x and XRechnung CII. The terms of the model are read with the paths of the EN 16931 syntax binding, except those listed at the end of this section.
 
 CII-specific behaviour:
 
 - **Dates** are `udt:DateTimeString` / `udt:DateString` / `qdt:DateTimeString` with a `format` qualifier. Only `102` (CCYYMMDD) is accepted, which is the only one EN 16931 allows. A missing qualifier is read as 102 when the value has that shape. Any other qualifier, or a value that is not a real CCYYMMDD date, throws `InvalidValueException` naming the value.
-- **Credit notes** have no root of their own. `Invoice::$isCreditNote` is true when the type code (BT-3) is one EN 16931 lists as a credit note: 81, 83, 261, 262, 296, 308, 381, 396, 420, 458, 532. Note that the model's doc comment for `isCreditNote` still speaks of UBL structure: for CII the type code is the structure.
+- **Credit notes** have no root of their own. `Invoice::$isCreditNote` is true when the type code (BT-3) is one EN 16931 lists as a credit note: 81, 83, 261, 262, 296, 308, 381, 396, 420, 458, 532.
 - **Tax registrations** are read by `schemeID`: `VA` is the VAT identifier (BT-31 / BT-48 → `vatId`), `FC` the tax number (BT-32 → `taxRegistrationId`).
 - **Due date** (BT-9) is read from `SpecifiedTradePaymentTerms/DueDateDateTime` into `Invoice::$dueDate`; `PaymentMeans::$dueDate` stays null.
 - **Remittance information** (BT-83, `PaymentReference`) and the **mandate reference** (BT-89, `DirectDebitMandateID`) exist once per document in CII but per payment means in the model: every `PaymentMeans` gets the same value.
@@ -36,7 +36,7 @@ CII-specific behaviour:
 - **Account** (BT-84): `IBANID`, else `ProprietaryID`.
 - **Notes**: `IncludedNote/Content`; the subject code is dropped (the model has no field for it).
 
-Not read, because the model has no field: BT-8 (VAT point date code), BT-17, BT-18, BT-90 (creditor identifier), BG-18 (card), BT-148 (gross price) and price discounts, line object identifier, item attributes and classification, delivery note and despatch references, seller tax representative (BG-11). Lines nested with `ParentLineID` (Factur-X EXTENDED) are read as flat lines.
+Not read yet, although the model has a field for them: BT-8 (VAT point date code), BT-18 (invoiced object identifier, `AdditionalReferencedDocument` type code `130`), BG-18 (card), BT-147 / BT-148 (price discount and gross price), BT-158 (item classification), BT-159 (country of origin), BG-32 (item attributes), seller tax representative (BG-11). Not read, because the model has no field: BT-17, BT-90 (creditor identifier), line object identifier, delivery note and despatch references. Lines nested with `ParentLineID` (Factur-X EXTENDED) are read as flat lines.
 
 ZUGFeRD 1.0 (`urn:ferd:CrossIndustryDocument:invoice:1p0`) is a different, older schema and is refused as unsupported.
 

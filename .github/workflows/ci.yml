@@ -1,12 +1,29 @@
 name: CI
 
+# Pull requests, including those from forks, run with `pull_request` (never
+# `pull_request_target`): the fork's code gets a read-only token and no secrets,
+# and nothing here needs a secret.
+#
+# No `paths-ignore`: a pull request that touches only ignored paths would never
+# start this workflow, so the required `CI passed` check would stay pending and
+# the pull request could not be merged. Documentation-only changes therefore run
+# the full workflow; it takes a few minutes.
 on:
   push:
     branches: [main]
   pull_request:
+  # The release workflow runs the same jobs on the tagged commit.
+  workflow_call:
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels the run for the commit it supersedes.
+# Every other run (main, the release workflow) gets a group of its own, keyed by
+# its run id, so it is never cancelled or held back by another run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: true
 
 jobs:
   tests:
@@ -44,7 +61,9 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
+      - run: composer validate --strict
       - uses: ramsey/composer-install@v3
+      - run: composer audit
       - run: vendor/bin/php-cs-fixer check --diff
       - run: vendor/bin/phpstan analyse --no-progress
 

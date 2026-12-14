@@ -1,0 +1,67 @@
+name: Bug report
+description: Something is read wrongly, refused, or validated wrongly, or the library fails.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach real invoices.** Issues are public. Reduce the document to the
+        smallest one that shows the problem and replace names, addresses, tax and
+        company IDs, bank accounts, amounts and item descriptions with invented values.
+
+        Security problems (unsafe handling of hostile files, leaked credentials) belong
+        in a private report on the Security tab, not here.
+  - type: input
+    id: version
+    attributes:
+      label: Library version
+      description: Output of `composer show martive/einvoice | grep versions`, or the commit.
+    validations:
+      required: true
+  - type: input
+    id: php
+    attributes:
+      label: PHP version
+      placeholder: "8.4.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Reading (UBL, CII, PDF, ISDOC)
+        - Validation
+        - Building or writing
+        - Slovak helpers
+        - SAPI-SK client
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code you ran
+      render: php
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected and what happened
+      description: For validation, give the rule ID and the message. For an exception, its class and message.
+    validations:
+      required: true
+  - type: textarea
+    id: document
+    attributes:
+      label: Minimal anonymised document
+      description: Paste the smallest invented or anonymised document that shows the problem.
+      render: xml
+  - type: checkboxes
+    id: no-real-data
+    attributes:
+      label: Data
+      options:
+        - label: The document and the text above contain no real invoice, personal data, business data or credentials.
+          required: true

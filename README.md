@@ -1,9 +1,17 @@
 # einvoice
 
-Read, validate and build European e-invoices (EN 16931 / Peppol BIS Billing 3.0) in PHP.
-One typed invoice model, country rules as plug-in profiles. No Java, no framework.
+[![CI](https://github.com/martivesro/einvoice/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/martivesro/einvoice/actions/workflows/ci.yml)
 
-> **Status: early.** Reading, validation and building (UBL writer) work and are tested. The API can change before 1.0.
+Read, validate and build European e-invoices (EN 16931 / Peppol BIS Billing 3.0) in PHP.
+
+- **Read** UBL, CII, Factur-X / ZUGFeRD PDFs and ISDOC into one typed invoice model.
+- **Validate** against the EN 16931 and Peppol BIS Billing 3.0 rules, plus the rules of the seller's country.
+- **Build** an invoice with totals and VAT calculated, and **write** it as Peppol UBL.
+- **Slovakia first:** the Slovak Peppol rules, identifier helpers and a client for SAPI-SK, the API of Slovak Peppol providers. Other countries are added on request.
+
+Country rules are plug-in profiles. No Java, no framework.
+
+> **Status: pre-1.0.** Reading, validation, building and writing work and are tested. The SAPI-SK client and the written output have not been used with a real provider yet, and the validation is our own implementation of the rules, not the official one (see [Roadmap](#roadmap)). The API may change in minor versions before 1.0; every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Countries
 
@@ -44,7 +52,7 @@ Pass the bytes of the file as received; the reader tells the format by itself:
 | Format | Status |
 |---|---|
 | UBL 2.1 `Invoice` / `CreditNote` (Peppol BIS Billing 3.0 and other EN 16931 UBL variants), bare or inside an SBDH envelope | Reads every term of the model |
-| UN/CEFACT CII D16B (`CrossIndustryInvoice`, EN 16931 CII, XRechnung CII) | Reads every term of the model |
+| UN/CEFACT CII D16B (`CrossIndustryInvoice`, EN 16931 CII, XRechnung CII) | Reads the terms of the model except a few listed in [docs/formats.md](docs/formats.md#uncefact-cii-d16b) |
 | Factur-X / ZUGFeRD 2.x PDF, XRechnung in PDF | Takes the embedded XML out of the PDF and reads it as CII or UBL; needs `ext-zlib`. Encrypted PDFs are refused. ZUGFeRD 1.0 is not read |
 | ISDOC 6.x (`.isdoc`), ISDOCX archive, ISDOC.PDF | Reads what corresponds to EN 16931 (not an EN 16931 syntax; see [docs/formats.md](docs/formats.md)) |
 
@@ -244,10 +252,22 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 
 ## Roadmap
 
-- **Validate the XML** against the UBL 2.1 schema, as a separate optional step.
-- **More syntaxes** on request: ZUGFeRD 1.0, ISDOC before 6.0, national formats.
-
-Out of scope: running a Peppol Access Point (AS4). Use a certified provider for transport.
+| Status | What | Notes |
+|---|---|---|
+| **Done, in 0.1.0** | Reading UBL 2.1, CII D16B, Factur-X / ZUGFeRD 2.x PDF, ISDOC 6.x / ISDOCX | Into one model; safe on hostile input. ZUGFeRD 1.0 and encrypted PDFs are not read |
+| **Done, in 0.1.0** | Validation: EN 16931, Peppol BIS Billing 3.0, Slovak rules | Our own implementation, written from the published rule definitions; not the official Schematron and not a certification tool. Gaps are listed in [docs/rules.md](docs/rules.md) |
+| **Done, in 0.1.0** | Building and writing UBL 2.1 (Peppol BIS Billing 3.0) | Checked by our validator and the UBL 2.1 XSD in the tests; not yet run through the official Schematron or sent through a real provider |
+| **Done, in 0.1.0** | Slovakia: profile, identifier helpers, SAPI-SK client | The SAPI-SK client is built from the public specification and tested against a fake HTTP client only; it has not been run against a real provider |
+| Next | More country profiles | On request: [open an issue](https://github.com/martivesro/einvoice/issues/new/choose) with the country, its rule set and a sample |
+| Next | CII reader: the terms it does not read yet | BT-8, BT-18, BG-11, BG-18, BT-147 / BT-148, BT-158, BT-159, BG-32 ([docs/formats.md](docs/formats.md#uncefact-cii-d16b)) |
+| Next | Laravel bridge, `martive/einvoice-laravel` | The [Symfony bridge](https://github.com/martivesro/einvoice-symfony) is a separate package |
+| Next | Validating the XML against the UBL 2.1 schema | As a separate, optional package; the schemas are not MIT ([docs/decisions.md](docs/decisions.md)) |
+| Next | `martive/einvoice-rules-eu` | An optional package under EUPL-1.2 with the official rule set |
+| Next | Terms the model lacks | BT-15 (receiving advice), BT-16 (despatch advice), BT-17 (tender or lot reference), BT-90 (creditor identifier), BT-128 (line object identifier), the list version of an item classification, the scheme of a non-VAT tax registration, a second VAT identifier or tax registration on a party |
+| Next | CII writer | Today only UBL is written |
+| Later / on request | More syntaxes | ZUGFeRD 1.0, ISDOC before 6.0 |
+| Later / on request | Countries with their own domestic format | For example Poland (KSeF) or Italy (FatturaPA): a new reader and writer each, not a profile |
+| Out of scope | Peppol Access Point (AS4 transport, SMP publishing) | Use a certified provider for transport, for example through the SAPI-SK client |
 
 ## How to add a country
 
@@ -314,6 +334,18 @@ composer check                # code style, PHPStan (max + strict rules), PHPUni
 ```
 
 Design decisions are recorded in [docs/decisions.md](docs/decisions.md).
+
+## Contributing
+
+Bug reports, country requests and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, the checks, the coding rules and how to add a country, a rule or an input format. Never attach real invoices to issues; use an invented or anonymised document. Official Schematron, XSD and example files must not be copied into the repository (see the licensing section there).
+
+## Security
+
+Please report vulnerabilities privately, not in a public issue: see [SECURITY.md](SECURITY.md).
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 

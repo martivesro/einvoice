@@ -3,6 +3,7 @@
     "description": "Read, validate and build EN 16931 / Peppol e-invoices in PHP, with country profiles. Slovakia first.",
     "type": "library",
     "license": "MIT",
+    "homepage": "https://github.com/martivesro/einvoice",
     "keywords": [
         "e-invoice",
         "einvoice",
@@ -17,6 +18,11 @@
             "name": "Martive s.r.o."
         }
     ],
+    "support": {
+        "issues": "https://github.com/martivesro/einvoice/issues",
+        "source": "https://github.com/martivesro/einvoice",
+        "security": "https://github.com/martivesro/einvoice/security/policy"
+    },
     "require": {
         "php": ">=8.2",
         "ext-dom": "*",
@@ -62,5 +68,10 @@
     },
     "config": {
         "sort-packages": true
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
     }
 }

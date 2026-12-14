@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ['*']
+
+  # composer.lock is not committed (this is a library), so Dependabot proposes
+  # changes to the constraints in composer.json, mostly when a new major
+  # version falls outside them.
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      composer:
+        patterns: ['*']
+    ignore:
+      # PHPUnit 12 needs PHP 8.3; the library supports PHP 8.2.
+      - dependency-name: phpunit/phpunit
+        update-types: ['version-update:semver-major']

@@ -27,7 +27,10 @@ final readonly class Invoice
         public Party $seller,
         public Party $buyer,
         public Totals $totals,
-        /** True when the document is a credit note by structure (UBL CreditNote), whatever its type code. */
+        /**
+         * True when the document is a credit note. UBL: the CreditNote root, whatever the type code.
+         * CII and ISDOC have one root for both, so there it follows the type code (BT-3 in CII, DocumentType in ISDOC).
+         */
         public bool $isCreditNote = false,
         /** BT-1 */
         public ?string $number = null,

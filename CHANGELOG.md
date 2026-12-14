@@ -1,0 +1,93 @@
+# Changelog
+
+All notable changes to this library are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). Before 1.0, a minor version (0.x.0)
+may contain breaking changes; they are listed under "Changed" or "Removed" with
+what to do about them.
+
+## [Unreleased]
+
+## [0.1.0] - unreleased
+
+The first public release. Slovakia is the first country with its own profile;
+reading and EN 16931 / Peppol validation work for invoices from any country.
+
+### Reading
+
+- `InvoiceReader::read()` takes the bytes of a file as received and tells the
+  format by itself. Everything is read into one typed EN 16931 model
+  (`Model\Invoice`); property doc comments carry the business term number (BT-…).
+- UBL 2.1 `Invoice` and `CreditNote` (Peppol BIS Billing 3.0 and other EN 16931
+  UBL variants), bare or inside an SBDH envelope.
+- UN/CEFACT CII D16B (EN 16931 CII, XRechnung CII). Credit notes are told by
+  type code. A few terms of the model are not read from CII yet; they are
+  listed in docs/formats.md.
+- Factur-X / ZUGFeRD 2.x and XRechnung embedded in a PDF (needs `ext-zlib`).
+  Encrypted PDFs and ZUGFeRD 1.0 are not read.
+- ISDOC 6.x, ISDOCX archives and ISDOC.PDF, mapped where ISDOC corresponds to
+  EN 16931 (see docs/formats.md).
+- `FormatSniffer::sniff()` and `FormatSniffer::container()` decide from the
+  first bytes whether a file is worth parsing.
+- Readers are lenient: a missing term is `null`. Amounts are
+  `Brick\Math\BigDecimal`, never floats.
+
+### Validation
+
+- `Validator::default()` runs the EN 16931 rules, the syntax-independent Peppol
+  BIS Billing 3.0 rules and the rules of the seller's country when a profile
+  exists for it; `Validator::en16931()` runs the EN 16931 rules only.
+- Opt-in plausibility checks of our own (`Extra\SanityRules`, prefix `MRT-`,
+  warnings only).
+- Country profiles (`Country\CountryProfile`, `Country\CountryProfiles`) as the
+  extension point for national rules.
+- Caveat: this is our own implementation of the published rules, not the
+  official Schematron and not a certification tool. Rules about the XML itself
+  are out of its reach, and a few rules are not implemented. The full list is
+  in docs/rules.md.
+
+### Building and writing
+
+- `Builder\InvoiceBuilder` builds an invoice or credit note and calculates line
+  amounts, document totals and the VAT breakdown the way EN 16931 checks them.
+- `Writer\InvoiceWriter` writes UBL 2.1 `Invoice` or `CreditNote` in schema
+  order, without empty elements and without inventing values. It throws
+  `UnwritableInvoiceException` instead of dropping a term UBL cannot carry.
+- Read → write → read gives the same model for our fixtures and every official
+  Peppol example used in the tests.
+- Caveat: written documents are checked by this library's validator and, in the
+  tests, against the OASIS UBL 2.1 XSD. They have not been run through the
+  official Peppol Schematron or sent through a real provider. CII and ISDOC are
+  read, not written.
+
+### Slovakia
+
+- `Country\Sk\SlovakProfile` with the Peppol Slovak rules SK-R-001 to SK-R-007
+  (warnings, as in the Peppol release in force).
+- Identifier helpers: `Ico`, `Dic`, `IcDph`, `ParticipantId`, `TaxIds`.
+- `VariableSymbol` finds the variable symbol and says where it came from.
+- `SlovakParty` and `SlovakPayment` fill builder input from DIČ, IČO, IČ DPH,
+  IBAN and variable symbol.
+
+### SAPI-SK client
+
+- `Country\Sk\Sapi\SapiClient` for the Slovak standard API between business
+  software and a Peppol provider (SAPI-SK 1.0.0): list, fetch and acknowledge
+  received documents, and send a UBL document. Speaks HTTP through PSR-18 /
+  PSR-17 interfaces; bring your own HTTP client.
+- Reading never acknowledges; `acknowledge()` is a separate call.
+- Typed exceptions for every error class of the specification.
+- Caveat: built from the public OpenAPI document and tested only against a fake
+  HTTP client. It has not been run against a real provider.
+
+### Safety
+
+- XML with a DOCTYPE is refused, the network is never used, and input is limited
+  to 20 MB by default, so XXE and entity-expansion attacks stop before parsing.
+- PDFs and ISDOCX (ZIP) archives are read in memory with limits on size, object
+  and entry counts, nesting and decompressed bytes; ZIP entry names that could
+  escape a directory are refused.
+- The SAPI-SK client keeps the client secret and access tokens out of exception
+  messages and `var_dump()` / `print_r()` output.
+- Every exception the library throws for these cases implements
+  `Exception\EInvoiceException`.

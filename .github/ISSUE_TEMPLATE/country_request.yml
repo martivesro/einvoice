@@ -1,0 +1,48 @@
+name: Country request
+description: Ask for country rules and helpers for a country that is not supported yet.
+labels: [country]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reading and EN 16931 / Peppol validation already work for invoices from any
+        country. A country profile adds the country's own rules and helpers. Requests
+        decide the order in which countries are added.
+
+        **Do not attach real invoices.** Issues are public. Use an invented or fully
+        anonymised sample.
+  - type: input
+    id: country
+    attributes:
+      label: Country
+      placeholder: "Czechia (CZ)"
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: Rule set you must follow
+      description: |
+        The specification the country requires (for example the national rules in
+        Peppol BIS Billing 3.0, or a national CIUS), with links to its published
+        rules, and the date from which it applies.
+    validations:
+      required: true
+  - type: textarea
+    id: needs
+    attributes:
+      label: What you need
+      description: Validation rules, identifier helpers, a national delivery API, a domestic format? What do you use the library for?
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample invoice
+      description: An invented or anonymised invoice in the format the country uses, or a link to an official public example.
+      render: xml
+  - type: checkboxes
+    id: no-real-data
+    attributes:
+      label: Data
+      options:
+        - label: The sample and the text above contain no real invoice, personal data, business data or credentials.
+          required: true
