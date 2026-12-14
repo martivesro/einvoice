@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Downloads the official Peppol BIS Billing 3.0 example files for local tests.
+# OpenPeppol publishes them without a licence, so they are fetched on demand
+# and never committed (tests/fixtures/official is git-ignored).
+set -euo pipefail
+base="https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/master/rules/examples"
+target="$(cd "$(dirname "$0")/.." && pwd)/tests/fixtures/official"
+mkdir -p "$target"
+for name in Allowance-example Vat-category-S base-creditnote-correction base-example \
+            base-example_profile02 base-negative-inv-correction sales-order-example \
+            vat-category-E vat-category-O vat-category-Z; do
+    curl --fail --silent --show-error --location "$base/$name.xml" --output "$target/$name.xml"
+    echo "fetched $name.xml"
+done
