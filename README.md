@@ -81,12 +81,52 @@ Ico::isValid('12345679');                      // checksum
 IcDph::isValid('SK2021234567');
 ```
 
+## Fetch received invoices (SAPI-SK)
+
+> **Status: built from the public specification only.** Implements SAPI-SK 1.0.0 as published in the official OpenAPI document ([sapi-sk.sk/openapi.json](https://www.sapi-sk.sk/openapi.json), read 14 December 2026). Tested only against a fake HTTP client. **Not yet tested against any real provider.** Reports from real use are welcome.
+
+SAPI-SK is the Slovak standard API between business software and a Peppol provider ("digitálny poštár"). The client speaks HTTP through PSR-18 and PSR-17 interfaces, so you bring the HTTP client you already use, for example `symfony/http-client` (plus `nyholm/psr7`) or `guzzlehttp/guzzle`:
+
+```bash
+composer require symfony/http-client nyholm/psr7
+```
+
+```php
+use Martive\EInvoice\Country\Sk\ParticipantId;
+use Martive\EInvoice\Country\Sk\Sapi\{ClientCredentials, ReceivedDocumentStatus, SapiClient};
+use Martive\EInvoice\Reader\InvoiceReader;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Symfony\Component\HttpClient\Psr18Client;
+
+$factory = new Psr17Factory();
+$sapi = new SapiClient(
+    'https://your-provider.example/sapi',              // the provider's SAPI base URL
+    new ClientCredentials($clientId, $clientSecret),
+    ParticipantId::fromDic('2021234567'),              // the company you act for
+    new Psr18Client(),
+    $factory,
+    $factory,
+);
+
+foreach ($sapi->listReceived(ReceivedDocumentStatus::Received) as $summary) {
+    $document = $sapi->fetchDocument($summary->documentId); // raw bytes: $document->payload
+    $invoice  = (new InvoiceReader())->read($document->payload)->invoice; // or $sapi->fetchInvoice($id)
+    // ... store it safely, then:
+    $sapi->acknowledge($summary->documentId);
+}
+```
+
+**Reading does not acknowledge.** Listing and fetching leave the document untouched; only `acknowledge()` tells the provider the document was handed over to software. Acknowledge after you have stored it. If two systems read the same inbox, let only one of them acknowledge.
+
+Tokens are fetched on demand, reused until shortly before they expire and refreshed once on a 401. To share tokens between processes, implement `TokenStore` on your cache. Provider differences (token endpoint, extra headers such as a tenant id, size limits) go into `SapiOptions`. Errors are typed: `AuthenticationFailedException`, `AccessDeniedException`, `NotFoundException`, `RateLimitedException` (with `retryAfterSeconds`), `ProviderRejectedException` (with the provider's error code and details), `ProviderServerException`, `TransportException`, `UnexpectedResponseException`, `ResponseTooLargeException`; all implement `EInvoiceException`. Messages never contain the client secret or a token.
+
+Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new SendMetadata(...), $idempotencyKey)` returns the provider's synchronous answer (technical receipt only). **Not implemented**, because the specification does not define them: status lookup of sent documents, PDF or attachment downloads, webhooks and other provider extensions. The token renew and revoke operations exist in the spec but are not used.
+
 ## Roadmap
 
 - **Validate**: structure, totals and business rules, plus the rules of the invoice's country.
 - **Build**: typed model → valid Peppol BIS 3.0 XML.
 - **More syntaxes**: CII, Factur-X / ZUGFeRD, ISDOC.
-- **SAPI-SK client**: fetch received invoices from a Slovak provider.
 
 Out of scope: running a Peppol Access Point (AS4). Use a certified provider for transport.
 

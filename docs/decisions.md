@@ -36,3 +36,27 @@ Why the project is shaped the way it is. Add to the bottom; do not rewrite histo
 | 0.3 | SAPI-SK client (receive) |
 | 0.4 | Writer / builder, SAPI-SK send |
 | 0.5 | CII, ISDOC, Factur-X readers |
+
+## 2026-12-14: SAPI-SK client
+
+**Source of truth: the official OpenAPI document,** SAPI-SK 1.0.0 (OpenAPI 3.0.3) at https://www.sapi-sk.sk/openapi.json. Provider documentation (eFaktúra, Verteco) was read only to see where real providers deviate. Where earlier notes disagreed with the spec, the spec won: the token request is JSON, not form-encoded; the received document comes as JSON with the XML in `payload`, not as a raw XML body; send takes `metadata` + `payload`, not bare XML; there is no status lookup for sent documents.
+
+**Lives in `Country\Sk\Sapi`.** SAPI-SK is a Slovak national API, so it belongs to the Slovak profile, like the "optional delivery API client" the profile design foresees.
+
+**PSR-18/17 interfaces only.** The library requires `psr/http-client`, `psr/http-factory`, `psr/http-message` and `psr/clock` (all interface packages) and no HTTP client. Apps already have one, and pinning Guzzle or Symfony would cause version conflicts. Tests use `nyholm/psr7` and an in-test fake client.
+
+**Reading never acknowledges.** `acknowledge()` is a separate, explicit call. Acknowledging tells the provider the document reached software; doing it implicitly on fetch would lose documents for a second consumer and on crashes between download and storage.
+
+**Tokens: client credentials only, refresh token unused.** A new access token is fetched when the cached one is within 60 seconds of expiry (PSR-20 clock, so it is testable) or after a 401, which triggers exactly one refresh and one retry. `/auth/renew` is not used: the credentials are always at hand, and refresh-token rotation with reuse detection (eFaktúra revokes the whole token family) adds a failure mode for no gain. Tokens live in a `TokenStore` (in-memory by default) so apps can share them across processes; keys never derive from the secret.
+
+**No PSR-3 logger.** Every failure is an exception with enough context (operation, status, SAPI code, correlation id); a logger would only duplicate that and add another place where secrets could leak.
+
+**Secrets stay out of messages.** The client secret and bearer tokens are replaced by "[redacted]" in every exception message and parsed error field, and a PSR-18 exception whose own message contains one is not chained as "previous". Credentials, tokens and the client hide secrets from `var_dump()`/`print_r()`.
+
+**Lenient parsing, strict where silence would hide data.** Unknown fields are ignored and missing optional fields read as null, but a list without `documents`, a list entry without `documentId`, a document without `payload` or malformed JSON throw `UnexpectedResponseException`: reading those as "empty" would silently hide invoices. Responses are read up to a byte limit (64 MB), payloads up to 20 MB, matching the XML reader.
+
+**Provider differences go into `SapiOptions`:** token endpoint (path or absolute URL), optional scope, static extra headers (e.g. a tenant header), byte limits. Plain http is refused unless explicitly allowed. No named provider presets: both providers whose documentation was read use the spec's paths, so a preset would only hold a base URL.
+
+**Errors follow the spec's status table:** 401/423 → authentication failed, 403 → access denied, 404 → not found, 429 → rate limited (with Retry-After), other 4xx → rejected by provider, 5xx → provider server error. Both the SAPIError envelope and the RFC 6749 OAuth error shape (seen at one provider's token endpoint) are read.
+
+**Send included in 0.3,** because the spec defines it fully and it costs little: the client fills in the sender from its participant id, always adds the SHA-256 checksum, and requires an Idempotency-Key from the caller. A REJECTED status is returned, not thrown.
