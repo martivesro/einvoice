@@ -9,7 +9,11 @@ use Brick\Math\BigDecimal;
 /** BG-25 */
 final readonly class InvoiceLine
 {
-    /** @param list<AllowanceCharge> $allowancesCharges */
+    /**
+     * @param list<AllowanceCharge> $allowancesCharges BG-27 / BG-28
+     * @param list<Identifier>      $classifications   BT-158, the scheme being the code list (UNTDID 7143)
+     * @param list<ItemAttribute>   $attributes        BG-32
+     */
     public function __construct(
         /** BT-126 */
         public ?string $id = null,
@@ -45,5 +49,13 @@ final readonly class InvoiceLine
         public ?string $accountingCost = null,
         /** BT-132 */
         public ?string $orderLineReference = null,
+        /** The price discount: amount BT-147, base amount BT-148 (the gross price). */
+        public ?AllowanceCharge $priceAllowanceCharge = null,
+        /** Unit code of BT-149, which must match BT-130. */
+        public ?string $priceBaseQuantityUnitCode = null,
+        public array $classifications = [],
+        /** BT-159: ISO 3166-1 alpha-2. */
+        public ?string $originCountry = null,
+        public array $attributes = [],
     ) {}
 }

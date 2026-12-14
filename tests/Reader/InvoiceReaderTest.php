@@ -12,6 +12,7 @@ use Martive\EInvoice\Model\Address;
 use Martive\EInvoice\Model\BankAccount;
 use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
+use Martive\EInvoice\Model\ItemAttribute;
 use Martive\EInvoice\Reader\Envelope;
 use Martive\EInvoice\Reader\InvoiceReader;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -193,6 +194,97 @@ final class InvoiceReaderTest extends TestCase
             ),
             $result->envelope,
         );
+    }
+
+    public function testReadsTheTermsTheValidatorNeedsBeyondTheBasics(): void
+    {
+        $invoice = (new InvoiceReader())->read(<<<'XML'
+            <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+                     xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+                     xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+              <cbc:IssueDate>2027-02-02+01:00</cbc:IssueDate>
+              <cac:InvoicePeriod>
+                <cbc:StartDate>2027-01-01</cbc:StartDate>
+                <cbc:DescriptionCode>35</cbc:DescriptionCode>
+              </cac:InvoicePeriod>
+              <cac:TaxRepresentativeParty>
+                <cac:PartyName><cbc:Name>Zástupca s.r.o.</cbc:Name></cac:PartyName>
+                <cac:PostalAddress><cac:Country><cbc:IdentificationCode>SK</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+                <cac:PartyTaxScheme>
+                  <cbc:CompanyID>SK2120000006</cbc:CompanyID>
+                  <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+                </cac:PartyTaxScheme>
+              </cac:TaxRepresentativeParty>
+              <cac:PaymentMeans>
+                <cbc:PaymentMeansCode>48</cbc:PaymentMeansCode>
+                <cac:CardAccount><cbc:PrimaryAccountNumberID>411111******1111</cbc:PrimaryAccountNumberID></cac:CardAccount>
+              </cac:PaymentMeans>
+              <cac:InvoiceLine>
+                <cbc:ID>1</cbc:ID>
+                <cbc:InvoicedQuantity unitCode="C62">10</cbc:InvoicedQuantity>
+                <cac:AllowanceCharge>
+                  <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+                  <cbc:Amount>5.00</cbc:Amount>
+                </cac:AllowanceCharge>
+                <cac:Item>
+                  <cbc:Name>Kniha</cbc:Name>
+                  <cac:OriginCountry><cbc:IdentificationCode>CZ</cbc:IdentificationCode></cac:OriginCountry>
+                  <cac:CommodityClassification>
+                    <cbc:ItemClassificationCode listID="STI">86101710</cbc:ItemClassificationCode>
+                  </cac:CommodityClassification>
+                  <cac:CommodityClassification>
+                    <cbc:ItemClassificationCode>9999</cbc:ItemClassificationCode>
+                  </cac:CommodityClassification>
+                  <cac:AdditionalItemProperty>
+                    <cbc:Name>Väzba</cbc:Name>
+                    <cbc:Value>tvrdá</cbc:Value>
+                  </cac:AdditionalItemProperty>
+                  <cac:AdditionalItemProperty>
+                    <cbc:Name>Farba</cbc:Name>
+                  </cac:AdditionalItemProperty>
+                </cac:Item>
+                <cac:Price>
+                  <cbc:PriceAmount>10.00</cbc:PriceAmount>
+                  <cbc:BaseQuantity unitCode="C62">1</cbc:BaseQuantity>
+                  <cac:AllowanceCharge>
+                    <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+                    <cbc:Amount>2.00</cbc:Amount>
+                    <cbc:BaseAmount>12.00</cbc:BaseAmount>
+                  </cac:AllowanceCharge>
+                </cac:Price>
+              </cac:InvoiceLine>
+            </Invoice>
+            XML)->invoice;
+
+        self::assertSame('2027-02-02', $invoice->issueDate?->format('Y-m-d'), 'The timezone suffix of a date is dropped.');
+        self::assertSame('35', $invoice->period?->descriptionCode);
+        self::assertSame('Zástupca s.r.o.', $invoice->taxRepresentative?->displayName());
+        self::assertSame('SK2120000006', $invoice->taxRepresentative->vatId);
+        self::assertSame('SK', $invoice->taxRepresentative->address?->countryCode);
+        self::assertSame('411111******1111', $invoice->paymentMeans[0]->cardNumber);
+
+        $line = $invoice->lines[0];
+        self::assertCount(1, $line->allowancesCharges, 'The price discount is not a line allowance.');
+        self::assertDecimal('2.00', $line->priceAllowanceCharge?->amount);
+        self::assertDecimal('12.00', $line->priceAllowanceCharge?->baseAmount);
+        self::assertFalse($line->priceAllowanceCharge?->isCharge);
+        self::assertSame('C62', $line->priceBaseQuantityUnitCode);
+        self::assertSame('CZ', $line->originCountry);
+        self::assertEquals([new Identifier('86101710', 'STI'), new Identifier('9999')], $line->classifications);
+        self::assertEquals([new ItemAttribute('Väzba', 'tvrdá'), new ItemAttribute('Farba')], $line->attributes);
+        self::assertNull($invoice->lines[0]->period);
+    }
+
+    public function testTheSampleInvoiceHasNoneOfTheRarerTerms(): void
+    {
+        $invoice = (new InvoiceReader())->read(self::fixture('sk-invoice.xml'))->invoice;
+
+        self::assertNull($invoice->taxRepresentative);
+        self::assertNull($invoice->lines[0]->priceAllowanceCharge);
+        self::assertNull($invoice->lines[0]->priceBaseQuantityUnitCode);
+        self::assertSame([], $invoice->lines[0]->classifications);
+        self::assertSame([], $invoice->lines[0]->attributes);
+        self::assertNull($invoice->paymentMeans[0]->cardNumber);
     }
 
     public function testADocumentWithNothingInItStillReadsAsAnEmptyInvoice(): void

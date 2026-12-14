@@ -1,0 +1,366 @@
+# Rules
+
+Every rule this library checks, and the official rules it does not. This is our own implementation, written from the published rule definitions; it is not the official Schematron and not a certification tool. The rule IDs and severities follow Peppol BIS Billing 3.0 release 3.1.0 (validation artefacts 1.3.17, November 2026) and the EN 16931 rules it includes. Descriptions below are summaries; the official wording is at [docs.peppol.eu](https://docs.peppol.eu/poacc/billing/3.0/).
+
+`tests/Validation/RuleCoverageTest.php` keeps this table honest: every rule listed here has a test case that breaks it, with the severity shown, and every rule a test breaks is listed.
+
+## EN 16931 core
+
+`Validation\En16931\CoreRules`: 56 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `BR-01` | fatal | BT-24 | Specification identifier present |
+| `BR-02` | fatal | BT-1 | Invoice number present |
+| `BR-03` | fatal | BT-2 | Issue date present |
+| `BR-04` | fatal | BT-3 | Type code present |
+| `BR-05` | fatal | BT-5 | Currency present |
+| `BR-06` | fatal | BT-27 | Seller legal name present |
+| `BR-07` | fatal | BT-44 | Buyer name present |
+| `BR-08` | fatal | BG-5 | Seller postal address present |
+| `BR-09` | fatal | BT-40 | Seller country present |
+| `BR-10` | fatal | BG-8 | Buyer postal address present |
+| `BR-11` | fatal | BT-55 | Buyer country present |
+| `BR-12` | fatal | BT-106 | Sum of line net amounts present |
+| `BR-13` | fatal | BT-109 | Total without VAT present |
+| `BR-14` | fatal | BT-112 | Total with VAT present |
+| `BR-15` | fatal | BT-115 | Amount due present |
+| `BR-16` | fatal | BG-25 | At least one line |
+| `BR-17` | fatal | BT-59 | Payee has a name |
+| `BR-18` | fatal | BT-62 | Tax representative has a name |
+| `BR-19` | fatal | BG-12 | Tax representative has a postal address |
+| `BR-20` | fatal | BT-69 | Tax representative address has a country |
+| `BR-21` | fatal | BT-126 | Line identifier present |
+| `BR-22` | fatal | BT-129 | Line quantity present |
+| `BR-23` | fatal | BT-130 | Line unit code present |
+| `BR-24` | fatal | BT-131 | Line net amount present |
+| `BR-25` | fatal | BT-153 | Item name present |
+| `BR-26` | fatal | BT-146 | Item net price present |
+| `BR-27` | fatal | BT-146 | Item net price not negative |
+| `BR-28` | fatal | BT-148 | Item gross price not negative |
+| `BR-29` | fatal | BT-74 | Invoicing period does not end before it starts |
+| `BR-30` | fatal | BT-135 | Line period does not end before it starts |
+| `BR-31` | fatal | BT-92 | Document allowance has an amount |
+| `BR-32` | fatal | BT-95 | Document allowance has a VAT category |
+| `BR-33` | fatal | BT-97 | Document allowance has a reason or reason code |
+| `BR-36` | fatal | BT-99 | Document charge has an amount |
+| `BR-37` | fatal | BT-102 | Document charge has a VAT category |
+| `BR-38` | fatal | BT-104 | Document charge has a reason or reason code |
+| `BR-41` | fatal | BT-136 | Line allowance has an amount |
+| `BR-42` | fatal | BT-139 | Line allowance has a reason or reason code |
+| `BR-43` | fatal | BT-141 | Line charge has an amount |
+| `BR-44` | fatal | BT-144 | Line charge has a reason or reason code |
+| `BR-45` | fatal | BT-116 | VAT breakdown has a taxable amount |
+| `BR-46` | fatal | BT-117 | VAT breakdown has a VAT amount |
+| `BR-47` | fatal | BT-118 | VAT breakdown has a category |
+| `BR-48` | fatal | BT-119 | VAT breakdown has a rate (except category O) |
+| `BR-49` | fatal | BT-81 | Payment means has a type code |
+| `BR-51` | warning | BT-87 | Card number shows at most first 6 and last 4 digits |
+| `BR-52` | fatal | BT-122 | Attachment has a reference |
+| `BR-53` | fatal | BT-111 | VAT total in accounting currency present when BT-6 is |
+| `BR-54` | fatal | BG-32 | Item attribute has a name and a value |
+| `BR-56` | fatal | BT-63 | Tax representative has a VAT identifier |
+| `BR-57` | fatal | BT-80 | Deliver-to address has a country |
+| `BR-61` | fatal | BT-84 | Credit transfer (30, 58) has an account identifier |
+| `BR-62` | fatal | BT-34 | Seller electronic address has a scheme |
+| `BR-63` | fatal | BT-49 | Buyer electronic address has a scheme |
+| `BR-64` | fatal | BT-157 | Item standard identifier has a scheme |
+| `BR-65` | fatal | BT-158 | Item classification has a scheme |
+
+## EN 16931 conditions and calculations (BR-CO)
+
+`Validation\En16931\CalculationRules`: 19 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `BR-CO-03` | fatal | BT-7 | VAT point date and VAT point date code not both given |
+| `BR-CO-04` | fatal | BT-151 | Every line has a VAT category |
+| `BR-CO-09` | fatal | BT-63 | VAT identifiers start with an ISO 3166-1 code (or EL) |
+| `BR-CO-10` | fatal | BT-106 | BT-106 = sum of line net amounts |
+| `BR-CO-11` | fatal | BT-107 | BT-107 = sum of document allowances |
+| `BR-CO-12` | fatal | BT-108 | BT-108 = sum of document charges |
+| `BR-CO-13` | fatal | BT-109 | BT-109 = lines - BT-107 + BT-108 |
+| `BR-CO-14` | fatal | BT-110 | BT-110 = sum of breakdown VAT amounts |
+| `BR-CO-15` | fatal | BT-112 | BT-112 = BT-109 + BT-110 |
+| `BR-CO-16` | fatal | BT-115 | BT-115 = BT-112 - BT-113 + BT-114 |
+| `BR-CO-17` | fatal | BT-117 | Breakdown VAT = taxable x rate, rounded (tolerance below one unit) |
+| `BR-CO-18` | fatal | BG-23 | At least one VAT breakdown row |
+| `BR-CO-19` | fatal | BG-14 | Invoicing period has a start or an end |
+| `BR-CO-20` | fatal | BG-26 | Line period has a start or an end |
+| `BR-CO-21` | fatal | BT-97 | Document allowance has a reason or code |
+| `BR-CO-22` | fatal | BT-104 | Document charge has a reason or code |
+| `BR-CO-23` | fatal | BT-139 | Line allowance has a reason or code |
+| `BR-CO-24` | fatal | BT-144 | Line charge has a reason or code |
+| `BR-CO-26` | fatal | BT-29 | Seller has an identifier, legal registration identifier or VAT identifier |
+
+## EN 16931 VAT categories
+
+`Validation\En16931\VatCategoryRules`: 98 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `BR-AE-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-AE-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-AE-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-AE-04` | fatal | BT-31 | Same, for document charges |
+| `BR-AE-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-AE-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-AE-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-AE-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-AE-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-AE-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+| `BR-B-01` | fatal | BT-151 | Category B (split payment) only between Italian parties |
+| `BR-B-02` | fatal | BT-151 | Category B never together with category S |
+| `BR-E-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-E-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-E-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-E-04` | fatal | BT-31 | Same, for document charges |
+| `BR-E-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-E-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-E-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-E-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-E-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-E-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+| `BR-G-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-G-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-G-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-G-04` | fatal | BT-31 | Same, for document charges |
+| `BR-G-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-G-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-G-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-G-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-G-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-G-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+| `BR-IC-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-IC-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-IC-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-IC-04` | fatal | BT-31 | Same, for document charges |
+| `BR-IC-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-IC-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-IC-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-IC-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-IC-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-IC-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+| `BR-IC-11` | fatal | BT-72 | Category K: delivery date or invoicing period given |
+| `BR-IC-12` | fatal | BT-80 | Category K: deliver-to country given |
+| `BR-IG-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-IG-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-IG-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-IG-04` | fatal | BT-31 | Same, for document charges |
+| `BR-IG-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-IG-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-IG-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-IG-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-IG-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-IG-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+| `BR-IP-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-IP-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-IP-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-IP-04` | fatal | BT-31 | Same, for document charges |
+| `BR-IP-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-IP-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-IP-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-IP-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-IP-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-IP-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+| `BR-O-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-O-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-O-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-O-04` | fatal | BT-31 | Same, for document charges |
+| `BR-O-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-O-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-O-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-O-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-O-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-O-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+| `BR-O-11` | fatal | BG-23 | Category O: no other breakdown rows |
+| `BR-O-12` | fatal | BT-151 | Category O: every line in category O |
+| `BR-O-13` | fatal | BT-95 | Category O: every document allowance in category O |
+| `BR-O-14` | fatal | BT-102 | Category O: every document charge in category O |
+| `BR-S-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-S-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-S-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-S-04` | fatal | BT-31 | Same, for document charges |
+| `BR-S-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-S-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-S-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-S-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-S-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-S-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+| `BR-Z-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
+| `BR-Z-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
+| `BR-Z-03` | fatal | BT-31 | Same, for document allowances |
+| `BR-Z-04` | fatal | BT-31 | Same, for document charges |
+| `BR-Z-05` | fatal | BT-152 | Line VAT rate as the category requires |
+| `BR-Z-06` | fatal | BT-96 | Document allowance VAT rate as the category requires |
+| `BR-Z-07` | fatal | BT-103 | Document charge VAT rate as the category requires |
+| `BR-Z-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
+| `BR-Z-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
+| `BR-Z-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
+
+## EN 16931 code lists (BR-CL)
+
+`Validation\En16931\CodeListRules`: 20 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `BR-CL-01` | fatal | BT-3 | Type code in UNTDID 1001 (EN 16931 subset) |
+| `BR-CL-04` | fatal | BT-5 | Currency in ISO 4217 |
+| `BR-CL-05` | fatal | BT-6 | VAT accounting currency in ISO 4217 |
+| `BR-CL-06` | fatal | BT-8 | VAT point date code is 3, 35 or 432 |
+| `BR-CL-10` | fatal | BT-60 | Party identifier schemes in ISO 6523 ICD (or SEPA) |
+| `BR-CL-11` | fatal | BT-47 | Legal registration identifier schemes in ISO 6523 ICD |
+| `BR-CL-13` | fatal | BT-158 | Item classification scheme in UNTDID 7143 |
+| `BR-CL-14` | fatal | BT-80 | Address country codes in ISO 3166-1 |
+| `BR-CL-15` | fatal | BT-159 | Item country of origin in ISO 3166-1 |
+| `BR-CL-16` | fatal | BT-81 | Payment means code in UNTDID 4461 |
+| `BR-CL-17` | fatal | BT-118 | Breakdown VAT category in UNTDID 5305 |
+| `BR-CL-18` | fatal | BT-95 | Line, allowance and charge VAT category in UNTDID 5305 |
+| `BR-CL-19` | fatal | BT-98 | Allowance reason code in UNTDID 5189 |
+| `BR-CL-20` | fatal | BT-105 | Charge reason code in UNTDID 7161 |
+| `BR-CL-21` | fatal | BT-157 | Item standard identifier scheme in ISO 6523 ICD |
+| `BR-CL-22` | fatal | BT-121 | Exemption reason code in VATEX |
+| `BR-CL-23` | fatal | BT-130 | Unit codes in UN/ECE Rec. 20 / 21 |
+| `BR-CL-24` | fatal | BT-125 | Attachment MIME code allowed |
+| `BR-CL-25` | fatal | BT-49 | Electronic address schemes in EAS |
+| `BR-CL-26` | fatal | BT-71 | Delivery location scheme in ISO 6523 ICD |
+
+## EN 16931 decimals (BR-DEC)
+
+`Validation\En16931\DecimalRules`: 21 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `BR-DEC-01` | fatal | BT-92 | At most two decimals |
+| `BR-DEC-02` | fatal | BT-93 | At most two decimals |
+| `BR-DEC-05` | fatal | BT-99 | At most two decimals |
+| `BR-DEC-06` | fatal | BT-100 | At most two decimals |
+| `BR-DEC-09` | fatal | BT-106 | At most two decimals |
+| `BR-DEC-10` | fatal | BT-107 | At most two decimals |
+| `BR-DEC-11` | fatal | BT-108 | At most two decimals |
+| `BR-DEC-12` | fatal | BT-109 | At most two decimals |
+| `BR-DEC-13` | fatal | BT-110 | At most two decimals |
+| `BR-DEC-14` | fatal | BT-112 | At most two decimals |
+| `BR-DEC-15` | fatal | BT-111 | At most two decimals |
+| `BR-DEC-16` | fatal | BT-113 | At most two decimals |
+| `BR-DEC-17` | fatal | BT-114 | At most two decimals |
+| `BR-DEC-18` | fatal | BT-115 | At most two decimals |
+| `BR-DEC-19` | fatal | BT-116 | At most two decimals |
+| `BR-DEC-20` | fatal | BT-117 | At most two decimals |
+| `BR-DEC-23` | fatal | BT-131 | At most two decimals |
+| `BR-DEC-24` | fatal | BT-136 | At most two decimals |
+| `BR-DEC-25` | fatal | BT-137 | At most two decimals |
+| `BR-DEC-27` | fatal | BT-141 | At most two decimals |
+| `BR-DEC-28` | fatal | BT-142 | At most two decimals |
+
+## Peppol BIS Billing 3.0
+
+`Validation\Peppol\PeppolRules`: 52 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `PEPPOL-COMMON-R040` | fatal | BG-4 | GLN (0088): 13 digits, GS1 check digit |
+| `PEPPOL-COMMON-R041` | fatal | BG-4 | Norwegian organisation number (0192): 9 digits, modulo 11 |
+| `PEPPOL-COMMON-R042` | fatal | BG-7 | Danish CVR (0184): 8 digits, optional DK prefix |
+| `PEPPOL-COMMON-R043` | fatal | BG-7 | Belgian enterprise number (0208): 10 digits, modulo 97 |
+| `PEPPOL-COMMON-R049` | fatal | BG-7 | Swedish organisation number (0007): 10 digits, Luhn |
+| `PEPPOL-COMMON-R050` | fatal | BG-7 | Australian Business Number (0151): 11 digits, modulo 89 |
+| `PEPPOL-COMMON-R052` | fatal | BG-7 | Danish P number (0096): 10 digits |
+| `PEPPOL-COMMON-R053` | fatal | BG-7 | Danish SE number (0198): DK + 8 digits |
+| `PEPPOL-COMMON-R054` | fatal | BG-7 | Dutch KVK (0106): 8 digits |
+| `PEPPOL-COMMON-R055` | fatal | BG-7 | Dutch OIN (0190): 20 digits |
+| `PEPPOL-COMMON-R056-1` | fatal | BG-7 | Dutch VAT number (9944): NL123456789B12 |
+| `PEPPOL-COMMON-R056-2` | fatal | BT-48 | Dutch VAT identifier: NL123456789B12 |
+| `PEPPOL-COMMON-R057` | fatal | BG-7 | Dutch establishment number (0217): 12 digits |
+| `PEPPOL-COMMON-R058` | warning | BT-48 | Luxembourg VAT identifier: LU + 8 digits, modulo 89 |
+| `PEPPOL-COMMON-R062` | warning | BT-48 | Belgian VAT identifier: BE + valid enterprise number |
+| `PEPPOL-EN16931-CL001` | fatal | BT-125 | Attachment MIME code in the Peppol subset |
+| `PEPPOL-EN16931-CL002` | fatal | BT-98 | Allowance reason codes in the UNCL 5189 subset |
+| `PEPPOL-EN16931-CL003` | fatal | BT-105 | Charge reason codes in UNCL 7161 |
+| `PEPPOL-EN16931-CL006` | fatal | BT-8 | Invoice period description code in UNCL 2005 subset |
+| `PEPPOL-EN16931-CL007` | fatal | BT-5 | Currency codes (BT-5, BT-6) in ISO 4217 |
+| `PEPPOL-EN16931-CL008` | fatal | BT-34 | Electronic address schemes in EAS |
+| `PEPPOL-EN16931-P0100` | fatal | BT-3 | Invoice type code allowed by the profile |
+| `PEPPOL-EN16931-P0101` | fatal | BT-3 | Credit note type code allowed by the profile |
+| `PEPPOL-EN16931-P0104` | fatal | BT-121 | VATEX-EU-G only with category G |
+| `PEPPOL-EN16931-P0105` | fatal | BT-121 | VATEX-EU-O only with category O |
+| `PEPPOL-EN16931-P0106` | fatal | BT-121 | VATEX-EU-IC only with category K |
+| `PEPPOL-EN16931-P0107` | fatal | BT-121 | VATEX-EU-AE only with category AE |
+| `PEPPOL-EN16931-P0108` | fatal | BT-121 | VATEX-EU-D only with category E |
+| `PEPPOL-EN16931-P0109` | fatal | BT-121 | VATEX-EU-F only with category E |
+| `PEPPOL-EN16931-P0110` | fatal | BT-121 | VATEX-EU-I only with category E |
+| `PEPPOL-EN16931-P0111` | fatal | BT-121 | VATEX-EU-J only with category E |
+| `PEPPOL-EN16931-P0112` | fatal | BT-3 | Type codes 326 / 389 only DE-DE; 384 only DE-DE or SK-SK |
+| `PEPPOL-EN16931-R001` | fatal | BT-23 | Business process (BT-23) present |
+| `PEPPOL-EN16931-R002` | fatal | BT-22 | At most one note, unless both parties are German |
+| `PEPPOL-EN16931-R003` | fatal | BT-10 | Buyer reference or order reference present |
+| `PEPPOL-EN16931-R004` | fatal | BT-24 | Specification identifier is the Peppol BIS Billing 3.0 one |
+| `PEPPOL-EN16931-R005` | fatal | BT-6 | VAT accounting currency differs from the invoice currency |
+| `PEPPOL-EN16931-R007` | fatal | BT-23 | Business process is an approved Peppol profile |
+| `PEPPOL-EN16931-R010` | fatal | BT-49 | Buyer electronic address present |
+| `PEPPOL-EN16931-R020` | fatal | BT-34 | Seller electronic address present |
+| `PEPPOL-EN16931-R040` | fatal | BT-92 | Allowance/charge amount = base x percentage (0.02 tolerance) |
+| `PEPPOL-EN16931-R041` | fatal | BT-93 | Percentage needs a base amount |
+| `PEPPOL-EN16931-R042` | fatal | BT-94 | Base amount needs a percentage |
+| `PEPPOL-EN16931-R044` | fatal | BT-147 | No charge on the item price |
+| `PEPPOL-EN16931-R046` | fatal | BT-146 | Net price = gross price - price discount |
+| `PEPPOL-EN16931-R055` | fatal | BT-111 | BT-110 and BT-111 have the same sign |
+| `PEPPOL-EN16931-R061` | fatal | BT-89 | Direct debit (49, 59) has a mandate reference |
+| `PEPPOL-EN16931-R110` | fatal | BT-134 | Line period starts within the invoicing period |
+| `PEPPOL-EN16931-R111` | fatal | BT-135 | Line period ends within the invoicing period |
+| `PEPPOL-EN16931-R120` | fatal | BT-131 | Line net amount = quantity x price / base quantity + charges - allowances (0.02 tolerance) |
+| `PEPPOL-EN16931-R121` | fatal | BT-149 | Price base quantity above zero |
+| `PEPPOL-EN16931-R130` | fatal | BT-150 | Price base quantity unit = invoiced quantity unit |
+
+## Slovakia
+
+`Country\Sk\SlovakRules`, chosen when the seller country (BT-40) is SK: 7 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `SK-R-001` | warning | BG-3 | Domestic corrected invoice (384) references the corrected invoice (BG-3) |
+| `SK-R-002` | warning | BT-35 | Domestic: seller street name |
+| `SK-R-003` | warning | BT-37 | Domestic: seller city |
+| `SK-R-004` | warning | BT-38 | Domestic: seller postal code |
+| `SK-R-005` | warning | BT-50 | Domestic: buyer street name |
+| `SK-R-006` | warning | BT-52 | Domestic: buyer city |
+| `SK-R-007` | warning | BT-53 | Domestic: buyer postal code |
+
+## Our own checks (not in the default validator)
+
+`Validation\Extra\SanityRules`: 6 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `MRT-001` | warning | BT-2 | Issue date not more than 7 days (configurable) in the future |
+| `MRT-002` | warning | BT-9 | Due date not before the issue date |
+| `MRT-003` | warning | BT-84 | IBAN check digits (mod 97) for credit transfer 30 / 58 |
+| `MRT-004` | warning | BT-30 | Slovak IČO (0158) check digit |
+| `MRT-005` | warning | BT-48 | Slovak IČ DPH (SK VAT identifier) divisible by 11 |
+| `MRT-006` | warning | BT-49 | Endpoint in scheme 0245 is a ten-digit DIČ |
+## Not implemented
+
+| Rules | Why |
+|---|---|
+| `BR-50` | The model cannot express it: a credit transfer account (BG-17) always has its identifier. `BR-61` checks the case that matters, a credit transfer code without an account. |
+| `BR-55` | The reader drops a preceding invoice reference (BG-3) that has no number, so there is nothing left to check. |
+| `BR-CO-05` to `BR-CO-08` | Whether a free-text reason "indicates the same type" as its code is not decidable by a program. |
+| `BR-CL-03` | Checks the `currencyID` attribute of every amount: syntax-level, the model keeps amounts without it. |
+| `BR-CL-07`, `BR-CL-08` | Object identifiers (BT-18, BT-128) and note subject codes (BT-21) are not in the model yet. |
+| `UBL-CR-*`, `UBL-SR-*`, `UBL-DT-*` | Syntax-level rules about the UBL XML; they need the document, not the model. |
+| `PEPPOL-EN16931-R008`, `-R043`, `-R051`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, currencyID attributes, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read. |
+| `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references that the model does not carry yet. |
+| `PEPPOL-EN16931-R141` to `-R276` | Cardinality of UBL elements: syntax-level. |
+| `PEPPOL-COMMON-R044` to `-R047` | Italian IPA code, codice fiscale and partita IVA formats: not written yet. |
+| `PEPPOL-COMMON-R059` | Luxembourg matricule: we found no public definition of its check. |
+| `DE-R-*`, `DK-R-*`, `GR-R-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
+| `BR-SBDH-*` | Envelope rules: the reader unwraps the SBDH, it does not validate it. |
+
+## Assumptions a reviewer should know
+
+- **Rounding.** Sums of two-decimal amounts are rounded half up to two decimals before they are compared exactly (BR-CO-10 to -16, the -08 rules). VAT per breakdown row (BR-CO-17, BR-S-09, BR-IG-09, BR-IP-09) is accepted when it differs from the rounded `taxable x rate / 100` by less than one currency unit, compared on absolute values; at a zero rate it must round to zero. PEPPOL-EN16931-R040 and -R120 allow 0.02, R046 is exact.
+- **Missing rates.** A line, allowance or charge in categories S, Z, E, AE, K, G, L or M without a VAT rate breaks the category's -05 to -07 rule; in category O a rate must be absent.
+- **Country of a party.** PEPPOL-EN16931-R002, -P0112 and SK-R-001 take the party's country from the prefix of its VAT identifier, else from its postal address. SK-R-002 to -007 and BR-B-01 use the postal address only. The country profile is chosen by the seller's postal country (BT-40).
+- **Profiles.** A business process is approved when it is `urn:fdc:peppol.eu:2017:poacc:billing:NN:1.0` or `urn:peppol:bis:billing_with_response`; only then are P0100 / P0101 checked.
+- **BR-CL-01** accepts the UNTDID 1001 codes of the EN 16931 code list; Peppol narrows them further in P0100 / P0101.
+- **BR-CO-09** accepts any ISO 3166-1 alpha-2 prefix (and XI, 1A), plus EL for Greece as the rule text allows.

@@ -72,6 +72,8 @@ final readonly class Invoice
         public array $lines = [],
         public array $precedingInvoices = [],
         public array $attachments = [],
+        /** BG-11: the party that accounts for VAT on the seller's behalf. */
+        public ?Party $taxRepresentative = null,
     ) {}
 
     /** The due date wherever the syntax put it: the header, else the first payment means that has one. */

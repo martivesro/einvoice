@@ -15,6 +15,7 @@ use Martive\EInvoice\Model\DocumentReference;
 use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\InvoiceLine;
+use Martive\EInvoice\Model\ItemAttribute;
 use Martive\EInvoice\Model\Party;
 use Martive\EInvoice\Model\PaymentMeans;
 use Martive\EInvoice\Model\Period;
@@ -86,6 +87,9 @@ final readonly class UblReader
             lines: \array_map($this->line(...), $q->elements($r, $this->line)),
             precedingInvoices: $this->precedingInvoices(),
             attachments: \array_map($this->attachment(...), $q->elements($r, 'cac:AdditionalDocumentReference')),
+            taxRepresentative: $q->element($r, 'cac:TaxRepresentativeParty') === null
+                ? null
+                : $this->party($q->element($r, 'cac:TaxRepresentativeParty')),
         );
     }
 
@@ -193,6 +197,7 @@ final readonly class UblReader
         return $period === null ? null : new Period(
             start: $this->q->date($period, 'cbc:StartDate'),
             end: $this->q->date($period, 'cbc:EndDate'),
+            descriptionCode: $this->q->string($period, 'cbc:DescriptionCode'),
         );
     }
 
@@ -213,6 +218,7 @@ final readonly class UblReader
             mandateId: $q->string($means, 'cac:PaymentMandate/cbc:ID'),
             debitedAccountId: $q->string($means, 'cac:PaymentMandate/cac:PayerFinancialAccount/cbc:ID'),
             dueDate: $q->date($means, 'cbc:PaymentDueDate'),
+            cardNumber: $q->string($means, 'cac:CardAccount/cbc:PrimaryAccountNumberID'),
         );
     }
 
@@ -220,21 +226,23 @@ final readonly class UblReader
     private function allowancesCharges(\DOMElement $context): array
     {
         $q = $this->q;
-        $result = [];
-        foreach ($q->elements($context, 'cac:AllowanceCharge') as $element) {
-            $result[] = new AllowanceCharge(
-                isCharge: $q->bool($element, 'cbc:ChargeIndicator') ?? false,
-                amount: $q->decimal($element, 'cbc:Amount'),
-                baseAmount: $q->decimal($element, 'cbc:BaseAmount'),
-                percentage: $q->decimal($element, 'cbc:MultiplierFactorNumeric'),
-                reasonCode: $q->string($element, 'cbc:AllowanceChargeReasonCode'),
-                reason: $q->string($element, 'cbc:AllowanceChargeReason'),
-                vatCategory: $q->string($element, 'cac:TaxCategory/cbc:ID'),
-                vatRate: $q->decimal($element, 'cac:TaxCategory/cbc:Percent'),
-            );
-        }
+        return \array_map($this->allowanceCharge(...), $q->elements($context, 'cac:AllowanceCharge'));
+    }
 
-        return $result;
+    private function allowanceCharge(\DOMElement $element): AllowanceCharge
+    {
+        $q = $this->q;
+
+        return new AllowanceCharge(
+            isCharge: $q->bool($element, 'cbc:ChargeIndicator') ?? false,
+            amount: $q->decimal($element, 'cbc:Amount'),
+            baseAmount: $q->decimal($element, 'cbc:BaseAmount'),
+            percentage: $q->decimal($element, 'cbc:MultiplierFactorNumeric'),
+            reasonCode: $q->string($element, 'cbc:AllowanceChargeReasonCode'),
+            reason: $q->string($element, 'cbc:AllowanceChargeReason'),
+            vatCategory: $q->string($element, 'cac:TaxCategory/cbc:ID'),
+            vatRate: $q->decimal($element, 'cac:TaxCategory/cbc:Percent'),
+        );
     }
 
     /**
@@ -321,6 +329,19 @@ final readonly class UblReader
     private function line(\DOMElement $line): InvoiceLine
     {
         $q = $this->q;
+        $priceAllowanceCharge = $q->element($line, 'cac:Price/cac:AllowanceCharge');
+        $classifications = [];
+        foreach ($q->elements($line, 'cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode') as $code) {
+            $value = \trim($code->textContent);
+            if ($value !== '') {
+                $listId = \trim($code->getAttribute('listID'));
+                $classifications[] = new Identifier($value, $listId === '' ? null : $listId);
+            }
+        }
+        $attributes = [];
+        foreach ($q->elements($line, 'cac:Item/cac:AdditionalItemProperty') as $property) {
+            $attributes[] = new ItemAttribute($q->string($property, 'cbc:Name'), $q->string($property, 'cbc:Value'));
+        }
 
         return new InvoiceLine(
             id: $q->string($line, 'cbc:ID'),
@@ -341,6 +362,11 @@ final readonly class UblReader
             allowancesCharges: $this->allowancesCharges($line),
             accountingCost: $q->string($line, 'cbc:AccountingCost'),
             orderLineReference: $q->string($line, 'cac:OrderLineReference/cbc:LineID'),
+            priceAllowanceCharge: $priceAllowanceCharge === null ? null : $this->allowanceCharge($priceAllowanceCharge),
+            priceBaseQuantityUnitCode: $q->attribute($line, 'cac:Price/cbc:BaseQuantity', 'unitCode'),
+            classifications: $classifications,
+            originCountry: $q->string($line, 'cac:Item/cac:OriginCountry/cbc:IdentificationCode'),
+            attributes: $attributes,
         );
     }
 

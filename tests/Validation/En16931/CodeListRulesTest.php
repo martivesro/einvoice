@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Martive\EInvoice\Tests\Validation\En16931;
+
+use Martive\EInvoice\Model\Address;
+use Martive\EInvoice\Model\AllowanceCharge;
+use Martive\EInvoice\Model\Attachment;
+use Martive\EInvoice\Model\Delivery;
+use Martive\EInvoice\Model\Identifier;
+use Martive\EInvoice\Model\Party;
+use Martive\EInvoice\Model\Period;
+use Martive\EInvoice\Tests\Validation\ChecksViolations;
+use Martive\EInvoice\Tests\Validation\Edit;
+use Martive\EInvoice\Tests\Validation\ValidInvoices as V;
+use Martive\EInvoice\Validation\CodeList\CodeList;
+use Martive\EInvoice\Validation\En16931\CodeListRules;
+use Martive\EInvoice\Validation\RuleSet;
+use Martive\EInvoice\Validation\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class CodeListRulesTest extends TestCase
+{
+    use ChecksViolations;
+
+    public static function ruleSet(): RuleSet
+    {
+        return new CodeListRules();
+    }
+
+    public static function violations(): iterable
+    {
+        yield 'BR-CL-01 unknown type code' => ['BR-CL-01', Edit::invoice(['typeCode' => '999'])];
+        yield 'BR-CL-04 unknown currency' => ['BR-CL-04', Edit::invoice(['currency' => 'EURO'])];
+        yield 'BR-CL-05 unknown VAT currency' => ['BR-CL-05', Edit::invoice(['taxCurrency' => 'SKK'])];
+        yield 'BR-CL-06 unknown VAT date code' => ['BR-CL-06', Edit::invoice(['period' => new Period(descriptionCode: '5')])];
+        yield 'BR-CL-10 unknown seller identifier scheme' => ['BR-CL-10', Edit::seller(['identifiers' => [new Identifier('123', '9999')]])];
+        yield 'BR-CL-10 unknown payee identifier scheme' => ['BR-CL-10', Edit::invoice(['payee' => new Party(tradingName: 'P', identifiers: [new Identifier('1', 'XYZ')])])];
+        yield 'BR-CL-11 unknown legal identifier scheme' => ['BR-CL-11', Edit::buyer(['legalId' => new Identifier('36000124', '9950')])];
+        yield 'BR-CL-13 unknown classification scheme' => ['BR-CL-13', Edit::line(0, ['classifications' => [new Identifier('1', 'XX')]])];
+        yield 'BR-CL-14 unknown seller country' => ['BR-CL-14', Edit::seller(['address' => new Address(countryCode: 'SVK')])];
+        yield 'BR-CL-14 unknown deliver-to country' => ['BR-CL-14', Edit::invoice(['delivery' => new Delivery(address: new Address(countryCode: 'EU'))])];
+        yield 'BR-CL-15 unknown country of origin' => ['BR-CL-15', Edit::line(1, ['originCountry' => 'UK'])];
+        yield 'BR-CL-16 unknown payment means' => ['BR-CL-16', Edit::payment(['code' => '99'])];
+        yield 'BR-CL-17 unknown breakdown category' => ['BR-CL-17', Edit::subtotal(0, ['category' => 'X'])];
+        yield 'BR-CL-18 unknown line category' => ['BR-CL-18', Edit::line(0, ['vatCategory' => 's'])];
+        yield 'BR-CL-18 unknown allowance category' => ['BR-CL-18', Edit::allowanceCharge(0, ['vatCategory' => 'A'])];
+        yield 'BR-CL-19 unknown allowance reason code' => ['BR-CL-19', Edit::allowanceCharge(0, ['reasonCode' => 'FC'])];
+        yield 'BR-CL-19 unknown line allowance reason code' => ['BR-CL-19', Edit::line(0, ['allowancesCharges' => [new AllowanceCharge(false, V::d('0.00'), reasonCode: '1')]])];
+        yield 'BR-CL-20 unknown charge reason code' => ['BR-CL-20', Edit::allowanceCharge(1, ['reasonCode' => '95'])];
+        yield 'BR-CL-21 unknown item identifier scheme' => ['BR-CL-21', Edit::line(1, ['standardItemId' => new Identifier('4006381333931', 'GTIN')])];
+        yield 'BR-CL-22 unknown exemption reason' => ['BR-CL-22', Edit::subtotal(0, ['exemptionReasonCode' => 'VATEX-SK-1'], V::inCategory('E'))];
+        yield 'BR-CL-23 unknown unit' => ['BR-CL-23', Edit::line(0, ['unitCode' => 'hours'])];
+        yield 'BR-CL-23 unknown base quantity unit' => ['BR-CL-23', Edit::line(1, ['priceBaseQuantityUnitCode' => 'PCS'])];
+        yield 'BR-CL-24 unknown MIME code' => ['BR-CL-24', Edit::invoice(['attachments' => [new Attachment('A1', mimeCode: 'application/zip')]])];
+        yield 'BR-CL-25 unknown electronic address scheme' => ['BR-CL-25', Edit::buyer(['endpoint' => new Identifier('SK2029876541', '9950X')])];
+        yield 'BR-CL-26 unknown delivery location scheme' => ['BR-CL-26', Edit::invoice(['delivery' => new Delivery(locationId: new Identifier('1', 'GLN'))])];
+    }
+
+    /** @return iterable<string, array{CodeList, string}> */
+    public static function knownCodes(): iterable
+    {
+        yield 'credit note type' => [CodeList::DocumentType, '381'];
+        yield 'Kosovo' => [CodeList::Country, '1A'];
+        yield 'Northern Ireland' => [CodeList::Country, 'XI'];
+        yield 'hour' => [CodeList::UnitCode, 'HUR'];
+        yield 'package code of Recommendation 21' => [CodeList::UnitCode, 'XBX'];
+        yield 'Slovak DIČ address' => [CodeList::ElectronicAddressScheme, '0245'];
+        yield 'GTIN' => [CodeList::IcdScheme, '0160'];
+        yield 'SEPA credit transfer' => [CodeList::PaymentMeans, '58'];
+        yield 'reverse charge' => [CodeList::VatExemptionReason, 'VATEX-EU-AE'];
+    }
+
+    #[DataProvider('knownCodes')]
+    public function testKnowsTheCodesInUse(CodeList $list, string $code): void
+    {
+        self::assertTrue($list->contains($code));
+        self::assertFalse($list->contains(\strtolower($code) . '!'));
+    }
+
+    public function testAcceptsTheSepaCreditorIdentifierAsAPartyIdentifier(): void
+    {
+        $invoice = Edit::seller(['identifiers' => [new Identifier('SK00ZZZ000000000001', 'SEPA')]]);
+
+        self::assertCount(0, (new Validator(new CodeListRules()))->validate($invoice));
+    }
+}

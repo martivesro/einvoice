@@ -60,3 +60,25 @@ Why the project is shaped the way it is. Add to the bottom; do not rewrite histo
 **Errors follow the spec's status table:** 401/423 → authentication failed, 403 → access denied, 404 → not found, 429 → rate limited (with Retry-After), other 4xx → rejected by provider, 5xx → provider server error. Both the SAPIError envelope and the RFC 6749 OAuth error shape (seen at one provider's token endpoint) are read.
 
 **Send included in 0.3,** because the spec defines it fully and it costs little: the client fills in the sender from its participant id, always adds the SHA-256 checksum, and requires an Idempotency-Key from the caller. A REJECTED status is returned, not thrown.
+
+## 2026-12-14: validation (0.2)
+
+**Rules are PHP, one rule set per family.** `RuleSet` is an interface with `id()` and `validate(Invoice): iterable<Finding>`; the families are `En16931\CoreRules`, `CalculationRules` (BR-CO), `VatCategoryRules`, `CodeListRules`, `DecimalRules`, `Peppol\PeppolRules`, the country rules and `Extra\SanityRules`. Each rule is written from its published ID and definition, with our own messages; no `.sch` or `.xslt` was copied or translated (see the licence decision above). The nine VAT category families share one numbering (01 to 10), so they are driven by one table rather than nine copies of the same code.
+
+**Findings, not exceptions.** A rule set must accept any invoice the reader can produce. A missing mandatory term is a finding; validation never throws on a sparse invoice.
+
+**Severity is the official one.** `Severity::Fatal` or `Severity::Warning`, exactly as the rule set in force publishes it. `isValid()` means "no fatal finding". The Slovak rules SK-R-001 to SK-R-007 are warnings in Peppol BIS Billing 3.1.0 and announced to become fatal in May 2027; we follow the release in force and change the severity with it, rather than anticipate it.
+
+**Our own checks are opt-in.** Plausibility checks that no standard asks for (prefix `MRT-`, all warnings) live in `Extra\SanityRules` and are not part of `Validator::default()`, so the default answers exactly one question: does the invoice meet the official rules.
+
+**Country profiles.** `Country\CountryProfile` (`countryCode()`, `rules()`) is the extension point for other countries; `Country\CountryProfiles` is an immutable registry where a profile for a country that already has one replaces it. The profile is chosen per invoice by the seller's postal country (BT-40), because national rules bind the issuer. Inside the Slovak rules, "domestic" follows the official definitions: SK-R-001 decides a party's country by its VAT identifier prefix, else its address; SK-R-002 to SK-R-007 use the postal addresses.
+
+**Code lists are embedded.** The values of ISO 4217, ISO 3166-1, UNTDID 1001 / 2005 / 4461 / 5189 / 5305 / 7143 / 7161, EAS, ISO 6523 ICD, VATEX, the MIME subset and UN/ECE Recommendation 20 / 21 are facts, kept as PHP strings (`Validation\CodeList`), so validation needs no network and no data files.
+
+**Rounding.** Amounts are `BigDecimal` throughout. Sums are rounded half up to two decimals before an exact comparison; a VAT amount per rate is accepted within less than one currency unit of the rounded product; the Peppol line and allowance checks allow 0.02. The details are in docs/rules.md, next to the list of rules.
+
+**Model additions, all optional and at the end of their constructors:** BT-8 (`Period::descriptionCode`), BG-11 (`Invoice::taxRepresentative`), BT-87 (`PaymentMeans::cardNumber`), the price discount and gross price BT-147 / BT-148 (`InvoiceLine::priceAllowanceCharge`), the unit of BT-149, BT-158 (`classifications`), BT-159 (`originCountry`) and BG-32 (`attributes`, `Model\ItemAttribute`). The reader fills them.
+
+**No bundled UBL XSD, for now.** The OASIS notice on the UBL 2.1 schemas allows copying them unmodified with the notice kept, so bundling would probably be permitted. We still left it out: the files would be the only non-MIT files in the repository, which is exactly what the licence decision above keeps out, and a safe `schemaValidate` needs every import (including the XML signature schemas) resolved locally, never over the network. Schema validation can come as a separate optional package, like the official rules in `martive/einvoice-rules-eu`.
+
+**Our sample credit note was not compliant, and was fixed.** `tests/fixtures/sk-credit-note.xml` lacked both postal addresses (BR-08 to BR-11), a buyer reference (PEPPOL-EN16931-R003) and the account for its credit transfer (BR-61), and wrote its issue date with a timezone, which Peppol forbids (PEPPOL-EN16931-F001). The reader's handling of a timezone suffix is now tested with an inline document instead.

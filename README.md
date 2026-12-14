@@ -3,14 +3,14 @@
 Read, validate and build European e-invoices (EN 16931 / Peppol BIS Billing 3.0) in PHP.
 One typed invoice model, country rules as plug-in profiles. No Java, no framework.
 
-> **Status: early.** Reading works and is tested. Validation and building are not written yet. The API can change before 1.0.
+> **Status: early.** Reading and validation work and are tested. Building is not written yet. The API can change before 1.0.
 
 ## Countries
 
 | Country | Status |
 |---|---|
-| 🇸🇰 Slovakia (eFaktúra, mandatory from 1 January 2027) | Reading and identifier helpers work; rules in progress |
-| Any other EN 16931 / Peppol country | Reading works; country rules and helpers are added on request |
+| 🇸🇰 Slovakia (eFaktúra, mandatory from 1 January 2027) | Reading, identifier helpers and the Peppol Slovak rules SK-R-001 to SK-R-007 |
+| Any other EN 16931 / Peppol country | Reading and EN 16931 / Peppol validation work; country rules and helpers are added on request |
 
 Need your country? Open an issue with the country, the rule set you must follow and a sample invoice. That is how the order gets decided.
 
@@ -61,6 +61,52 @@ use Martive\EInvoice\Reader\FormatSniffer;
 
 FormatSniffer::sniff($firstBytes); // Format::UblInvoice, Format::UblCreditNote or null
 ```
+
+## Validate
+
+```php
+use Martive\EInvoice\Validation\Validator;
+
+$report = Validator::default()->validate($invoice);
+
+$report->isValid();                 // false when any finding is fatal
+foreach ($report as $finding) {
+    $finding->ruleId;               // "BR-CO-15", "PEPPOL-EN16931-R010", "SK-R-003"
+    $finding->severity;             // Severity::Fatal or Severity::Warning
+    $finding->message;              // "The invoice total with VAT (BT-112) is 865.51, but … = 865.50."
+    $finding->term;                 // "BT-112"
+    $finding->location;             // "line 3", "VAT breakdown S 23%", or null
+}
+$report->fatals();
+$report->warnings();
+$report->hasRule('BR-CO-15');
+```
+
+`Validator::default()` runs the EN 16931 rules, the Peppol BIS Billing 3.0 rules and the rules of the seller's country (BT-40) when a profile exists for it. `Validator::en16931()` runs the EN 16931 rules only. An incomplete invoice never throws: every missing term is a finding.
+
+Our own plausibility checks (prefix `MRT-`: issue date far in the future, due date before issue date, IBAN check digits, Slovak IČO / IČ DPH / DIČ formats) are warnings and not part of the default. Add them:
+
+```php
+use Martive\EInvoice\Validation\Extra\SanityRules;
+
+$report = Validator::default()->with(new SanityRules())->validate($invoice);
+```
+
+### What is covered, honestly
+
+This is **our own implementation** of the published rules, written in PHP from the rule definitions. It is **not** the official Schematron, and **not** a certification tool: before you rely on it for compliance, compare it with the official validation artefacts. It checks the invoice model, so rules about the XML itself (element cardinality, empty elements, `currencyID` attributes) are out of its reach.
+
+| Family | Coverage |
+|---|---|
+| EN 16931 core, BR-01 to BR-65 | all but BR-50 and BR-55 |
+| EN 16931 BR-CO (conditions and totals) | all but BR-CO-05 to -08 |
+| EN 16931 VAT categories S, Z, E, AE, K, G, O, L, M, B | all |
+| EN 16931 BR-CL (code lists, embedded as PHP arrays) | all but BR-CL-03, -07, -08 |
+| EN 16931 BR-DEC (decimals) | all |
+| Peppol PEPPOL-EN16931-R/-CL/-P and PEPPOL-COMMON identifier formats | the syntax-independent ones |
+| Slovakia SK-R-001 to SK-R-007 (warnings until May 2027) | all |
+
+Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
 ## Slovakia
 
@@ -124,22 +170,61 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 
 ## Roadmap
 
-- **Validate**: structure, totals and business rules, plus the rules of the invoice's country.
+- **Validate the XML** against the UBL 2.1 schema, as a separate optional step.
 - **Build**: typed model → valid Peppol BIS 3.0 XML.
 - **More syntaxes**: CII, Factur-X / ZUGFeRD, ISDOC.
 
 Out of scope: running a Peppol Access Point (AS4). Use a certified provider for transport.
 
-## How countries plug in
+## How to add a country
 
-EN 16931 defines the same invoice model for every EU country. Countries differ in a small number of places, and each of those is one interface a profile implements:
+EN 16931 defines the same invoice model for every EU country. Countries differ in a small number of places: extra validation rules, identifier schemes and tax-ID formats, local conventions and helpers, and optionally a client for a national delivery API. Adding a country that uses Peppol BIS or an EN 16931 variant is a profile, not a rewrite.
 
-- extra validation rules
-- identifier schemes and tax-ID formats
-- local conventions and helpers
-- optional: a client for the national delivery API
+A profile is two methods:
 
-Adding a country that uses Peppol BIS or an EN 16931 variant is a profile, not a rewrite.
+```php
+namespace Martive\EInvoice\Country;
+
+use Martive\EInvoice\Validation\RuleSet;
+
+interface CountryProfile
+{
+    public function countryCode(): string; // ISO 3166-1 alpha-2, e.g. "CZ"
+    public function rules(): RuleSet;      // the country's own rules
+}
+```
+
+A rule set yields findings for one invoice, and must not throw on a sparse one:
+
+```php
+use Martive\EInvoice\Model\Invoice;
+use Martive\EInvoice\Validation\{Finding, RuleSet};
+
+final readonly class CzechRules implements RuleSet
+{
+    public function id(): string
+    {
+        return 'cz';
+    }
+
+    public function validate(Invoice $invoice): iterable
+    {
+        if ($invoice->seller->legalId === null) {
+            yield Finding::warning('CZ-R-001', 'The seller IČO (BT-30) should be given.', 'BT-30');
+        }
+    }
+}
+```
+
+Register it; the validator picks it when the seller's country (BT-40) matches, and a profile for a country that already has one replaces it:
+
+```php
+use Martive\EInvoice\Country\CountryProfiles;
+
+$validator = Validator::default(CountryProfiles::builtIn()->with(new CzechProfile()));
+```
+
+`Country\Sk\SlovakProfile` is the worked example. Use the official rule IDs when the country publishes them, and a prefix of your own for anything else.
 
 ## Requirements
 

@@ -6,11 +6,12 @@
   <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
   <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
   <cbc:ID>DB-2027/0007</cbc:ID>
-  <cbc:IssueDate>2027-02-02+01:00</cbc:IssueDate>
+  <cbc:IssueDate>2027-02-02</cbc:IssueDate>
   <cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode>
   <cbc:Note>Dobropis k faktúre FV-2026/000123. VS: 20270007</cbc:Note>
   <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
   <cbc:TaxCurrencyCode>CZK</cbc:TaxCurrencyCode>
+  <cbc:BuyerReference>OBJ-77</cbc:BuyerReference>
   <cac:BillingReference>
     <cac:InvoiceDocumentReference>
       <cbc:ID>FV-2026/000123</cbc:ID>
@@ -20,6 +21,14 @@
   <cac:AccountingSupplierParty>
     <cac:Party>
       <cbc:EndpointID schemeID="0245">2021234567</cbc:EndpointID>
+      <cac:PostalAddress>
+        <cbc:StreetName>Hlavná 1</cbc:StreetName>
+        <cbc:CityName>Bratislava</cbc:CityName>
+        <cbc:PostalZone>811 01</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>SK</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
       <cac:PartyTaxScheme>
         <cbc:CompanyID>SK2021234567</cbc:CompanyID>
         <cac:TaxScheme>
@@ -35,6 +44,14 @@
   <cac:AccountingCustomerParty>
     <cac:Party>
       <cbc:EndpointID schemeID="0245">2029876541</cbc:EndpointID>
+      <cac:PostalAddress>
+        <cbc:StreetName>Dlhá 20</cbc:StreetName>
+        <cbc:CityName>Košice</cbc:CityName>
+        <cbc:PostalZone>040 01</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>SK</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
       <cac:PartyLegalEntity>
         <cbc:RegistrationName>Vzorový odberateľ a.s.</cbc:RegistrationName>
       </cac:PartyLegalEntity>
@@ -43,6 +60,9 @@
   <cac:PaymentMeans>
     <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
     <cbc:PaymentDueDate>2027-02-16</cbc:PaymentDueDate>
+    <cac:PayeeFinancialAccount>
+      <cbc:ID>SK0000000000000000000000</cbc:ID>
+    </cac:PayeeFinancialAccount>
   </cac:PaymentMeans>
   <cac:TaxTotal>
     <cbc:TaxAmount currencyID="CZK">290.95</cbc:TaxAmount>
