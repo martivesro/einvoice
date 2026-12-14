@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Downloads the OASIS UBL 2.1 schemas (Invoice, CreditNote and the common
+# modules they import) for the optional schema check in the tests. They are
+# not MIT, so they are fetched on demand and never committed (build/ is
+# git-ignored); tests that need them are skipped when they are absent.
+set -euo pipefail
+base="https://docs.oasis-open.org/ubl/os-UBL-2.1/xsd"
+target="$(cd "$(dirname "$0")/.." && pwd)/build/ubl-2.1/xsd"
+mkdir -p "$target/maindoc" "$target/common"
+for name in UBL-Invoice-2.1 UBL-CreditNote-2.1; do
+    curl --fail --silent --show-error --location "$base/maindoc/$name.xsd" --output "$target/maindoc/$name.xsd"
+done
+for name in CCTS_CCT_SchemaModule-2.1 UBL-CommonAggregateComponents-2.1 UBL-CommonBasicComponents-2.1 \
+            UBL-CommonExtensionComponents-2.1 UBL-CommonSignatureComponents-2.1 UBL-CoreComponentParameters-2.1 \
+            UBL-ExtensionContentDataType-2.1 UBL-QualifiedDataTypes-2.1 UBL-SignatureAggregateComponents-2.1 \
+            UBL-SignatureBasicComponents-2.1 UBL-UnqualifiedDataTypes-2.1 UBL-XAdESv132-2.1 UBL-XAdESv141-2.1 \
+            UBL-xmldsig-core-schema-2.1; do
+    curl --fail --silent --show-error --location "$base/common/$name.xsd" --output "$target/common/$name.xsd"
+done
+echo "fetched the UBL 2.1 schemas into $target"

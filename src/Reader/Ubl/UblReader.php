@@ -72,7 +72,7 @@ final readonly class UblReader
             orderReference: $q->string($r, 'cac:OrderReference/cbc:ID'),
             salesOrderReference: $q->string($r, 'cac:OrderReference/cbc:SalesOrderID'),
             contractReference: $q->string($r, 'cac:ContractDocumentReference/cbc:ID'),
-            projectReference: $q->string($r, 'cac:ProjectReference/cbc:ID'),
+            projectReference: $q->string($r, 'cac:ProjectReference/cbc:ID') ?? $this->creditNoteProjectReference(),
             accountingCost: $q->string($r, 'cbc:AccountingCost'),
             customizationId: $q->string($r, 'cbc:CustomizationID'),
             profileId: $q->string($r, 'cbc:ProfileID'),
@@ -86,7 +86,7 @@ final readonly class UblReader
             vatBreakdown: $this->vatBreakdown($currency),
             lines: \array_map($this->line(...), $q->elements($r, $this->line)),
             precedingInvoices: $this->precedingInvoices(),
-            attachments: \array_map($this->attachment(...), $q->elements($r, 'cac:AdditionalDocumentReference')),
+            attachments: \array_map($this->attachment(...), $this->attachmentElements()),
             taxRepresentative: $q->element($r, 'cac:TaxRepresentativeParty') === null
                 ? null
                 : $this->party($q->element($r, 'cac:TaxRepresentativeParty')),
@@ -219,6 +219,8 @@ final readonly class UblReader
             debitedAccountId: $q->string($means, 'cac:PaymentMandate/cac:PayerFinancialAccount/cbc:ID'),
             dueDate: $q->date($means, 'cbc:PaymentDueDate'),
             cardNumber: $q->string($means, 'cac:CardAccount/cbc:PrimaryAccountNumberID'),
+            cardNetworkId: $q->string($means, 'cac:CardAccount/cbc:NetworkID'),
+            cardHolderName: $q->string($means, 'cac:CardAccount/cbc:HolderName'),
         );
     }
 
@@ -402,6 +404,45 @@ final readonly class UblReader
             mimeCode: $attribute('mimeCode'),
             externalUri: $q->string($reference, 'cac:Attachment/cac:ExternalReference/cbc:URI'),
             base64: $binary === null ? null : $binary->textContent,
+            typeCode: $q->string($reference, 'cbc:DocumentTypeCode'),
+            idScheme: $q->attribute($reference, 'cbc:ID', 'schemeID'),
         );
+    }
+
+    /**
+     * A UBL CreditNote has no ProjectReference element: Peppol carries the
+     * project reference (BT-11) as an additional document reference with type
+     * code 50 instead.
+     */
+    private function creditNoteProjectReference(): ?string
+    {
+        $reference = $this->projectReferenceElement();
+
+        return $reference === null ? null : $this->q->string($reference, 'cbc:ID');
+    }
+
+    private function projectReferenceElement(): ?\DOMElement
+    {
+        if ($this->line !== 'cac:CreditNoteLine') {
+            return null;
+        }
+
+        return $this->q->element($this->root, "cac:AdditionalDocumentReference[normalize-space(cbc:DocumentTypeCode) = '50']");
+    }
+
+    /**
+     * Every additional document reference but the one read as a credit note's
+     * project reference, which is not a supporting document.
+     *
+     * @return list<\DOMElement>
+     */
+    private function attachmentElements(): array
+    {
+        $project = $this->projectReferenceElement();
+
+        return \array_values(\array_filter(
+            $this->q->elements($this->root, 'cac:AdditionalDocumentReference'),
+            static fn(\DOMElement $reference): bool => $project === null || !$reference->isSameNode($project),
+        ));
     }
 }

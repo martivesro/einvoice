@@ -3,7 +3,7 @@
 Read, validate and build European e-invoices (EN 16931 / Peppol BIS Billing 3.0) in PHP.
 One typed invoice model, country rules as plug-in profiles. No Java, no framework.
 
-> **Status: early.** Reading and validation work and are tested. Building is not written yet. The API can change before 1.0.
+> **Status: early.** Reading, validation and building (UBL writer) work and are tested. The API can change before 1.0.
 
 ## Countries
 
@@ -120,6 +120,68 @@ This is **our own implementation** of the published rules, written in PHP from t
 
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
+## Build an invoice
+
+`InvoiceBuilder` takes what the issuer knows and calculates the rest the way EN 16931 checks it: line net amounts, the sums BT-106 to BT-109, the VAT breakdown per category and rate (VAT rounded once per row), BT-110, BT-112 and BT-115. Amounts are decimal strings or `BigDecimal`, never floats. Each call returns a new builder, so a half-filled one can serve as a template.
+
+```php
+use Martive\EInvoice\Builder\InvoiceBuilder;
+use Martive\EInvoice\Country\Sk\{SlovakParty, SlovakPayment};
+use Martive\EInvoice\Model\Address;
+
+$invoice = InvoiceBuilder::invoice('FV-2026/000123', '2026-12-14') // or ::creditNote(...)
+    ->peppolBilling()               // BT-24 / BT-23 of Peppol BIS Billing 3.0; never set silently
+    ->currency('EUR')
+    ->seller(SlovakParty::seller('Vzorový dodávateľ s.r.o.', dic: '2021234567', ico: '12345679', icDph: 'SK2021234567',
+        address: new Address(street: 'Hlavná 1', city: 'Bratislava', postalCode: '811 01', countryCode: 'SK')))
+    ->buyer(SlovakParty::buyer('Vzorový odberateľ a.s.', dic: '2029876541', ico: '36000124', icDph: 'SK2029876541',
+        address: new Address(street: 'Dlhá 20', city: 'Košice', postalCode: '040 01', countryCode: 'SK')))
+    ->buyerReference('OBJ-77')
+    ->dueDate('2026-12-28')
+    ->payment(SlovakPayment::bankTransfer('SK31 1200 0000 1987 4263 7541', variableSymbol: '2026000123'))
+    ->line('Konzultačné služby', quantity: '12', unitCode: 'HUR', unitPrice: '50.00', vatCategory: 'S', vatRate: '23')
+    ->line('Odborná kniha', quantity: '9', unitCode: 'C62', unitPrice: '20.00', vatCategory: 'S', vatRate: '5')
+    ->allowance('50.00', 'Vernostná zľava', vatCategory: 'S', vatRate: '23')
+    ->prepaid('100.00')
+    ->build();
+
+$invoice->totals->taxInclusive;    // 865.50
+$invoice->totals->payable;         // 765.50
+```
+
+`SlovakParty` turns the DIČ into the Peppol address `0245:<DIČ>`, the IČO into the legal identifier (scheme `0158`) and the IČ DPH into the VAT identifier; `SlovakPayment` puts the variable symbol into the remittance information (BT-83). Reverse charge, exemptions and other categories need their reason: `->vatExemption('AE', 'VATEX-EU-AE')`.
+
+The builder does not throw for a missing term; it builds what it has and leaves the verdict to the validator. Validate, then write:
+
+```php
+use Martive\EInvoice\Validation\Validator;
+use Martive\EInvoice\Writer\InvoiceWriter;
+
+$report = Validator::default()->validate($invoice);
+if (!$report->isValid()) {
+    // $report->fatals(): fix the invoice, do not send it
+}
+
+$xml = (new InvoiceWriter())->write($invoice); // UBL Invoice, or CreditNote for a credit note
+```
+
+The writer writes the model as it is, in the element order of the UBL 2.1 schema, UTF-8, without empty elements, and never invents a value (no CustomizationID unless the invoice has one). It throws `UnwritableInvoiceException` instead of dropping a term UBL has no place for (a document level due date on a credit note, BT-111 without BT-6) or text XML cannot carry. `new InvoiceWriter(prettyPrint: true)` indents the output. Read → write → read gives the same model for our fixtures and every official Peppol example.
+
+Then send it through your provider (see [SAPI-SK](#fetch-received-invoices-sapi-sk)):
+
+```php
+use Martive\EInvoice\Country\Sk\Sapi\SendMetadata;
+
+$result = $sapi->send($xml, new SendMetadata(
+    documentId: (string) $invoice->number,
+    receiverParticipantId: '0245:2029876541', // the buyer's endpoint (BT-49)
+    creationDateTime: new DateTimeImmutable(),
+), $idempotencyKey); // a UUID you keep, so a retry cannot send twice
+$result->isAccepted();
+```
+
+> **Status of the output.** Written documents are checked by this library's own validator and, in the test suite, against the OASIS UBL 2.1 XSD. They have **not** been run through the official Peppol Schematron or sent through a real provider yet. Reports from real use are welcome.
+
 ## Slovakia
 
 ```php
@@ -183,7 +245,6 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 ## Roadmap
 
 - **Validate the XML** against the UBL 2.1 schema, as a separate optional step.
-- **Build**: typed model → valid Peppol BIS 3.0 XML.
 - **More syntaxes** on request: ZUGFeRD 1.0, ISDOC before 6.0, national formats.
 
 Out of scope: running a Peppol Access Point (AS4). Use a certified provider for transport.
@@ -248,6 +309,7 @@ PHP 8.2 or newer, `ext-dom`, `ext-libxml`; `ext-zlib` for PDFs and compressed IS
 composer install
 bin/fetch-official-fixtures   # official Peppol examples, not committed
 bin/fetch-format-fixtures     # CEN CII examples and Factur-X / ZUGFeRD samples, not committed
+bin/fetch-ubl-schemas         # optional: OASIS UBL 2.1 XSDs for the schema tests, not committed
 composer check                # code style, PHPStan (max + strict rules), PHPUnit
 ```
 

@@ -23,5 +23,9 @@ final readonly class PaymentMeans
         public ?\DateTimeImmutable $dueDate = null,
         /** BT-87: payment card primary account number, which should never be complete on an invoice. */
         public ?string $cardNumber = null,
+        /** The card network (e.g. VISA, MasterCard), which UBL requires next to the card number; not an EN 16931 term. */
+        public ?string $cardNetworkId = null,
+        /** BT-88 */
+        public ?string $cardHolderName = null,
     ) {}
 }

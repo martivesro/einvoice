@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Validation\Peppol;
 
 use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Martive\EInvoice\Model\AllowanceCharge;
 use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
@@ -218,7 +217,7 @@ final readonly class PeppolRules implements RuleSet
         $base = $allowanceCharge->baseAmount;
         $percentage = $allowanceCharge->percentage;
         if ($base !== null && $percentage !== null) {
-            $expected = $base->multipliedBy($percentage)->dividedBy(100, $base->getScale() + $percentage->getScale() + 2);
+            $expected = Amounts::percentage($base, $percentage);
             $amount = Amounts::orZero($allowanceCharge->amount);
             if (!Amounts::within($amount, $expected, self::SLACK)) {
                 yield Finding::fatal('PEPPOL-EN16931-R040', \sprintf(
@@ -337,8 +336,7 @@ final readonly class PeppolRules implements RuleSet
                 $allowances = $allowances->plus(Amounts::orZero($allowanceCharge->amount));
             }
         }
-        $expected = $line->quantity->multipliedBy($line->unitPrice)
-            ->dividedBy($baseQuantity, 10, RoundingMode::HALF_UP)
+        $expected = Amounts::linePrice($line->quantity, $line->unitPrice, $baseQuantity)
             ->plus($charges)
             ->minus($allowances);
         if (!Amounts::within($line->netAmount, $expected, self::SLACK)) {

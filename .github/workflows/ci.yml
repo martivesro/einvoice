@@ -31,6 +31,8 @@ jobs:
         with:
           dependency-versions: ${{ matrix.dependencies }}
       - run: bin/fetch-official-fixtures
+      - run: bin/fetch-format-fixtures
+      - run: bin/fetch-ubl-schemas
       - run: vendor/bin/phpunit
 
   quality:

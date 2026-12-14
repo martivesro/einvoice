@@ -54,4 +54,27 @@ final class AmountsTest extends TestCase
         self::assertTrue(Amounts::same(BigDecimal::of('23'), BigDecimal::of('23.00')));
         self::assertFalse(Amounts::same(null, BigDecimal::of('23')));
     }
+
+    public function testTakesAPercentageExactly(): void
+    {
+        self::assertSame('12.50000', (string) Amounts::percentage(BigDecimal::of('100.00'), BigDecimal::of('12.5')));
+        self::assertSame('0.333000', (string) Amounts::percentage(BigDecimal::of('3.33'), BigDecimal::of('10.00')));
+    }
+
+    /** @return iterable<string, array{string, string, ?string, string}> */
+    public static function linePrices(): iterable
+    {
+        yield 'no base quantity' => ['3', '0.333', null, '0.9990000000'];
+        yield 'per ten units' => ['7', '12.99', '10', '9.0930000000'];
+        yield 'per three units, rounded to ten decimals' => ['1', '1.00', '3', '0.3333333333'];
+        yield 'negative quantity' => ['-3', '0.335', null, '-1.0050000000'];
+    }
+
+    #[DataProvider('linePrices')]
+    public function testMultipliesQuantityAndPricePerBaseQuantity(string $quantity, string $price, ?string $base, string $expected): void
+    {
+        $actual = Amounts::linePrice(BigDecimal::of($quantity), BigDecimal::of($price), $base === null ? null : BigDecimal::of($base));
+
+        self::assertSame($expected, (string) $actual);
+    }
 }

@@ -33,8 +33,8 @@ Why the project is shaped the way it is. Add to the bottom; do not rewrite histo
 |---|---|
 | 0.1 | Model, UBL reader, safe XML loading, Slovak helpers |
 | 0.2 | Validation |
-| 0.3 | SAPI-SK client (receive) |
-| 0.4 | Writer / builder, SAPI-SK send |
+| 0.3 | SAPI-SK client (receive and send) |
+| 0.4 | Writer / builder |
 | 0.5 | CII, ISDOC, Factur-X readers |
 
 ## 2026-12-14: SAPI-SK client
@@ -101,3 +101,25 @@ It scans the file for objects instead of following the cross-reference table. Th
 **ISDOCX without ext-zip.** `ZipArchive` can only open files, and writing a stranger's upload to disk to read it is what this library avoids. ISDOC allows only stored and deflated entries without encryption, so a ZIP reader in memory is small: central directory, local headers, raw inflate through the same bounded `Inflate` helper as the PDF extractor. ext-zip is therefore not needed at all (tests use it only to build archives and skip without it). Limits: entry count, per-entry and total size, declared and actual; size and CRC must match; names that could escape a directory reject the archive.
 
 **Third-party samples stay out of the repository.** The CEN CII examples (EUPL-1.2) and the ZUGFeRD community corpus (Apache-2.0) are downloaded by `bin/fetch-format-fixtures` into the git-ignored `tests/fixtures/official/`, plus qpdf-generated object-stream, linearised and encrypted variants when qpdf is installed. Tests over them skip when they are absent. Committed fixtures are invented: `sk-invoice-cii.xml` (the CII twin of `sk-invoice.xml`) and `sk-invoice.isdoc`, which validates against the official ISDOC 6.0.2 schema.
+
+## 2026-12-14: writer and builder (0.4)
+
+**The writer is the reader's mirror image.** `Writer\Ubl\UblWriter` writes exactly what `UblReader` reads, and read → write → read must give the same model. The tests check that with a strict comparison (amounts equal *and* of the same scale, dates in the same timezone, every property including private ones) for our fixtures, every official Peppol example and the validator's samples, and check that every element and attribute of the source document comes out again. The only normalisation allowed is whitespace inside base64.
+
+**Element order from the schema, not from examples.** UBL content models are sequences, so the order is the UBL 2.1 schema's, as the Peppol BIS Billing 3.0 syntax trees list it for Invoice and CreditNote (CreditNote: tax point date before the type code, no header due date, no ProjectReference). An optional test validates the output against the OASIS UBL 2.1 XSD, downloaded by `bin/fetch-ubl-schemas` into the git-ignored `build/`; the schemas stay out of the repository for the licence reasons above and the test is skipped without them.
+
+**The writer writes, it does not decide.** No value is invented: no CustomizationID or ProfileID unless the model has one (`Peppol::CUSTOMIZATION_ID` / `PROFILE_ID` and `InvoiceBuilder::peppolBilling()` exist to set them explicitly). The only additions are what the syntax wraps around a term: the currency of every amount, the "VAT" tax scheme of a tax category or VAT identifier, "TAX" as the scheme of a tax registration that is not VAT (BT-32), and "NA" as the purchase order number when only a sales order is referenced, as Peppol prescribes. Null and blank terms are omitted and empty containers removed, so the output has no empty elements. An incomplete invoice is written incomplete; the validator, not the writer, says what is missing.
+
+**Throw rather than drop.** When the model holds something the syntax cannot carry, `UnwritableInvoiceException` is thrown: a document level due date on a credit note (UBL has it only on the payment means), BT-111 without BT-6 (the two VAT totals are told apart by currency), text that is not valid UTF-8 or contains characters XML 1.0 forbids.
+
+**Amounts as held.** A `BigDecimal` is written as its exact string, scale included ("10.500" stays "10.500"); dates as the calendar day, `YYYY-MM-DD` without a timezone. DOM builds the document, so escaping is libxml's; every element is attached before it is filled, so the namespace prefixes are declared once, on the root.
+
+**The format match is exhaustive on purpose.** When a new `Format` case is added for another syntax, static analysis points at `UblWriter::toDocument()`; that format needs its own writer, not a UBL one.
+
+**Model and reader additions, all optional and at the end of their constructors,** because the round trip needed them: `Attachment::$typeCode` and `$idScheme` (the document type code and scheme ID of an additional document reference, which mark BT-18, the invoiced object identifier), `PaymentMeans::$cardNetworkId` (UBL requires the card network next to the card number) and `$cardHolderName` (BT-88), and `Attachment::encodedContent()` so the writer can write embedded content without decoding it. The reader now reads a credit note's project reference (BT-11) from the additional document reference with type code 50, where Peppol puts it, and no longer lists that reference as an attachment.
+
+**Builder: immutable, calculating, not judging.** `Builder\InvoiceBuilder` returns a new builder on every call. `build()` fills in what EN 16931 derives: line net amount (quantity x price / base quantity, rounded to two decimals, plus line charges, minus line allowances), allowance and charge amounts from base and percentage, net price from gross price and price discount, BT-106 to BT-109, the VAT breakdown (one row per category and rate, in order of first appearance; VAT computed once per row from its taxable amount, zero in Z, E, AE, K, G and O), BT-110, BT-112 and BT-115. Given values are kept, even when wrong, so the validator can report them. Missing terms do not throw. Rounding is half away from zero to two decimals through `Validation\Support\Amounts`, the helpers the calculation rules check with; `Amounts::percentage()` and `Amounts::linePrice()` were extracted from the Peppol rules so both sides share them. Dates are kept as calendar days at UTC midnight, as the reader returns them.
+
+**Slovak conveniences live in `Country\Sk`.** `SlovakParty::seller()` / `buyer()` map DIČ → endpoint `0245:<DIČ>`, IČO → legal identifier in scheme 0158, IČ DPH → VAT identifier (a seller without IČ DPH gets the DIČ as BT-32); `SlovakPayment::bankTransfer()` puts the variable symbol into BT-83. They normalise but never reject: a malformed number is a validator finding. The builder itself stays country-neutral.
+
+**Not covered yet, because the model has no term for them:** BT-15 (receiving advice), BT-16 (despatch advice), BT-17 (tender or lot reference), BT-128 (line object identifier), the list version of an item classification, the scheme of a non-VAT tax registration (always written as "TAX"), a second VAT identifier or tax registration on a party, anything the reader does not read at all (UBL extensions, UBLVersionID, a second Delivery or PaymentTerms), and the original whitespace of base64 content. None appears in our fixtures or the official examples; a document that has them loses them on a round trip. Not checked against the official Peppol Schematron and not yet sent through a real provider.

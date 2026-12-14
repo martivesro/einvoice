@@ -55,6 +55,22 @@ final class Amounts
         return $a->minus($b)->abs()->isLessThanOrEqualTo($tolerance);
     }
 
+    /** A percentage of a base amount, exact: base x percent / 100. */
+    public static function percentage(BigDecimal $base, BigDecimal $percent): BigDecimal
+    {
+        return $base->multipliedBy($percent)->dividedBy(100, $base->getScale() + $percent->getScale() + 2);
+    }
+
+    /**
+     * Quantity x price / base quantity: the price part of a line net amount,
+     * before line allowances and charges. Exact when the base quantity divides
+     * cleanly, else rounded half up to ten decimals, as Peppol compares it.
+     */
+    public static function linePrice(BigDecimal $quantity, BigDecimal $price, ?BigDecimal $baseQuantity = null): BigDecimal
+    {
+        return $quantity->multipliedBy($price)->dividedBy($baseQuantity ?? BigDecimal::one(), 10, RoundingMode::HALF_UP);
+    }
+
     /** VAT on a taxable amount at a percentage rate, rounded to two decimals. */
     public static function vat(BigDecimal $taxable, BigDecimal $rate): BigDecimal
     {

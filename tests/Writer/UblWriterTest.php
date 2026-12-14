@@ -1,0 +1,470 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Martive\EInvoice\Tests\Writer;
+
+use Brick\Math\BigDecimal;
+use Martive\EInvoice\Exception\UnwritableInvoiceException;
+use Martive\EInvoice\Format;
+use Martive\EInvoice\Model\Invoice;
+use Martive\EInvoice\Model\Party;
+use Martive\EInvoice\Model\Totals;
+use Martive\EInvoice\Reader\InvoiceReader;
+use Martive\EInvoice\Reader\Ubl\UblNamespaces;
+use Martive\EInvoice\Tests\Validation\Copy;
+use Martive\EInvoice\Tests\Validation\ValidInvoices;
+use Martive\EInvoice\Writer\InvoiceWriter;
+use Martive\EInvoice\Xml\SafeXml;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class UblWriterTest extends TestCase
+{
+    /** @return iterable<string, array{Format}> */
+    public static function formatsThatCanOnlyBeRead(): iterable
+    {
+        yield 'CII' => [Format::Cii];
+        yield 'ISDOC' => [Format::Isdoc];
+    }
+
+    #[DataProvider('formatsThatCanOnlyBeRead')]
+    public function testRefusesToWriteAFormatItCanOnlyRead(Format $format): void
+    {
+        $this->expectException(UnwritableInvoiceException::class);
+        $this->expectExceptionMessage($format->value);
+
+        (new InvoiceWriter())->write(Samples::empty(), $format);
+    }
+
+    public function testWritesTheTopLevelElementsOfAnInvoiceInSchemaOrder(): void
+    {
+        self::assertSame([
+            'cbc:CustomizationID',
+            'cbc:ProfileID',
+            'cbc:ID',
+            'cbc:IssueDate',
+            'cbc:DueDate',
+            'cbc:InvoiceTypeCode',
+            'cbc:Note',
+            'cbc:TaxPointDate',
+            'cbc:DocumentCurrencyCode',
+            'cbc:TaxCurrencyCode',
+            'cbc:AccountingCost',
+            'cbc:BuyerReference',
+            'cac:InvoicePeriod',
+            'cac:OrderReference',
+            'cac:BillingReference',
+            'cac:ContractDocumentReference',
+            'cac:AdditionalDocumentReference',
+            'cac:AdditionalDocumentReference',
+            'cac:AdditionalDocumentReference',
+            'cac:ProjectReference',
+            'cac:AccountingSupplierParty',
+            'cac:AccountingCustomerParty',
+            'cac:PayeeParty',
+            'cac:TaxRepresentativeParty',
+            'cac:Delivery',
+            'cac:PaymentMeans',
+            'cac:PaymentMeans',
+            'cac:PaymentMeans',
+            'cac:PaymentTerms',
+            'cac:AllowanceCharge',
+            'cac:AllowanceCharge',
+            'cac:TaxTotal',
+            'cac:TaxTotal',
+            'cac:LegalMonetaryTotal',
+            'cac:InvoiceLine',
+            'cac:InvoiceLine',
+        ], self::childNames(self::root(Samples::everyTerm(creditNote: false))));
+    }
+
+    /**
+     * A CreditNote puts the tax point date before its type code, has no due
+     * date of its own and no ProjectReference: Peppol carries the project
+     * reference as a document reference with type code 50.
+     */
+    public function testWritesTheTopLevelElementsOfACreditNoteInSchemaOrder(): void
+    {
+        $root = self::root(Samples::everyTerm(creditNote: true));
+
+        self::assertSame('CreditNote', $root->localName);
+        self::assertSame(UblNamespaces::CREDIT_NOTE, $root->namespaceURI);
+        self::assertSame([
+            'cbc:CustomizationID',
+            'cbc:ProfileID',
+            'cbc:ID',
+            'cbc:IssueDate',
+            'cbc:TaxPointDate',
+            'cbc:CreditNoteTypeCode',
+            'cbc:Note',
+            'cbc:DocumentCurrencyCode',
+            'cbc:TaxCurrencyCode',
+            'cbc:AccountingCost',
+            'cbc:BuyerReference',
+            'cac:InvoicePeriod',
+            'cac:OrderReference',
+            'cac:BillingReference',
+            'cac:ContractDocumentReference',
+            'cac:AdditionalDocumentReference',
+            'cac:AdditionalDocumentReference',
+            'cac:AdditionalDocumentReference',
+            'cac:AdditionalDocumentReference',
+            'cac:AccountingSupplierParty',
+            'cac:AccountingCustomerParty',
+            'cac:PayeeParty',
+            'cac:TaxRepresentativeParty',
+            'cac:Delivery',
+            'cac:PaymentMeans',
+            'cac:PaymentMeans',
+            'cac:PaymentMeans',
+            'cac:PaymentTerms',
+            'cac:AllowanceCharge',
+            'cac:AllowanceCharge',
+            'cac:TaxTotal',
+            'cac:TaxTotal',
+            'cac:LegalMonetaryTotal',
+            'cac:CreditNoteLine',
+            'cac:CreditNoteLine',
+        ], self::childNames($root));
+        self::assertSame(['PRJ-9', '50'], self::childTexts(self::first($root, 'cac:AdditionalDocumentReference')));
+        self::assertSame(['2026-12-28'], self::texts($root, 'cac:PaymentMeans/cbc:PaymentDueDate'));
+        self::assertSame(['2', '10'], self::texts($root, 'cac:CreditNoteLine/cbc:CreditedQuantity'));
+    }
+
+    public function testWritesTheElementsOfALineAndItsItemInSchemaOrder(): void
+    {
+        $root = self::root(ValidInvoices::domestic());
+        $lines = self::all($root, 'cac:InvoiceLine');
+
+        self::assertSame(
+            ['cbc:ID', 'cbc:InvoicedQuantity', 'cbc:LineExtensionAmount', 'cac:InvoicePeriod', 'cac:Item', 'cac:Price'],
+            self::childNames($lines[0]),
+        );
+        self::assertSame(
+            ['cbc:ID', 'cbc:InvoicedQuantity', 'cbc:LineExtensionAmount', 'cac:AllowanceCharge', 'cac:Item', 'cac:Price'],
+            self::childNames($lines[1]),
+        );
+        self::assertSame(
+            ['cbc:Name', 'cac:StandardItemIdentification', 'cac:OriginCountry', 'cac:ClassifiedTaxCategory', 'cac:AdditionalItemProperty'],
+            self::childNames(self::first($lines[1], 'cac:Item')),
+        );
+        self::assertSame(['cbc:PriceAmount', 'cbc:BaseQuantity', 'cac:AllowanceCharge'], self::childNames(self::first($lines[1], 'cac:Price')));
+        self::assertSame(
+            ['cbc:ChargeIndicator', 'cbc:AllowanceChargeReasonCode', 'cbc:AllowanceChargeReason', 'cbc:MultiplierFactorNumeric', 'cbc:Amount', 'cbc:BaseAmount'],
+            self::childNames(self::first($lines[1], 'cac:AllowanceCharge')),
+        );
+    }
+
+    public function testWritesThePartyElementsInSchemaOrderWithTheirTaxSchemes(): void
+    {
+        $seller = self::first(self::root(Samples::everyTerm(creditNote: false)), 'cac:AccountingSupplierParty/cac:Party');
+
+        self::assertSame([
+            'cbc:EndpointID',
+            'cac:PartyIdentification',
+            'cac:PartyName',
+            'cac:PostalAddress',
+            'cac:PartyTaxScheme',
+            'cac:PartyLegalEntity',
+            'cac:Contact',
+        ], self::childNames($seller));
+        self::assertSame(
+            ['cbc:StreetName', 'cbc:AdditionalStreetName', 'cbc:CityName', 'cbc:PostalZone', 'cbc:CountrySubentity', 'cac:AddressLine', 'cac:Country'],
+            self::childNames(self::first($seller, 'cac:PostalAddress')),
+        );
+        self::assertSame(['VAT'], self::texts($seller, 'cac:PartyTaxScheme/cac:TaxScheme/cbc:ID'));
+        self::assertSame('0245', self::first($seller, 'cbc:EndpointID')->getAttribute('schemeID'));
+    }
+
+    public function testPutsTheCurrencyOnEveryAmountAndTheUnitOnEveryQuantity(): void
+    {
+        $root = self::root(Samples::everyTerm(creditNote: false));
+        $xpath = self::xpath($root);
+
+        $amounts = $xpath->query('//cbc:*[contains(local-name(), "Amount")]');
+        self::assertNotFalse($amounts);
+        self::assertGreaterThan(20, $amounts->length);
+        foreach ($amounts as $amount) {
+            self::assertInstanceOf(\DOMElement::class, $amount);
+            self::assertNotSame('', $amount->getAttribute('currencyID'), $amount->nodeName . ' has a currency');
+        }
+        self::assertSame(['CZK'], self::attributeValues($root, 'cac:TaxTotal[2]/cbc:TaxAmount', 'currencyID'));
+        self::assertSame(['EUR'], self::attributeValues($root, 'cac:TaxTotal[1]/cbc:TaxAmount', 'currencyID'));
+        self::assertSame(['HUR', 'C62'], self::attributeValues($root, 'cac:InvoiceLine/cbc:InvoicedQuantity', 'unitCode'));
+    }
+
+    public function testEmbedsAttachmentsAsBase64WithTheirMimeCodeAndFilename(): void
+    {
+        $binary = self::first(self::root(ValidInvoices::domestic()), 'cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject');
+
+        self::assertSame('JVBERi0=', $binary->textContent);
+        self::assertSame('application/pdf', $binary->getAttribute('mimeCode'));
+        self::assertSame('FV-2026-000777.pdf', $binary->getAttribute('filename'));
+    }
+
+    /** @return iterable<string, array{Invoice}> */
+    public static function models(): iterable
+    {
+        yield 'invoice with every term' => [Samples::everyTerm(creditNote: false)];
+        yield 'credit note with every term' => [Samples::everyTerm(creditNote: true)];
+        yield 'domestic sample' => [ValidInvoices::domestic()];
+        yield 'category O sample' => [ValidInvoices::inCategory('O')];
+        yield 'empty invoice' => [Samples::empty()];
+        yield 'empty credit note' => [Samples::empty(creditNote: true)];
+        yield 'blank strings' => [Copy::with(ValidInvoices::domestic(), ['notes' => ['', '   '], 'accountingCost' => ' ', 'seller' => new Party(name: '', tradingName: "\n")])];
+    }
+
+    /** Peppol forbids empty elements (PEPPOL-EN16931-R008); a missing term leaves no trace. */
+    #[DataProvider('models')]
+    public function testNeverWritesAnEmptyElement(Invoice $invoice): void
+    {
+        foreach ([false, true] as $prettyPrint) {
+            $root = self::root($invoice, $prettyPrint);
+            $empty = self::xpath($root)->query('//*[not(*) and normalize-space() = ""]');
+
+            self::assertNotFalse($empty);
+            $names = [];
+            foreach ($empty as $node) {
+                $names[] = $node->nodeName;
+            }
+            self::assertSame($root->hasChildNodes() ? [] : [$root->nodeName], $names);
+        }
+    }
+
+    #[DataProvider('models')]
+    public function testUsesTheDocumentNamespaceAsDefaultAndDeclaresCacAndCbcOnceOnTheRoot(Invoice $invoice): void
+    {
+        $xml = (new InvoiceWriter())->write($invoice);
+        $root = SafeXml::load($xml)->documentElement;
+        self::assertNotNull($root);
+
+        self::assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>' . "\n<" . $root->localName . ' xmlns="', $xml);
+        self::assertSame(3, \substr_count($xml, 'xmlns'));
+        self::assertSame(UblNamespaces::CAC, $root->lookupNamespaceURI('cac'));
+        self::assertSame(UblNamespaces::CBC, $root->lookupNamespaceURI('cbc'));
+        foreach (self::all($root, '//*') as $element) {
+            $expected = match ($element->prefix) {
+                'cac' => UblNamespaces::CAC,
+                'cbc' => UblNamespaces::CBC,
+                default => $invoice->isCreditNote ? UblNamespaces::CREDIT_NOTE : UblNamespaces::INVOICE,
+            };
+            self::assertSame($expected, $element->namespaceURI, $element->nodeName);
+        }
+    }
+
+    public function testEscapesMarkupAndKeepsNonAsciiTextAsUtf8(): void
+    {
+        $name = 'Ação & Söhne <GmbH> "Ďakujeme" \'single\' ]]> €';
+        $invoice = Copy::with(ValidInvoices::domestic(), [
+            'seller' => Copy::with(ValidInvoices::domestic()->seller, ['name' => $name]),
+            'notes' => ["Riadok 1\nRiadok 2 & <b>tučné</b>"],
+        ]);
+
+        $xml = (new InvoiceWriter())->write($invoice);
+        $again = (new InvoiceReader())->read($xml)->invoice;
+
+        self::assertStringContainsString('Ação &amp; Söhne &lt;GmbH&gt; "Ďakujeme" \'single\' ]]&gt; €', $xml);
+        self::assertStringNotContainsString('<GmbH>', $xml);
+        self::assertSame($name, $again->seller->name);
+        self::assertSame(["Riadok 1\nRiadok 2 & <b>tučné</b>"], $again->notes);
+    }
+
+    public function testEscapesQuotesAndAmpersandsInAttributes(): void
+    {
+        $invoice = Copy::with(ValidInvoices::domestic(), [
+            'paymentMeans' => [Copy::with(ValidInvoices::domestic()->paymentMeans[0], ['description' => 'Prevod "SEPA" & <iné>'])],
+        ]);
+
+        $xml = (new InvoiceWriter())->write($invoice);
+
+        self::assertStringContainsString('name="Prevod &quot;SEPA&quot; &amp; &lt;iné&gt;"', $xml);
+        self::assertSame('Prevod "SEPA" & <iné>', (new InvoiceReader())->read($xml)->invoice->paymentMeans[0]->description);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function textXmlCannotCarry(): iterable
+    {
+        yield 'a control character' => ["Faktúra\x01"];
+        yield 'invalid UTF-8' => ["Fakt\xC3\x28ra"];
+        yield 'a lone surrogate encoded in UTF-8' => ["\xED\xA0\x80"];
+        yield 'a non-character' => ["\xEF\xBF\xBE"];
+    }
+
+    #[DataProvider('textXmlCannotCarry')]
+    public function testRefusesTextXmlCannotCarryInsteadOfWritingABrokenDocument(string $text): void
+    {
+        $this->expectException(UnwritableInvoiceException::class);
+        $this->expectExceptionMessage('cbc:Note');
+
+        (new InvoiceWriter())->write(Copy::with(ValidInvoices::domestic(), ['notes' => [$text]]));
+    }
+
+    public function testRefusesADocumentLevelDueDateOnACreditNoteRatherThanDroppingIt(): void
+    {
+        $this->expectException(UnwritableInvoiceException::class);
+        $this->expectExceptionMessage('BT-9');
+
+        (new InvoiceWriter())->write(Copy::with(ValidInvoices::domestic(), ['isCreditNote' => true]));
+    }
+
+    public function testRefusesAVatTotalInAccountingCurrencyWithoutThatCurrency(): void
+    {
+        $invoice = ValidInvoices::domestic();
+        $invoice = Copy::with($invoice, ['totals' => Copy::with($invoice->totals, ['taxAmountInTaxCurrency' => BigDecimal::of('1667.50')])]);
+
+        $this->expectException(UnwritableInvoiceException::class);
+        $this->expectExceptionMessage('BT-111');
+
+        (new InvoiceWriter())->write($invoice);
+    }
+
+    public function testWritesAmountsAndQuantitiesExactlyAsHeld(): void
+    {
+        $base = ValidInvoices::domestic();
+        $invoice = Copy::with($base, [
+            'lines' => [Copy::with($base->lines[0], ['quantity' => BigDecimal::of('0.3330'), 'unitPrice' => BigDecimal::of('100.123456'), 'netAmount' => BigDecimal::of('-33.340')])],
+            'totals' => new Totals(payable: BigDecimal::of('100'), prepaid: BigDecimal::of('0.10')),
+        ]);
+        $root = self::root($invoice);
+
+        self::assertSame(['0.3330'], self::texts($root, 'cac:InvoiceLine/cbc:InvoicedQuantity'));
+        self::assertSame(['100.123456'], self::texts($root, 'cac:InvoiceLine/cac:Price/cbc:PriceAmount'));
+        self::assertSame(['-33.340'], self::texts($root, 'cac:InvoiceLine/cbc:LineExtensionAmount'));
+        self::assertSame(['0.10'], self::texts($root, 'cac:LegalMonetaryTotal/cbc:PrepaidAmount'));
+        self::assertSame(['100'], self::texts($root, 'cac:LegalMonetaryTotal/cbc:PayableAmount'));
+    }
+
+    public function testWritesTheCalendarDayOfADateWithoutATimezone(): void
+    {
+        $lateEvening = new \DateTimeImmutable('2026-12-14 23:30:00', new \DateTimeZone('Europe/Bratislava'));
+
+        $root = self::root(Copy::with(ValidInvoices::domestic(), ['issueDate' => $lateEvening]));
+
+        self::assertSame(['2026-12-14'], self::texts($root, 'cbc:IssueDate'));
+    }
+
+    public function testWritesNaAsThePurchaseOrderWhenOnlyASalesOrderIsReferenced(): void
+    {
+        $root = self::root(Copy::with(ValidInvoices::domestic(), ['orderReference' => null, 'salesOrderReference' => 'SO-1']));
+
+        self::assertSame(['NA', 'SO-1'], self::childTexts(self::first($root, 'cac:OrderReference')));
+    }
+
+    public function testWritesACreditNoteProjectReferenceThatReadsBackAsTheProjectReference(): void
+    {
+        $note = Samples::everyTerm(creditNote: true);
+
+        $again = (new InvoiceReader())->read((new InvoiceWriter())->write($note))->invoice;
+
+        self::assertSame('PRJ-9', $again->projectReference);
+        self::assertSame([], ModelDiff::between($note->attachments, $again->attachments), 'The project reference is not read as an attachment.');
+    }
+
+    public function testChoosesTheSyntaxFromTheModelUnlessToldOtherwise(): void
+    {
+        $note = Samples::everyTerm(creditNote: true);
+
+        self::assertSame('CreditNote', self::root($note)->localName);
+        self::assertSame('Invoice', self::root(ValidInvoices::domestic())->localName);
+        $asInvoice = SafeXml::load((new InvoiceWriter())->write(Copy::with($note, ['projectReference' => null]), Format::UblInvoice))->documentElement;
+        self::assertSame('Invoice', $asInvoice?->localName);
+    }
+
+    public function testIndentsOnlyWhenAskedTo(): void
+    {
+        $invoice = ValidInvoices::domestic();
+
+        $compact = (new InvoiceWriter())->write($invoice);
+        $pretty = (new InvoiceWriter(prettyPrint: true))->write($invoice);
+
+        self::assertSame(1, \substr_count(\trim($compact), "\n"), 'Only after the XML declaration.');
+        self::assertStringContainsString("\n  <cbc:CustomizationID>", $pretty);
+        self::assertSame(XmlLeaves::of($compact), XmlLeaves::of($pretty));
+    }
+
+    public function testWritesNoIdentifierTheModelDoesNotHold(): void
+    {
+        $root = self::root(Copy::with(ValidInvoices::domestic(), ['customizationId' => null, 'profileId' => null]));
+
+        self::assertSame('cbc:ID', self::childNames($root)[0], 'No CustomizationID or ProfileID is invented.');
+    }
+
+    private static function root(Invoice $invoice, bool $prettyPrint = false): \DOMElement
+    {
+        $root = SafeXml::load((new InvoiceWriter($prettyPrint))->write($invoice))->documentElement;
+        self::assertNotNull($root);
+
+        return $root;
+    }
+
+    private static function xpath(\DOMElement $context): \DOMXPath
+    {
+        self::assertNotNull($context->ownerDocument);
+        $xpath = new \DOMXPath($context->ownerDocument);
+        $xpath->registerNamespace('cac', UblNamespaces::CAC);
+        $xpath->registerNamespace('cbc', UblNamespaces::CBC);
+
+        return $xpath;
+    }
+
+    /** @return list<\DOMElement> */
+    private static function all(\DOMElement $context, string $path): array
+    {
+        $elements = [];
+        $nodes = self::xpath($context)->query($path, $context);
+        self::assertNotFalse($nodes, $path);
+        foreach ($nodes as $node) {
+            if ($node instanceof \DOMElement) {
+                $elements[] = $node;
+            }
+        }
+
+        return $elements;
+    }
+
+    private static function first(\DOMElement $context, string $path): \DOMElement
+    {
+        $element = self::all($context, $path)[0] ?? null;
+        self::assertNotNull($element, $path);
+
+        return $element;
+    }
+
+    /** @return list<string> */
+    private static function texts(\DOMElement $context, string $path): array
+    {
+        return \array_map(static fn(\DOMElement $e): string => $e->textContent, self::all($context, $path));
+    }
+
+    /** @return list<string> */
+    private static function attributeValues(\DOMElement $context, string $path, string $attribute): array
+    {
+        return \array_map(static fn(\DOMElement $e): string => $e->getAttribute($attribute), self::all($context, $path));
+    }
+
+    /** @return list<string> */
+    private static function childNames(\DOMElement $element): array
+    {
+        return \array_map(static fn(\DOMElement $e): string => $e->nodeName, self::children($element));
+    }
+
+    /** @return list<string> */
+    private static function childTexts(\DOMElement $element): array
+    {
+        return \array_map(static fn(\DOMElement $e): string => $e->textContent, self::children($element));
+    }
+
+    /** @return list<\DOMElement> */
+    private static function children(\DOMElement $element): array
+    {
+        $children = [];
+        foreach ($element->childNodes as $child) {
+            if ($child instanceof \DOMElement) {
+                $children[] = $child;
+            }
+        }
+
+        return $children;
+    }
+}
