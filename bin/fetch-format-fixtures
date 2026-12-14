@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Downloads third-party CII and Factur-X / ZUGFeRD samples for local tests of
+# the CII reader and the PDF extractor. Their licences (EUPL-1.2 for the CEN
+# examples, Apache-2.0 for the ZUGFeRD community corpus) do not fit an MIT
+# repository without carrying their notices, so they are fetched on demand and
+# never committed (tests/fixtures/official is git-ignored).
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)/tests/fixtures/official"
+
+cen="https://raw.githubusercontent.com/ConnectingEurope/eInvoicing-EN16931/master/cii/examples"
+mkdir -p "$root/cii"
+for name in CII_business_example_01 CII_business_example_02 CII_business_example_Z \
+            CII_example1 CII_example2 CII_example3 CII_example4 CII_example5 CII_example6 \
+            CII_example7 CII_example8 CII_example9 XRechnung-O; do
+    curl --fail --silent --show-error --location "$cen/$name.xml" --output "$root/cii/$name.xml"
+    echo "fetched cii/$name.xml"
+done
+
+corpus="https://raw.githubusercontent.com/ZUGFeRD/corpus/master"
+mkdir -p "$root/pdf"
+for path in \
+    XML-Rechnung/FX/EN16931_Einfach.pdf \
+    XML-Rechnung/FX/EN16931_Gutschrift.pdf \
+    XML-Rechnung/FX/EN16931_Rabatte.pdf \
+    XML-Rechnung/FX/EN16931_Rechnungskorrektur.pdf \
+    XML-Rechnung/FX/EN16931_Innergemeinschaftliche_Lieferungen.pdf \
+    XML-Rechnung/FX/XRECHNUNG_Einfach.pdf \
+    XML-Rechnung/FX/XRECHNUNG_Elektron.pdf \
+    ZUGFeRDv2/correct/FNFE-factur-x-examples/Avoir_FR_type381_BASIC.pdf \
+    ZUGFeRDv2/correct/FNFE-factur-x-examples/Facture_FR_BASICWL.pdf \
+    ZUGFeRDv2/correct/FNFE-factur-x-examples/Facture_UE_MINIMUM.pdf \
+    ZUGFeRDv2/correct/Mustangproject/MustangGnuaccountingBeispielRE-20201121_508.pdf \
+    ZUGFeRDv2/correct/Mustangproject/MustangGnuaccountingBeispielRE-20201121_508_withBOM.pdf \
+    ZUGFeRDv2/correct/intarsys/EN16931/zugferd_2p0_EN16931_Einfach.pdf \
+    ZUGFeRDv2/correct/intarsys/EXTENDED/zugferd_2p0_EXTENDED_Fremdwaehrung.pdf \
+    ZUGFeRDv2/correct/symtrax/Beispiele/EN16931/zugferd_2p1_EN16931_Einfach.pdf \
+    ZUGFeRDv2/correct/symtrax/Beispiele/EN16931/zugferd_2p1_EN16931_Elektron_XRechnung.pdf \
+    ZUGFeRDv2/correct/symtrax/Beispiele/EN16931/zugferd_2p1_EN16931_Betriebskostenabrechnung_XRechnung_embedded.pdf \
+    ZUGFeRDv2/correct/symtrax/Beispiele/EN16931/zugferd_2p1_EN16931_Gutschrift.pdf; do
+    curl --fail --silent --show-error --location "$corpus/$path" --output "$root/pdf/$(basename "$path")"
+    echo "fetched pdf/$(basename "$path")"
+done
+
+# With qpdf installed, also rewrite each sample the way modern PDF writers lay
+# files out (object streams + xref streams), linearise one and encrypt one, so
+# the extractor is checked against those layouts too.
+if command -v qpdf >/dev/null; then
+    mkdir -p "$root/pdf-objstm"
+    for file in "$root"/pdf/*.pdf; do
+        name="$(basename "$file" .pdf)"
+        qpdf --object-streams=generate "$file" "$root/pdf-objstm/$name-objstm.pdf" || [ $? -eq 3 ]
+    done
+    first="$(ls "$root"/pdf/*.pdf | head -n 1)"
+    qpdf --linearize --object-streams=generate "$first" "$root/pdf-objstm/linearized.pdf" || [ $? -eq 3 ]
+    qpdf --encrypt '' owner-only 256 -- "$first" "$root/pdf-objstm/sample-encrypted.pdf" || [ $? -eq 3 ]
+    echo "generated object-stream, linearised and encrypted variants with qpdf"
+fi

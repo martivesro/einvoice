@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Reader;
 
 use Martive\EInvoice\Format;
+use Martive\EInvoice\Reader\Cii\CiiNamespaces;
+use Martive\EInvoice\Reader\Isdoc\IsdocNamespaces;
+use Martive\EInvoice\Reader\Isdoc\IsdocxArchive;
+use Martive\EInvoice\Reader\Pdf\EmbeddedXmlExtractor;
 use Martive\EInvoice\Reader\Ubl\UblNamespaces;
 
 /**
@@ -35,12 +39,39 @@ final class FormatSniffer
         $invoice = \strpos($head, UblNamespaces::INVOICE);
         $creditNote = \strpos($head, UblNamespaces::CREDIT_NOTE);
         if ($invoice === false && $creditNote === false) {
-            return null;
+            return self::sniffOtherSyntaxes($head);
         }
         if ($creditNote === false) {
             return Format::UblInvoice;
         }
 
         return $invoice === false || $creditNote < $invoice ? Format::UblCreditNote : Format::UblInvoice;
+    }
+
+    /**
+     * Whether the file is a container that may hold an invoice: a PDF (a
+     * Factur-X / ZUGFeRD / ISDOC.PDF hybrid, or just a PDF) or a ZIP (an
+     * ISDOCX archive, or any other ZIP). sniff() returns null for both,
+     * because only reading the container can tell.
+     */
+    public static function container(string $head): ?Container
+    {
+        return match (true) {
+            EmbeddedXmlExtractor::isPdf($head) => Container::Pdf,
+            IsdocxArchive::isZip($head) => Container::Isdocx,
+            default => null,
+        };
+    }
+
+    private static function sniffOtherSyntaxes(string $head): ?Format
+    {
+        if (\preg_match('/<(?:[\w.-]+:)?CrossIndustryInvoice[\s>]/', $head) === 1 && \str_contains($head, CiiNamespaces::RSM)) {
+            return Format::Cii;
+        }
+        if (\preg_match('/<(?:[\w.-]+:)?Invoice[\s>]/', $head) === 1 && \preg_match('/["\']' . \preg_quote(IsdocNamespaces::INVOICE, '/') . '["\']/', $head) === 1) {
+            return Format::Isdoc;
+        }
+
+        return null;
     }
 }

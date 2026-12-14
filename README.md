@@ -39,7 +39,16 @@ $invoice->lines;                   // quantity, unit, price, item
 $invoice->attachments[0]->content(); // the embedded PDF, if the sender included one
 ```
 
-It reads UBL 2.1 `Invoice` and `CreditNote` (Peppol BIS Billing 3.0 and other EN 16931 UBL variants), bare or inside an SBDH envelope. Property names follow EN 16931; the business term number (BT-…) is in each property's doc comment.
+Pass the bytes of the file as received; the reader tells the format by itself:
+
+| Format | Status |
+|---|---|
+| UBL 2.1 `Invoice` / `CreditNote` (Peppol BIS Billing 3.0 and other EN 16931 UBL variants), bare or inside an SBDH envelope | Reads every term of the model |
+| UN/CEFACT CII D16B (`CrossIndustryInvoice`, EN 16931 CII, XRechnung CII) | Reads every term of the model |
+| Factur-X / ZUGFeRD 2.x PDF, XRechnung in PDF | Takes the embedded XML out of the PDF and reads it as CII or UBL; needs `ext-zlib`. Encrypted PDFs are refused. ZUGFeRD 1.0 is not read |
+| ISDOC 6.x (`.isdoc`), ISDOCX archive, ISDOC.PDF | Reads what corresponds to EN 16931 (not an EN 16931 syntax; see [docs/formats.md](docs/formats.md)) |
+
+`$result->format` says which syntax was read, `$result->container` whether the XML came out of a PDF or an ISDOCX archive. Property names follow EN 16931; the business term number (BT-…) is in each property's doc comment.
 
 ### Files from strangers
 
@@ -59,8 +68,11 @@ To decide cheaply whether an uploaded file is worth parsing, without loading it:
 ```php
 use Martive\EInvoice\Reader\FormatSniffer;
 
-FormatSniffer::sniff($firstBytes); // Format::UblInvoice, Format::UblCreditNote or null
+FormatSniffer::sniff($firstBytes);     // Format::UblInvoice, UblCreditNote, Cii, Isdoc or null
+FormatSniffer::container($firstBytes); // Container::Pdf or Container::Isdocx (a ZIP): may hold an invoice
 ```
+
+PDFs and ZIP archives are read in memory, with limits on size, object and entry counts and decompressed bytes, so a hostile file costs bounded memory and time. The XML taken out of them goes through the same safe loader.
 
 ## Validate
 
@@ -172,7 +184,7 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 
 - **Validate the XML** against the UBL 2.1 schema, as a separate optional step.
 - **Build**: typed model → valid Peppol BIS 3.0 XML.
-- **More syntaxes**: CII, Factur-X / ZUGFeRD, ISDOC.
+- **More syntaxes** on request: ZUGFeRD 1.0, ISDOC before 6.0, national formats.
 
 Out of scope: running a Peppol Access Point (AS4). Use a certified provider for transport.
 
@@ -228,13 +240,14 @@ $validator = Validator::default(CountryProfiles::builtIn()->with(new CzechProfil
 
 ## Requirements
 
-PHP 8.2 or newer, `ext-dom`, `ext-libxml`. Every PHP version from 8.2 to the latest release is tested.
+PHP 8.2 or newer, `ext-dom`, `ext-libxml`; `ext-zlib` for PDFs and compressed ISDOCX. Every PHP version from 8.2 to the latest release is tested.
 
 ## Development
 
 ```bash
 composer install
 bin/fetch-official-fixtures   # official Peppol examples, not committed
+bin/fetch-format-fixtures     # CEN CII examples and Factur-X / ZUGFeRD samples, not committed
 composer check                # code style, PHPStan (max + strict rules), PHPUnit
 ```
 
