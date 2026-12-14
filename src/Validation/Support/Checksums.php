@@ -49,7 +49,8 @@ final class Checksums
         }
         $check = 11 - $sum % 11;
 
-        return $check !== 10 && ($check === 11 ? 0 : $check) === (int) $value[8];
+        // An all-zero number is no organisation number, though its check digit fits.
+        return $value !== '000000000' && $check !== 10 && ($check === 11 ? 0 : $check) === (int) $value[8];
     }
 
     /** Belgian enterprise number (10 digits starting 0 or 1): the last two digits are 97 minus the first eight modulo 97. */
@@ -92,6 +93,71 @@ final class Checksums
         return (int) $m[1] % 89 === (int) $m[2];
     }
 
+    /** Italian IPA code (Indice delle Pubbliche Amministrazioni): six letters or digits. */
+    public static function italianIpaCode(string $value): bool
+    {
+        return \preg_match('/^[A-Za-z0-9]{6}$/', $value) === 1;
+    }
+
+    /**
+     * Italian codice fiscale: the 16-character code of a person (six letters,
+     * two digits, a letter, two digits, three characters, a digit, a letter),
+     * or the 11-digit number of an organisation. The check character is not
+     * verified, as Peppol does not verify it either.
+     */
+    public static function italianCodiceFiscale(string $value): bool
+    {
+        return \preg_match('/^[A-Za-z]{6}\d{2}[A-Za-z]\d{2}.{3}\d[A-Za-z]$/su', $value) === 1
+            || \preg_match('/^[+-]?\d{10,11}$/', $value) === 1 && \strlen($value) === 11;
+    }
+
+    /**
+     * Italian partita IVA with its "IT" prefix: 11 digits whose check digit
+     * makes the Luhn-style sum (every second digit doubled, its digits added)
+     * divisible by 10. A value without the prefix is accepted, as Peppol
+     * checks only prefixed ones.
+     */
+    public static function italianPartitaIva(string $value): bool
+    {
+        if (!\str_starts_with($value, 'IT') && !\str_starts_with($value, 'it')) {
+            return true;
+        }
+        $digits = \substr($value, 2);
+
+        return \preg_match('/^\d{11}$/', $digits) === 1 && self::luhnFromLeft($digits);
+    }
+
+    /**
+     * Luxembourg matricule of a legal person (11 digits): digits 5 and 6 are
+     * the type of entity (20 to 99), the last is a modulo-11 check digit with
+     * weights 5 4 3 2 7 6 5 4 3 2. A remainder of 1 leaves no valid digit,
+     * except for type 24, which also accepts the variant 12 minus remainder.
+     */
+    public static function luxembourgMatricule(string $value): bool
+    {
+        if (\preg_match('/^\d{11}$/', $value) !== 1) {
+            return false;
+        }
+        $type = (int) \substr($value, 4, 2);
+        if ($type < 20) {
+            return false;
+        }
+        $sum = 0;
+        foreach ([5, 4, 3, 2, 7, 6, 5, 4, 3, 2] as $i => $weight) {
+            $sum += (int) $value[$i] * $weight;
+        }
+        $remainder = $sum % 11;
+        $check = (int) $value[10];
+        $expected = $remainder === 0 ? 0 : 11 - $remainder;
+        $variant = match ($remainder) {
+            0 => 1,
+            1 => 0,
+            default => 12 - $remainder,
+        };
+
+        return $check === $expected || ($type === 24 && $check === $variant);
+    }
+
     /** IBAN: country, two check digits and up to 30 letters or digits, modulo 97 of the rearranged number equal to 1. */
     public static function iban(string $value): bool
     {
@@ -127,6 +193,25 @@ final class Checksums
         }
 
         return (10 - $sum % 10) % 10;
+    }
+
+    /** Luhn counted from the first digit: digits in even positions (2nd, 4th, …) are doubled. */
+    private static function luhnFromLeft(string $digits): bool
+    {
+        $sum = 0;
+        $length = \strlen($digits);
+        for ($i = 0; $i < $length; ++$i) {
+            $digit = (int) $digits[$i];
+            if ($i % 2 === 1) {
+                $digit *= 2;
+                if ($digit > 9) {
+                    $digit -= 9;
+                }
+            }
+            $sum += $digit;
+        }
+
+        return $sum % 10 === 0;
     }
 
     private static function luhn(string $digits): bool

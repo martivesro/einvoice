@@ -41,6 +41,13 @@ reading and EN 16931 / Peppol validation work for invoices from any country.
   warnings only).
 - Country profiles (`Country\CountryProfile`, `Country\CountryProfiles`) as the
   extension point for national rules.
+- `bin/oracle` (development only, needs Docker) compares the validator with
+  the official CEN EN 16931 1.3.17 and Peppol BIS Billing 3.1.0 Schematron on
+  2,136 documents: the official UBL and CII examples and unit tests, our own
+  fixtures and variants, and UBL this library wrote. Every rule we implement
+  agrees, apart from 59 documents whose differences are listed with a reason
+  in docs/oracle.md. The official artefacts are downloaded at run time and are
+  not part of the package.
 - Caveat: this is our own implementation of the published rules, not the
   official Schematron and not a certification tool. Rules about the XML itself
   are out of its reach, and a few rules are not implemented. The full list is
@@ -55,9 +62,12 @@ reading and EN 16931 / Peppol validation work for invoices from any country.
   `UnwritableInvoiceException` instead of dropping a term UBL cannot carry.
 - Read → write → read gives the same model for our fixtures and every official
   Peppol example used in the tests.
-- Caveat: written documents are checked by this library's validator and, in the
-  tests, against the OASIS UBL 2.1 XSD. They have not been run through the
-  official Peppol Schematron or sent through a real provider. CII and ISDOC are
+- Written documents are checked by this library's validator and, in the tests,
+  against the OASIS UBL 2.1 XSD. With `bin/oracle`, the UBL written from every
+  builder scenario in the tests breaks no fatal official rule, and the UBL
+  written from every official example and fixture gets the same official
+  verdicts as its source.
+- Caveat: nothing has been sent through a real provider yet. CII and ISDOC are
   read, not written.
 
 ### Slovakia

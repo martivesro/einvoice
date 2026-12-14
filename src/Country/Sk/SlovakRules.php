@@ -20,8 +20,9 @@ use Martive\EInvoice\Validation\Support\Countries;
  *
  * "Domestic" means two different things in these rules, as in the official
  * definitions: SK-R-001 looks at the parties' country as Peppol decides it
- * (VAT identifier prefix first, else the postal address), SK-R-002 to
- * SK-R-007 look at the postal addresses only.
+ * (VAT identifier prefix first, for the seller then the tax representative's
+ * VAT identifier, else the postal address), SK-R-002 to SK-R-007 look at the
+ * postal addresses only.
  */
 final readonly class SlovakRules implements RuleSet
 {
@@ -36,8 +37,8 @@ final readonly class SlovakRules implements RuleSet
             !$invoice->isCreditNote
             && $invoice->typeCode === '384'
             && $invoice->precedingInvoices === []
-            && Countries::of($invoice->seller) === 'SK'
-            && Countries::of($invoice->buyer) === 'SK'
+            && Countries::supplier($invoice) === 'SK'
+            && Countries::customer($invoice) === 'SK'
         ) {
             yield Finding::warning(
                 'SK-R-001',

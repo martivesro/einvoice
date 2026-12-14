@@ -2,6 +2,7 @@
 # library needs only src/, composer.json and the licence at runtime.
 /.github export-ignore
 /bin/fetch-* export-ignore
+/bin/oracle export-ignore
 /docs export-ignore
 /tests export-ignore
 /tools export-ignore

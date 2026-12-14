@@ -1,0 +1,61 @@
+name: Oracle
+
+# Compares the validator with the official EN 16931 and Peppol BIS Billing 3.0
+# Schematron (see docs/oracle.md). Kept apart from CI: it downloads the
+# official artefacts and runs Saxon in Docker, so it runs when validation can
+# have changed, weekly, and on demand. It needs no secrets, so it also runs on
+# pull requests from forks.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+  pull_request:
+    paths:
+      - 'src/Validation/**'
+      - 'src/Reader/**'
+      - 'src/Model/**'
+      - 'src/Writer/**'
+      - 'src/Builder/**'
+      - 'tools/oracle/**'
+      - 'docs/rules.md'
+      - 'tests/Builder/BuiltInvoices.php'
+      - 'tests/fixtures/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oracle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  oracle:
+    name: Official Schematron
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, libxml, zip
+          coverage: none
+      - uses: ramsey/composer-install@v3
+      # The downloads are pinned and checked by SHA-256, so the manifest is the key.
+      - uses: actions/cache@v4
+        with:
+          path: var/oracle/cache
+          key: oracle-${{ hashFiles('tools/oracle/manifest.json') }}
+      - run: bin/oracle fetch
+      - run: bin/oracle run
+      - run: bin/oracle report
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-report
+          path: |
+            var/oracle/report.json
+            var/oracle/results.json
+          if-no-files-found: ignore
+          retention-days: 14

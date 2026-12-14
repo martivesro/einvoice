@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Tests\Validation\En16931;
 
 use Martive\EInvoice\Model\AllowanceCharge;
+use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\Period;
 use Martive\EInvoice\Model\VatSubtotal;
@@ -38,6 +39,15 @@ final class CalculationRulesTest extends TestCase
         yield 'BR-CO-09 tax representative VAT identifier in lower case' => ['BR-CO-09', Edit::invoice([
             'taxRepresentative' => Edit::seller(['vatId' => 'sk2120000006'])->seller,
         ])];
+        yield 'BR-CO-09 Greek VAT prefix EL, which the 1.3.17 list dropped' => ['BR-CO-09', Edit::seller(['vatId' => 'EL123456789'])];
+        yield 'BR-CO-10 line net total missing' => ['BR-CO-10', Edit::totals(['lineNetAmount' => null])];
+        yield 'BR-CO-11 allowance total missing while there are allowances' => ['BR-CO-11', Edit::totals(['allowances' => null, 'taxExclusive' => V::d('305.00')])];
+        yield 'BR-CO-13 uses the stated line net total' => ['BR-CO-13', Edit::totals(['lineNetAmount' => V::d('296.00')])];
+        yield 'BR-CO-15 total without VAT missing' => ['BR-CO-15', Edit::totals(['taxExclusive' => null])];
+        yield 'BR-CO-16 amount due missing' => ['BR-CO-16', Edit::totals(['payable' => null])];
+        yield 'BR-CO-17 VAT amount missing' => ['BR-CO-17', Edit::subtotal(0, ['taxAmount' => null])];
+        yield 'BR-CO-17 no rate and VAT above half a unit' => ['BR-CO-17', Edit::subtotal(0, ['rate' => null])];
+        yield 'BR-CO-26 only a SEPA creditor identifier' => ['BR-CO-26', Edit::seller(['vatId' => null, 'legalId' => null, 'identifiers' => [new Identifier('SK00ZZZ000000000001', 'SEPA')]])];
         yield 'BR-CO-10 line net total off by one cent' => ['BR-CO-10', Edit::totals(['lineNetAmount' => V::d('295.01')])];
         yield 'BR-CO-11 allowance total wrong' => ['BR-CO-11', Edit::totals(['allowances' => V::d('14.00')])];
         yield 'BR-CO-12 charge total wrong' => ['BR-CO-12', Edit::totals(['charges' => V::d('11.00')])];
@@ -61,11 +71,12 @@ final class CalculationRulesTest extends TestCase
     /** @return iterable<string, array{Invoice}> */
     public static function acceptedDifferences(): iterable
     {
-        yield 'Greek VAT prefix EL' => [Edit::seller(['vatId' => 'EL123456789'])];
+        yield 'Greek VAT prefix GR' => [Edit::seller(['vatId' => 'GR123456789'])];
         yield 'VAT 99 cents above the rounded product' => [Edit::subtotal(0, ['taxAmount' => V::d('67.69')])];
         yield 'VAT 99 cents below the rounded product' => [Edit::subtotal(0, ['taxAmount' => V::d('65.71')])];
         yield 'rate written with decimals' => [Edit::subtotal(0, ['rate' => V::d('23.00')])];
         yield 'negative amounts of a corrective invoice' => [self::negated()];
+        yield 'VAT of a rate that rounds to zero' => [Edit::subtotal(0, ['rate' => V::d('0.4'), 'taxAmount' => V::d('0.49')], V::inCategory('Z'))];
         yield 'VAT of a zero rate below half a cent unit' => [Edit::subtotal(0, ['taxAmount' => V::d('0.49')], V::inCategory('Z'))];
     }
 
@@ -76,6 +87,36 @@ final class CalculationRulesTest extends TestCase
 
         self::assertFalse($report->hasRule('BR-CO-09'));
         self::assertFalse($report->hasRule('BR-CO-17'));
+    }
+
+    public function testAnInvoicingPeriodWithOnlyAVatDateCodeIsComplete(): void
+    {
+        $report = (new Validator(new CalculationRules()))->validate(Edit::invoice(['period' => new Period(descriptionCode: '35')]));
+
+        self::assertFalse($report->hasRule('BR-CO-19'));
+    }
+
+    public function testTheTotalsAreNotCheckedWithoutTheTotalsGroup(): void
+    {
+        $invoice = Edit::totals([
+            'lineNetAmount' => null, 'allowances' => null, 'charges' => null, 'taxExclusive' => null,
+            'taxInclusive' => null, 'prepaid' => null, 'rounding' => null, 'payable' => null,
+        ]);
+        $report = (new Validator(new CalculationRules()))->validate($invoice);
+
+        foreach (['BR-CO-10', 'BR-CO-11', 'BR-CO-12', 'BR-CO-13', 'BR-CO-16'] as $rule) {
+            self::assertFalse($report->hasRule($rule), $rule);
+        }
+        self::assertTrue($report->hasRule('BR-CO-15'));
+    }
+
+    public function testTheAmountDueAppliesTheRoundingAmountOnlyWhenGiven(): void
+    {
+        $base = V::domestic()->totals;
+        self::assertNotNull($base->payable);
+        $invoice = Edit::totals(['rounding' => V::d('0.30'), 'payable' => $base->payable->plus(V::d('0.30'))]);
+
+        self::assertFalse((new Validator(new CalculationRules()))->validate($invoice)->hasRule('BR-CO-16'));
     }
 
     public function testNamesTheExpectedValueInTheMessage(): void

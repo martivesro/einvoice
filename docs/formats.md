@@ -32,11 +32,12 @@ CII-specific behaviour:
 - **VAT totals**: `TaxTotalAmount` appears up to twice; the one whose `currencyID` is the tax currency (BT-6) is BT-111 (`taxAmountInTaxCurrency`), the other BT-110. Without `currencyID` the first one is BT-110.
 - **Attachments** (BG-24) are `AdditionalReferencedDocument` with type code `916` only. Codes `50` (tender, BT-17) and `130` (invoiced object, BT-18) are not attachments and the model has no field for them.
 - **Delivery** (BG-13): `ApplicableHeaderTradeDelivery` is mandatory in CII and usually empty; it becomes a `Delivery` only when it has a ship-to party or an actual delivery date.
+- **Payee and tax representative names**: the `Name` of `PayeeTradeParty` (BT-59) and `SellerTaxRepresentativeTradeParty` (BT-62) is read into `Party::$tradingName`, where the UBL reader puts `PartyName/Name` for these parties; `Party::$name` stays null. For the seller and buyer, `Name` is the registered name (`Party::$name`).
 - **Contact name**: `PersonName`, else `DepartmentName`.
 - **Account** (BT-84): `IBANID`, else `ProprietaryID`.
 - **Notes**: `IncludedNote/Content`; the subject code is dropped (the model has no field for it).
 
-Not read yet, although the model has a field for them: BT-8 (VAT point date code), BT-18 (invoiced object identifier, `AdditionalReferencedDocument` type code `130`), BG-18 (card), BT-147 / BT-148 (price discount and gross price), BT-158 (item classification), BT-159 (country of origin), BG-32 (item attributes), seller tax representative (BG-11). Not read, because the model has no field: BT-17, BT-90 (creditor identifier), line object identifier, delivery note and despatch references. Lines nested with `ParentLineID` (Factur-X EXTENDED) are read as flat lines.
+Not read yet, although the model has a field for them: BT-8 (VAT point date code), BT-18 (invoiced object identifier, `AdditionalReferencedDocument` type code `130`), BG-18 (card), BT-147 / BT-148 (price discount and gross price), BT-158 (item classification), BT-159 (country of origin), BG-32 (item attributes). Not read, because the model has no field: BT-17, BT-90 (creditor identifier), line object identifier, delivery note and despatch references. Lines nested with `ParentLineID` (Factur-X EXTENDED) are read as flat lines.
 
 ZUGFeRD 1.0 (`urn:ferd:CrossIndustryDocument:invoice:1p0`) is a different, older schema and is refused as unsupported.
 

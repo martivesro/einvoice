@@ -1,0 +1,11 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Compares this library's validator with the official EN 16931 and Peppol
+// BIS Billing 3.0 Schematron. Needs Docker; see docs/oracle.md.
+
+require __DIR__ . '/../vendor/autoload.php';
+
+exit((new Martive\EInvoice\Tools\Oracle\Cli(dirname(__DIR__)))->main(is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : []));

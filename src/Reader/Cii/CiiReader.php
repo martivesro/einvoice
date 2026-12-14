@@ -93,7 +93,7 @@ final readonly class CiiReader
             customizationId: $q->string($r, 'rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID'),
             profileId: $q->string($r, 'rsm:ExchangedDocumentContext/ram:BusinessProcessSpecifiedDocumentContextParameter/ram:ID'),
             notes: $q->strings($r, 'rsm:ExchangedDocument/ram:IncludedNote/ram:Content'),
-            payee: $payee === null ? null : $this->party($payee),
+            payee: $payee === null ? null : $this->party($payee, nameOnly: true),
             delivery: $this->delivery(),
             period: $settlement === null ? null : $this->period($settlement),
             paymentMeans: $this->paymentMeans($terms),
@@ -106,6 +106,7 @@ final readonly class CiiReader
             ),
             precedingInvoices: $this->precedingInvoices(),
             attachments: $this->attachments(),
+            taxRepresentative: $this->taxRepresentative(),
         );
     }
 
@@ -145,7 +146,20 @@ final readonly class CiiReader
         return new \DateTimeImmutable(\sprintf('%s-%s-%s 00:00:00', $m[1], $m[2], $m[3]), new \DateTimeZone('UTC'));
     }
 
-    private function party(?\DOMElement $party): Party
+    /** BG-11: the seller's tax representative, named only by ram:Name (BT-62). */
+    private function taxRepresentative(): ?Party
+    {
+        $party = $this->agreement === null ? null : $this->q->element($this->agreement, 'ram:SellerTaxRepresentativeTradeParty');
+
+        return $party === null ? null : $this->party($party, nameOnly: true);
+    }
+
+    /**
+     * @param bool $nameOnly a payee or tax representative: its ram:Name is its only
+     *                       name (BT-59 / BT-62), kept where the UBL reader keeps
+     *                       it, as the party name in Party::tradingName
+     */
+    private function party(?\DOMElement $party, bool $nameOnly = false): Party
     {
         if ($party === null) {
             return new Party();
@@ -179,8 +193,8 @@ final readonly class CiiReader
         $contact = $q->element($party, 'ram:DefinedTradeContact');
 
         return new Party(
-            name: $q->string($party, 'ram:Name'),
-            tradingName: $q->string($party, 'ram:SpecifiedLegalOrganization/ram:TradingBusinessName'),
+            name: $nameOnly ? null : $q->string($party, 'ram:Name'),
+            tradingName: $nameOnly ? $q->string($party, 'ram:Name') : $q->string($party, 'ram:SpecifiedLegalOrganization/ram:TradingBusinessName'),
             endpoint: self::identifier($q->element($party, 'ram:URIUniversalCommunication/ram:URIID')),
             identifiers: $identifiers,
             legalId: self::identifier($q->element($party, 'ram:SpecifiedLegalOrganization/ram:ID')),

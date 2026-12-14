@@ -161,6 +161,12 @@ final class ValidInvoices
         if ($category === 'B') {
             $changes['seller'] = self::italian($base->seller, 'IT01234567897');
             $changes['buyer'] = self::italian($base->buyer, 'IT07643520567');
+            // BR-B-01: every country in a split-payment invoice is Italy, the delivery address included.
+            if ($base->delivery !== null) {
+                $changes['delivery'] = Copy::with($base->delivery, [
+                    'address' => new Address(street: 'Via Milano 2', city: 'Roma', postalCode: '00100', countryCode: 'IT'),
+                ]);
+            }
         }
 
         return Copy::with($base, $changes);

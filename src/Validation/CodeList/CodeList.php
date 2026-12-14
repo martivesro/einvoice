@@ -13,7 +13,12 @@ namespace Martive\EInvoice\Validation\CodeList;
  */
 enum CodeList: string
 {
+    /** Every type code EN 16931 accepts, invoice or credit note; BR-CL-01 uses the two lists below. */
     case DocumentType = 'DOCUMENT_TYPES';
+    /** Type codes EN 16931 accepts for a UBL Invoice. */
+    case InvoiceType = 'INVOICE_TYPES';
+    /** Type codes EN 16931 accepts for a UBL CreditNote. */
+    case CreditNoteType = 'CREDIT_NOTE_TYPES';
     case Currency = 'CURRENCIES';
     case Country = 'COUNTRIES';
     case PeppolInvoiceType = 'PEPPOL_INVOICE_TYPES';
@@ -24,7 +29,10 @@ enum CodeList: string
     case ChargeReason = 'CHARGE_REASONS';
     case ItemClassificationScheme = 'ITEM_CLASSIFICATION_SCHEMES';
     case VatDateCode = 'VAT_DATE_CODES';
+    /** The EAS list of EN 16931 (BR-CL-25). */
     case ElectronicAddressScheme = 'ELECTRONIC_ADDRESS_SCHEMES';
+    /** The narrower EAS list of Peppol BIS Billing 3.0 (PEPPOL-EN16931-CL008). */
+    case PeppolElectronicAddressScheme = 'PEPPOL_ELECTRONIC_ADDRESS_SCHEMES';
     case IcdScheme = 'ICD_SCHEMES';
     case VatExemptionReason = 'VAT_EXEMPTION_REASONS';
     case MimeCode = 'MIME_CODES';

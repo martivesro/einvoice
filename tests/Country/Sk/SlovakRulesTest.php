@@ -30,6 +30,9 @@ final class SlovakRulesTest extends TestCase
     public static function violations(): iterable
     {
         yield 'SK-R-001 corrected invoice without the corrected one' => ['SK-R-001', Edit::invoice(['typeCode' => '384'])];
+        // Peppol's supplier and customer country come from the VAT identifiers first.
+        $prague = new Address('Národní 1', city: 'Praha', postalCode: '110 00', countryCode: 'CZ');
+        yield 'SK-R-001 Slovak VAT identifiers at Czech addresses' => ['SK-R-001', Edit::buyer(['address' => $prague], Edit::seller(['address' => $prague], Edit::invoice(['typeCode' => '384'])))];
         $seller = V::domestic()->seller->address ?? throw new \LogicException();
         $buyer = V::domestic()->buyer->address ?? throw new \LogicException();
         $cases = [

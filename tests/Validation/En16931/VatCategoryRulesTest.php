@@ -7,6 +7,7 @@ namespace Martive\EInvoice\Tests\Validation\En16931;
 use Brick\Math\BigDecimal;
 use Martive\EInvoice\Model\Address;
 use Martive\EInvoice\Model\AllowanceCharge;
+use Martive\EInvoice\Model\Delivery;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\Period;
 use Martive\EInvoice\Model\VatSubtotal;
@@ -16,6 +17,7 @@ use Martive\EInvoice\Tests\Validation\Edit;
 use Martive\EInvoice\Tests\Validation\ValidInvoices as V;
 use Martive\EInvoice\Validation\En16931\VatCategoryRules;
 use Martive\EInvoice\Validation\RuleSet;
+use Martive\EInvoice\Validation\Validator;
 use PHPUnit\Framework\TestCase;
 
 final class VatCategoryRulesTest extends TestCase
@@ -82,6 +84,16 @@ final class VatCategoryRulesTest extends TestCase
         yield 'BR-S-08 per rate: a second rate whose lines are missing' => ['BR-S-08', Edit::invoice([
             'vatBreakdown' => [...V::domestic()->vatBreakdown, new VatSubtotal('S', V::d('5'), V::d('10.00'), V::d('0.50'))],
         ])];
+        yield 'BR-S-01 standard rated breakdown row without standard rated lines' => ['BR-S-01', Edit::invoice([
+            'vatBreakdown' => [...V::inCategory('Z')->vatBreakdown, ...V::domestic()->vatBreakdown],
+        ], V::inCategory('Z'))];
+        yield 'BR-Z-01 two rows though only the breakdown uses the category' => ['BR-Z-01', Edit::invoice([
+            'vatBreakdown' => [...V::domestic()->vatBreakdown, ...V::inCategory('Z')->vatBreakdown, ...V::inCategory('Z')->vatBreakdown],
+        ])];
+        yield 'BR-S-08 taxable amount one unit off at its rate' => ['BR-S-08', Edit::subtotal(0, ['taxableAmount' => V::d('101.00')], V::inCategory('S'))];
+        yield 'BR-S-09 VAT amount missing' => ['BR-S-09', Edit::subtotal(0, ['taxAmount' => null], V::inCategory('S'))];
+        yield 'BR-Z-09 VAT amount missing' => ['BR-Z-09', Edit::subtotal(0, ['taxAmount' => null], V::inCategory('Z'))];
+        yield 'BR-Z-08 breakdown row of an invoice without lines' => ['BR-Z-08', Edit::invoice(['lines' => []], V::inCategory('Z'))];
         yield 'BR-S-05 missing line rate' => ['BR-S-05', Edit::line(0, ['vatRate' => null])];
 
         $k = V::inCategory('K');
@@ -109,9 +121,38 @@ final class VatCategoryRulesTest extends TestCase
         yield 'BR-B-01 split payment from a Slovak seller' => ['BR-B-01', Edit::seller([
             'address' => new Address(street: 'Hlavná 1', city: 'Bratislava', postalCode: '811 01', countryCode: 'SK'),
         ], $b)];
+        yield 'BR-B-01 split payment delivered abroad' => ['BR-B-01', Edit::invoice([
+            'delivery' => new Delivery(address: new Address(countryCode: 'AT')),
+        ], $b)];
+        yield 'BR-B-01 split payment of goods of foreign origin' => ['BR-B-01', Edit::line(0, ['originCountry' => 'CN'], $b)];
         yield 'BR-B-02 split payment next to standard rate' => ['BR-B-02', Edit::invoice([
             'allowancesCharges' => [self::zeroAllowanceCharge(true, 'S', V::d('23'))],
         ], $b)];
+    }
+
+    public function testTheStandardRateTaxableAmountMayBeLessThanOneUnitOff(): void
+    {
+        $report = (new Validator(new VatCategoryRules()))->validate(Edit::subtotal(0, ['taxableAmount' => V::d('100.99'), 'taxAmount' => V::d('23.23')], V::inCategory('S')));
+
+        self::assertFalse($report->hasRule('BR-S-08'));
+    }
+
+    public function testAnIntraCommunitySupplyNeedsNoDatesWhenThePeriodHasAVatDateCode(): void
+    {
+        $k = V::inCategory('K');
+        $report = (new Validator(new VatCategoryRules()))->validate(Edit::invoice([
+            'period' => new Period(descriptionCode: '35'),
+            'delivery' => Copy::with($k->delivery ?? throw new \LogicException(), ['date' => null]),
+        ], $k));
+
+        self::assertFalse($report->hasRule('BR-IC-11'));
+    }
+
+    public function testALineWithoutCategoryIsNotReportedAsAnotherCategoryInAnOutOfScopeInvoice(): void
+    {
+        $report = (new Validator(new VatCategoryRules()))->validate(Edit::line(0, ['vatCategory' => null], V::inCategory('O')));
+
+        self::assertFalse($report->hasRule('BR-O-12'));
     }
 
     private static function withoutRequiredIdentifiers(string $category, Invoice $invoice): Invoice

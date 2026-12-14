@@ -43,7 +43,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Martive\\EInvoice\\Tests\\": "tests/"
+            "Martive\\EInvoice\\Tests\\": "tests/",
+            "Martive\\EInvoice\\Tools\\Oracle\\": "tools/oracle/src/"
         }
     },
     "minimum-stability": "stable",
@@ -60,6 +61,10 @@
         "stan": "phpstan analyse",
         "cs": "php-cs-fixer check --diff",
         "cs-fix": "php-cs-fixer fix",
+        "oracle": [
+            "Composer\\Config::disableProcessTimeout",
+            "bin/oracle"
+        ],
         "check": [
             "@cs",
             "@stan",

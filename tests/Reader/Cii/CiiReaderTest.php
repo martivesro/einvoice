@@ -290,7 +290,7 @@ final class CiiReaderTest extends TestCase
         }
     }
 
-    public function testReadsTaxNumberPayeeShipToAndPeriods(): void
+    public function testReadsTaxNumberPayeeTaxRepresentativeShipToAndPeriods(): void
     {
         $invoice = (new InvoiceReader())->read(self::document(
             '<rsm:SupplyChainTradeTransaction>'
@@ -308,6 +308,8 @@ final class CiiReaderTest extends TestCase
             . '<ram:ApplicableHeaderTradeAgreement>'
             . '<ram:SellerTradeParty><ram:ID>S-1</ram:ID><ram:GlobalID schemeID="0088">5790000435968</ram:GlobalID>'
             . '<ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">2021234567</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTradeParty>'
+            . '<ram:SellerTaxRepresentativeTradeParty><ram:Name>Zástupca s.r.o.</ram:Name>'
+            . '<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">SK2120000006</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTaxRepresentativeTradeParty>'
             . '<ram:SellerOrderReferencedDocument><ram:IssuerAssignedID>SO-9</ram:IssuerAssignedID></ram:SellerOrderReferencedDocument>'
             . '<ram:ContractReferencedDocument><ram:IssuerAssignedID>ZML-1</ram:IssuerAssignedID></ram:ContractReferencedDocument>'
             . '<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>OBJ-1</ram:IssuerAssignedID><ram:TypeCode>130</ram:TypeCode></ram:AdditionalReferencedDocument>'
@@ -333,7 +335,11 @@ final class CiiReaderTest extends TestCase
         self::assertSame('PRJ-1', $invoice->projectReference);
         self::assertSame('311', $invoice->accountingCost);
         self::assertSame([], $invoice->attachments, 'Type code 130 is an invoiced object identifier, not an attachment.');
-        self::assertSame('Faktoring a.s.', $invoice->payee?->name);
+        // BT-59 is the payee's only name; it lives where the UBL reader puts it.
+        self::assertSame('Faktoring a.s.', $invoice->payee?->tradingName);
+        self::assertNull($invoice->payee->name);
+        self::assertSame('Zástupca s.r.o.', $invoice->taxRepresentative?->tradingName);
+        self::assertSame('SK2120000006', $invoice->taxRepresentative->vatId);
         self::assertSame('2027-01-01', $invoice->period?->start?->format('Y-m-d'));
         self::assertSame('2027-01-31', $invoice->period->end?->format('Y-m-d'));
         self::assertSame('Sklad', $invoice->delivery?->partyName);

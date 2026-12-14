@@ -10,9 +10,13 @@ use Brick\Math\RoundingMode;
 /**
  * Amount arithmetic shared by the calculation rules.
  *
- * EN 16931 rounds document amounts to two decimals; a rounding step rounds
- * half away from zero, which on the absolute values the rules compare is the
- * same as XPath round().
+ * EN 16931 rounds document amounts to two decimals. Two rounding policies:
+ * - round(): when a rule compares, half towards positive infinity, as XPath
+ *   round() does in the official rules: 2.345 becomes 2.35, -2.345 becomes -2.34;
+ * - roundAmount(): when we state an amount (InvoiceBuilder), half away from
+ *   zero, so a correction mirrors its original exactly: -2.345 becomes -2.35.
+ * Either way a stated amount has two decimals, and the rules compare stated
+ * amounts, so both pass them.
  *
  * @internal
  */
@@ -35,7 +39,19 @@ final class Amounts
 
     public static function round(BigDecimal $amount): BigDecimal
     {
+        return $amount->toScale(2, RoundingMode::HALF_CEILING);
+    }
+
+    /** An amount we state, to two decimals: half away from zero (commercial rounding). */
+    public static function roundAmount(BigDecimal $amount): BigDecimal
+    {
         return $amount->toScale(2, RoundingMode::HALF_UP);
+    }
+
+    /** XPath round() to a whole number: half towards positive infinity. */
+    public static function roundToInteger(BigDecimal $amount): BigDecimal
+    {
+        return $amount->toScale(0, RoundingMode::HALF_CEILING);
     }
 
     public static function orZero(?BigDecimal $amount): BigDecimal
@@ -62,35 +78,49 @@ final class Amounts
     }
 
     /**
-     * Quantity x price / base quantity: the price part of a line net amount,
-     * before line allowances and charges. Exact when the base quantity divides
-     * cleanly, else rounded half up to ten decimals, as Peppol compares it.
+     * Quantity x (price / base quantity): the price part of a line net amount,
+     * before line allowances and charges, in the order Peppol computes it
+     * (PEPPOL-EN16931-R120). The unit price per base quantity is kept to ten
+     * decimals, rounded half up; the product is exact. A base quantity of zero
+     * counts as one, as in Peppol.
      */
     public static function linePrice(BigDecimal $quantity, BigDecimal $price, ?BigDecimal $baseQuantity = null): BigDecimal
     {
-        return $quantity->multipliedBy($price)->dividedBy($baseQuantity ?? BigDecimal::one(), 10, RoundingMode::HALF_UP);
+        $base = $baseQuantity === null || $baseQuantity->isZero() ? BigDecimal::one() : $baseQuantity;
+
+        return $quantity->multipliedBy($price->dividedBy($base, 10, RoundingMode::HALF_UP));
     }
 
-    /** VAT on a taxable amount at a percentage rate, rounded to two decimals. */
+    /** VAT on a taxable amount at a percentage rate, rounded to two decimals as XPath does. */
     public static function vat(BigDecimal $taxable, BigDecimal $rate): BigDecimal
     {
-        return self::round($taxable->multipliedBy($rate)->dividedBy(100, $taxable->getScale() + $rate->getScale() + 2));
+        return self::round(self::percentage($taxable, $rate));
     }
 
     /**
-     * Whether a stated VAT amount is acceptable for its taxable amount and rate.
+     * Whether a stated VAT amount is acceptable for its taxable amount and rate
+     * (BR-CO-17 and the -09 rules of categories S, L and M).
      *
-     * The standard rounds the product to two decimals but accepts a stated
-     * amount that differs from it by less than one unit of the currency, because
-     * VAT computed per line and summed may legitimately drift from VAT computed
-     * on the total. A zero rate tolerates only an amount that rounds to zero.
+     * The rate is first rounded to a whole number, as the standard does: a rate
+     * that rounds to 0 (below 0.5 %) accepts only a VAT amount that rounds to
+     * 0. Otherwise the stated amount may differ from the rounded product of
+     * the absolute taxable amount and the rate by less than one currency unit
+     * (strictly), compared on absolute values, because VAT computed per line
+     * and summed may legitimately drift from VAT computed on the total.
      */
     public static function vatMatches(BigDecimal $tax, BigDecimal $taxable, BigDecimal $rate): bool
     {
-        if ($rate->isZero()) {
-            return $tax->abs()->isLessThan('0.5');
+        if (self::roundToInteger($rate)->isZero()) {
+            return self::roundToInteger($tax)->isZero();
         }
-        $expected = self::vat($taxable->abs(), $rate->abs());
+
+        return self::vatWithinOneUnit($tax, $taxable, $rate);
+    }
+
+    /** The S, L and M rule: |VAT| within one unit (strictly) of round(|taxable| x rate / 100). */
+    public static function vatWithinOneUnit(BigDecimal $tax, BigDecimal $taxable, BigDecimal $rate): bool
+    {
+        $expected = self::vat($taxable->abs(), $rate);
 
         return $tax->abs()->minus($expected)->abs()->isLessThan(1);
     }

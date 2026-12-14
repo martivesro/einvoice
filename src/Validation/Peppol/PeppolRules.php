@@ -25,16 +25,25 @@ use Martive\EInvoice\Validation\Support\Locations;
  * format rules.
  *
  * Left out because they are about the XML rather than the invoice: R008
- * (empty elements), R043 (ChargeIndicator spelling), R051 (currencyID
- * attributes), R053 / R054 (number of TaxTotal elements), R080, R100, R101,
- * F001 and the cardinality rules R141 to R276. The national rules (DE-R,
- * NL-R, …) belong in country profiles.
+ * (empty elements), R043 (ChargeIndicator spelling), R051 and CL007
+ * (currencyID attributes), R053 / R054 (number of TaxTotal elements), R080,
+ * R100, R101, F001 and the cardinality rules R141 to R276. The national rules
+ * (DE-R, NL-R, …) belong in country profiles.
+ *
+ * Where a rule depends on the parties' countries, it uses the definition the
+ * rule names (see Support\Countries): the German exceptions look at the postal
+ * addresses, the Slovak one at Peppol's supplier and customer country.
  */
 final readonly class PeppolRules implements RuleSet
 {
     private const SPECIFICATION = 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0';
-    private const PROFILE_PATTERN = '/^urn:fdc:peppol\.eu:2017:poacc:billing:\d{2}:1\.0$/';
-    private const PROFILE_WITH_RESPONSE = 'urn:peppol:bis:billing_with_response';
+    /** The business processes (BT-23) Peppol BIS Billing 3.0 accepts (R007); P0100 / P0101 apply to them. */
+    private const PROFILES = [
+        'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0',
+        'urn:peppol:france:billing:regulated',
+        'urn:peppol:france:billing:non-regulated',
+        'urn:peppol:bis:billing_with_response',
+    ];
 
     /** Line allowance/charge and price amounts are compared with this tolerance, as Peppol does. */
     private const SLACK = '0.02';
@@ -71,10 +80,9 @@ final readonly class PeppolRules implements RuleSet
     /** @return iterable<Finding> */
     private function document(Invoice $invoice): iterable
     {
-        $bothGerman = Countries::of($invoice->seller) === 'DE' && Countries::of($invoice->buyer) === 'DE';
-        if (\count($invoice->notes) > 1 && !$bothGerman) {
+        if (\count($invoice->notes) > 1 && !self::bothGerman($invoice)) {
             yield Finding::fatal('PEPPOL-EN16931-R002', \sprintf(
-                'The invoice has %d notes (BT-22); Peppol allows one unless seller and buyer are both German.',
+                'The invoice has %d notes (BT-22); Peppol allows one unless the seller and buyer postal addresses are both in Germany.',
                 \count($invoice->notes),
             ), 'BT-22');
         }
@@ -104,29 +112,13 @@ final readonly class PeppolRules implements RuleSet
         if ($invoice->seller->endpoint === null) {
             yield Finding::fatal('PEPPOL-EN16931-R020', 'The seller electronic address (BT-34) is missing; Peppol routes by it.', 'BT-34');
         }
-        $tax = $invoice->totals->taxAmount;
-        $taxInTaxCurrency = $invoice->totals->taxAmountInTaxCurrency;
-        if (
-            $invoice->taxCurrency !== null && $tax !== null && $taxInTaxCurrency !== null
-            && !(($tax->isNegativeOrZero() && $taxInTaxCurrency->isNegativeOrZero()) || ($tax->isPositiveOrZero() && $taxInTaxCurrency->isPositiveOrZero()))
-        ) {
-            yield Finding::fatal('PEPPOL-EN16931-R055', \sprintf(
-                'The VAT total (BT-110) %s and the VAT total in accounting currency (BT-111) %s have different signs.',
-                $tax,
-                $taxInTaxCurrency,
-            ), 'BT-111');
-        }
+        yield from $this->taxCurrencySign($invoice);
         foreach ($invoice->paymentMeans as $index => $means) {
             if (\in_array($means->code, ['49', '59'], true) && $means->mandateId === null) {
                 yield Finding::fatal('PEPPOL-EN16931-R061', \sprintf(
                     'Payment means code %s is a direct debit, but the mandate reference (BT-89) is missing.',
                     $means->code,
                 ), 'BT-89', \sprintf('payment means #%d', $index + 1));
-            }
-        }
-        foreach (['BT-5' => $invoice->currency, 'BT-6' => $invoice->taxCurrency] as $term => $currency) {
-            if ($currency !== null && !CodeList::Currency->contains($currency)) {
-                yield Finding::fatal('PEPPOL-EN16931-CL007', \sprintf('The currency code (%s) "%s" is not in ISO 4217.', $term, $currency), $term);
             }
         }
         $dateCode = $invoice->period?->descriptionCode;
@@ -138,7 +130,7 @@ final readonly class PeppolRules implements RuleSet
         }
         foreach (['seller' => [$invoice->seller, 'BT-34'], 'buyer' => [$invoice->buyer, 'BT-49']] as $role => [$party, $term]) {
             $scheme = $party->endpoint?->scheme;
-            if ($scheme !== null && !CodeList::ElectronicAddressScheme->contains($scheme)) {
+            if ($scheme !== null && !CodeList::PeppolElectronicAddressScheme->contains($scheme)) {
                 yield Finding::fatal('PEPPOL-EN16931-CL008', \sprintf(
                     'The %s electronic address scheme (%s) "%s" is not in the EAS code list.',
                     $role,
@@ -157,17 +149,49 @@ final readonly class PeppolRules implements RuleSet
         }
     }
 
+    /**
+     * R055: with a VAT accounting currency, the VAT totals in both currencies
+     * have the same sign. A total that is missing cannot have it.
+     *
+     * @return iterable<Finding>
+     */
+    private function taxCurrencySign(Invoice $invoice): iterable
+    {
+        if ($invoice->taxCurrency === null) {
+            return;
+        }
+        $tax = $invoice->totals->taxAmount;
+        // When BT-6 equals BT-5, the document's own VAT total is the one in the accounting currency.
+        $taxInTaxCurrency = $invoice->totals->taxAmountInTaxCurrency ?? ($invoice->taxCurrency === $invoice->currency ? $tax : null);
+        if ($tax === null || $taxInTaxCurrency === null) {
+            yield Finding::fatal('PEPPOL-EN16931-R055', \sprintf(
+                'The VAT accounting currency (BT-6) is %s, but the VAT total %s is missing, so the signs of BT-110 and BT-111 cannot be compared.',
+                $invoice->taxCurrency,
+                $tax === null ? 'in the invoice currency (BT-110)' : 'in the accounting currency (BT-111)',
+            ), 'BT-111');
+
+            return;
+        }
+        if (!(($tax->isNegativeOrZero() && $taxInTaxCurrency->isNegativeOrZero()) || ($tax->isPositiveOrZero() && $taxInTaxCurrency->isPositiveOrZero()))) {
+            yield Finding::fatal('PEPPOL-EN16931-R055', \sprintf(
+                'The VAT total (BT-110) %s and the VAT total in accounting currency (BT-111) %s have different signs.',
+                $tax,
+                $taxInTaxCurrency,
+            ), 'BT-111');
+        }
+    }
+
     /** @return iterable<Finding> */
     private function profile(Invoice $invoice): iterable
     {
         $profile = $invoice->profileId;
-        $known = $profile !== null && (\preg_match(self::PROFILE_PATTERN, $profile) === 1 || $profile === self::PROFILE_WITH_RESPONSE);
+        $known = $profile !== null && \in_array($profile, self::PROFILES, true);
         if ($profile === null) {
             yield Finding::fatal('PEPPOL-EN16931-R001', 'The business process type (BT-23) is missing.', 'BT-23');
         }
         if (!$known) {
             yield Finding::fatal('PEPPOL-EN16931-R007', \sprintf(
-                'The business process type (BT-23) %s is not an approved Peppol profile, such as "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0".',
+                'The business process type (BT-23) %s is not one Peppol BIS Billing 3.0 accepts, such as "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0".',
                 $profile === null ? 'is missing and' : '"' . $profile . '"',
             ), 'BT-23');
         }
@@ -188,16 +212,16 @@ final readonly class PeppolRules implements RuleSet
             ), 'BT-3');
         }
         if (!$invoice->isCreditNote && \in_array($type, ['326', '384', '389'], true)) {
-            $seller = Countries::of($invoice->seller);
-            $buyer = Countries::of($invoice->buyer);
-            $allowed = ($seller === 'DE' && $buyer === 'DE') || ($type === '384' && $seller === 'SK' && $buyer === 'SK');
-            if (!$allowed) {
+            $slovak = $type === '384' && Countries::supplier($invoice) === 'SK' && Countries::customer($invoice) === 'SK';
+            if (!self::bothGerman($invoice) && !$slovak) {
                 yield Finding::fatal('PEPPOL-EN16931-P0112', \sprintf(
-                    'Invoice type code %s is only allowed between two %s organisations; the seller is from %s and the buyer from %s.',
+                    'Invoice type code %s is only allowed when %s; the seller is from %s and the buyer from %s.',
                     $type,
-                    $type === '384' ? 'German or two Slovak' : 'German',
-                    $seller ?? 'an unknown country',
-                    $buyer ?? 'an unknown country',
+                    $type === '384'
+                        ? 'both postal addresses are in Germany, or seller and buyer are both Slovak'
+                        : 'both postal addresses are in Germany',
+                    Countries::supplier($invoice) ?? 'an unknown country',
+                    Countries::customer($invoice) ?? 'an unknown country',
                 ), 'BT-3');
             }
         }
@@ -271,15 +295,16 @@ final readonly class PeppolRules implements RuleSet
             if ($price->isCharge) {
                 yield Finding::fatal('PEPPOL-EN16931-R044', 'A charge on the item price is not allowed; only a price discount is.', 'BT-147', $where);
             }
-            if ($price->baseAmount !== null && $line->unitPrice !== null) {
-                $expected = $price->baseAmount->minus(Amounts::orZero($price->amount));
-                if (!$line->unitPrice->isEqualTo($expected)) {
+            if ($price->baseAmount !== null) {
+                // Without a net price or a discount amount there is nothing that can add up.
+                $expected = $price->amount === null ? null : $price->baseAmount->minus($price->amount);
+                if ($expected === null || $line->unitPrice === null || !$line->unitPrice->isEqualTo($expected)) {
                     yield Finding::fatal('PEPPOL-EN16931-R046', \sprintf(
                         'The item net price (BT-146) is %s, but gross price (BT-148) %s - discount (BT-147) %s = %s.',
-                        $line->unitPrice,
+                        $line->unitPrice ?? 'missing',
                         $price->baseAmount,
-                        Amounts::orZero($price->amount),
-                        $expected,
+                        $price->amount ?? 'missing',
+                        $expected ?? '?',
                     ), 'BT-146', $where);
                 }
             }
@@ -320,31 +345,39 @@ final readonly class PeppolRules implements RuleSet
         yield from $this->lineNetAmount($line, $where);
     }
 
-    /** @return iterable<Finding> */
+    /**
+     * R120, computed the way Peppol does: a missing net amount or price counts
+     * as 0, a missing quantity as 1, a missing or zero base quantity as 1, and
+     * the line allowances and charges are summed and rounded to two decimals.
+     *
+     * @return iterable<Finding>
+     */
     private function lineNetAmount(InvoiceLine $line, string $where): iterable
     {
-        $baseQuantity = $line->priceBaseQuantity ?? BigDecimal::one();
-        if ($line->netAmount === null || $line->quantity === null || $line->unitPrice === null || !$baseQuantity->isPositive()) {
-            return;
-        }
-        $charges = BigDecimal::zero();
-        $allowances = BigDecimal::zero();
+        $baseQuantity = $line->priceBaseQuantity === null || $line->priceBaseQuantity->isZero() ? BigDecimal::one() : $line->priceBaseQuantity;
+        $quantity = $line->quantity ?? BigDecimal::one();
+        $price = Amounts::orZero($line->unitPrice);
+        $netAmount = Amounts::orZero($line->netAmount);
+        $charges = [];
+        $allowances = [];
         foreach ($line->allowancesCharges as $allowanceCharge) {
             if ($allowanceCharge->isCharge) {
-                $charges = $charges->plus(Amounts::orZero($allowanceCharge->amount));
+                $charges[] = $allowanceCharge->amount;
             } else {
-                $allowances = $allowances->plus(Amounts::orZero($allowanceCharge->amount));
+                $allowances[] = $allowanceCharge->amount;
             }
         }
-        $expected = Amounts::linePrice($line->quantity, $line->unitPrice, $baseQuantity)
+        $charges = Amounts::round(Amounts::sum($charges));
+        $allowances = Amounts::round(Amounts::sum($allowances));
+        $expected = Amounts::linePrice($quantity, $price, $baseQuantity)
             ->plus($charges)
             ->minus($allowances);
-        if (!Amounts::within($line->netAmount, $expected, self::SLACK)) {
+        if (!Amounts::within($netAmount, $expected, self::SLACK)) {
             yield Finding::fatal('PEPPOL-EN16931-R120', \sprintf(
                 'The line net amount (BT-131) is %s, but quantity %s x price %s / base quantity %s + charges %s - allowances %s = %s.',
-                $line->netAmount,
-                $line->quantity,
-                $line->unitPrice,
+                $line->netAmount ?? 'missing',
+                $quantity,
+                $price,
                 $baseQuantity,
                 $charges,
                 $allowances,
@@ -390,9 +423,12 @@ final readonly class PeppolRules implements RuleSet
             if (!$party instanceof Party) {
                 continue;
             }
-            foreach ([$party->endpoint, $party->legalId, ...$party->identifiers] as $identifier) {
+            if ($party->endpoint !== null) {
+                yield from $this->schemeFormat($party->endpoint, $role, endpoint: true);
+            }
+            foreach ([$party->legalId, ...$party->identifiers] as $identifier) {
                 if ($identifier !== null) {
-                    yield from $this->schemeFormat($identifier, $role);
+                    yield from $this->schemeFormat($identifier, $role, endpoint: false);
                 }
             }
             if ($party->vatId !== null) {
@@ -402,7 +438,7 @@ final readonly class PeppolRules implements RuleSet
     }
 
     /** @return iterable<Finding> */
-    private function schemeFormat(Identifier $identifier, string $role): iterable
+    private function schemeFormat(Identifier $identifier, string $role, bool $endpoint): iterable
     {
         $value = $identifier->value;
         $format = match ($identifier->scheme) {
@@ -427,6 +463,26 @@ final readonly class PeppolRules implements RuleSet
                 $value,
                 $identifier->scheme ?? '',
                 $format[1],
+            ), self::roleTerm($role));
+        }
+        // Formats Peppol only warns about.
+        $warning = match ($identifier->scheme) {
+            '0201' => ['PEPPOL-COMMON-R044', 'an Italian IPA code (6 letters or digits)', Checksums::italianIpaCode($value)],
+            '0210' => ['PEPPOL-COMMON-R045', 'an Italian codice fiscale (16 characters, or 11 digits)', Checksums::italianCodiceFiscale($value)],
+            '9907' => $endpoint
+                ? ['PEPPOL-COMMON-R046', 'an Italian codice fiscale (16 characters, or 11 digits)', Checksums::italianCodiceFiscale($value)]
+                : null,
+            '0211' => ['PEPPOL-COMMON-R047', 'an Italian partita IVA (when prefixed IT: 11 digits with a valid check digit)', Checksums::italianPartitaIva($value)],
+            '0240' => ['PEPPOL-COMMON-R059', 'a Luxembourg matricule (11 digits with a valid check digit)', Checksums::luxembourgMatricule($value)],
+            default => null,
+        };
+        if ($warning !== null && !$warning[2]) {
+            yield Finding::warning($warning[0], \sprintf(
+                'The %s identifier "%s" in scheme %s is not %s.',
+                $role,
+                $value,
+                $identifier->scheme ?? '',
+                $warning[1],
             ), self::roleTerm($role));
         }
     }
@@ -455,6 +511,12 @@ final readonly class PeppolRules implements RuleSet
                 ), $role === 'buyer' ? 'BT-48' : ($role === 'seller' ? 'BT-31' : 'BT-63'));
             }
         }
+    }
+
+    /** Both postal addresses in Germany: the condition of the German exceptions in R002 and P0112. */
+    private static function bothGerman(Invoice $invoice): bool
+    {
+        return Countries::postalCountry($invoice->seller) === 'DE' && Countries::postalCountry($invoice->buyer) === 'DE';
     }
 
     private static function roleTerm(string $role): string

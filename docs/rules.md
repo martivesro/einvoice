@@ -2,7 +2,7 @@
 
 Every rule this library checks, and the official rules it does not. This is our own implementation, written from the published rule definitions; it is not the official Schematron and not a certification tool. The rule IDs and severities follow Peppol BIS Billing 3.0 release 3.1.0 (validation artefacts 1.3.17, November 2026) and the EN 16931 rules it includes. Descriptions below are summaries; the official wording is at [docs.peppol.eu](https://docs.peppol.eu/poacc/billing/3.0/).
 
-`tests/Validation/RuleCoverageTest.php` keeps this table honest: every rule listed here has a test case that breaks it, with the severity shown, and every rule a test breaks is listed.
+`tests/Validation/RuleCoverageTest.php` keeps this table honest: every rule listed here has a test case that breaks it, with the severity shown, and every rule a test breaks is listed. `bin/oracle` compares the rules listed here with the official Schematron on the official test documents (see [oracle.md](oracle.md)).
 
 ## EN 16931 core
 
@@ -26,8 +26,8 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-14` | fatal | BT-112 | Total with VAT present |
 | `BR-15` | fatal | BT-115 | Amount due present |
 | `BR-16` | fatal | BG-25 | At least one line |
-| `BR-17` | fatal | BT-59 | Payee has a name |
-| `BR-18` | fatal | BT-62 | Tax representative has a name |
+| `BR-17` | fatal | BT-59 | Payee has a name and is not the seller (other name, no shared identifier) |
+| `BR-18` | fatal | BT-62 | Tax representative has a name (the party name, not only a registration name) |
 | `BR-19` | fatal | BG-12 | Tax representative has a postal address |
 | `BR-20` | fatal | BT-69 | Tax representative address has a country |
 | `BR-21` | fatal | BT-126 | Line identifier present |
@@ -36,7 +36,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-24` | fatal | BT-131 | Line net amount present |
 | `BR-25` | fatal | BT-153 | Item name present |
 | `BR-26` | fatal | BT-146 | Item net price present |
-| `BR-27` | fatal | BT-146 | Item net price not negative |
+| `BR-27` | fatal | BT-146 | Item net price given and not negative |
 | `BR-28` | fatal | BT-148 | Item gross price not negative |
 | `BR-29` | fatal | BT-74 | Invoicing period does not end before it starts |
 | `BR-30` | fatal | BT-135 | Line period does not end before it starts |
@@ -55,9 +55,9 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-47` | fatal | BT-118 | VAT breakdown has a category |
 | `BR-48` | fatal | BT-119 | VAT breakdown has a rate (except category O) |
 | `BR-49` | fatal | BT-81 | Payment means has a type code |
-| `BR-51` | warning | BT-87 | Card number shows at most first 6 and last 4 digits |
+| `BR-51` | warning | BT-87 | Card number at most 10 characters (first 6 and last 4 digits) |
 | `BR-52` | fatal | BT-122 | Attachment has a reference |
-| `BR-53` | fatal | BT-111 | VAT total in accounting currency present when BT-6 is |
+| `BR-53` | fatal | BT-111 | VAT total in accounting currency present when BT-6 is (BT-110 counts when BT-6 = BT-5) |
 | `BR-54` | fatal | BG-32 | Item attribute has a name and a value |
 | `BR-56` | fatal | BT-63 | Tax representative has a VAT identifier |
 | `BR-57` | fatal | BT-80 | Deliver-to address has a country |
@@ -75,7 +75,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 |---|---|---|---|
 | `BR-CO-03` | fatal | BT-7 | VAT point date and VAT point date code not both given |
 | `BR-CO-04` | fatal | BT-151 | Every line has a VAT category |
-| `BR-CO-09` | fatal | BT-63 | VAT identifiers start with an ISO 3166-1 code (or EL) |
+| `BR-CO-09` | fatal | BT-63 | VAT identifiers start with an ISO 3166-1 code |
 | `BR-CO-10` | fatal | BT-106 | BT-106 = sum of line net amounts |
 | `BR-CO-11` | fatal | BT-107 | BT-107 = sum of document allowances |
 | `BR-CO-12` | fatal | BT-108 | BT-108 = sum of document charges |
@@ -85,13 +85,13 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-CO-16` | fatal | BT-115 | BT-115 = BT-112 - BT-113 + BT-114 |
 | `BR-CO-17` | fatal | BT-117 | Breakdown VAT = taxable x rate, rounded (tolerance below one unit) |
 | `BR-CO-18` | fatal | BG-23 | At least one VAT breakdown row |
-| `BR-CO-19` | fatal | BG-14 | Invoicing period has a start or an end |
+| `BR-CO-19` | fatal | BG-14 | Invoicing period has a start, an end or a VAT date code |
 | `BR-CO-20` | fatal | BG-26 | Line period has a start or an end |
 | `BR-CO-21` | fatal | BT-97 | Document allowance has a reason or code |
 | `BR-CO-22` | fatal | BT-104 | Document charge has a reason or code |
 | `BR-CO-23` | fatal | BT-139 | Line allowance has a reason or code |
 | `BR-CO-24` | fatal | BT-144 | Line charge has a reason or code |
-| `BR-CO-26` | fatal | BT-29 | Seller has an identifier, legal registration identifier or VAT identifier |
+| `BR-CO-26` | fatal | BT-29 | Seller has an identifier (not a SEPA creditor ID), legal registration identifier or VAT identifier |
 
 ## EN 16931 VAT categories
 
@@ -109,7 +109,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-AE-08` | fatal | BT-116 | Taxable amount = lines + charges - allowances in the category (per rate for S, L, M) |
 | `BR-AE-09` | fatal | BT-117 | VAT amount: taxable x rate (S, L, M) or zero |
 | `BR-AE-10` | fatal | BT-121 | Exemption reason required (E, AE, K, G, O) or forbidden (S, Z, L, M) |
-| `BR-B-01` | fatal | BT-151 | Category B (split payment) only between Italian parties |
+| `BR-B-01` | fatal | BT-151 | Category B (split payment) only when every country code in the invoice is IT |
 | `BR-B-02` | fatal | BT-151 | Category B never together with category S |
 | `BR-E-01` | fatal | BG-23 | Breakdown has the category (exactly one row, or at least one for S, L, M) |
 | `BR-E-02` | fatal | BT-31 | Lines in the category: the parties carry the identifiers it requires |
@@ -204,7 +204,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 
 | Rule | Severity | Term | Checks |
 |---|---|---|---|
-| `BR-CL-01` | fatal | BT-3 | Type code in UNTDID 1001 (EN 16931 subset) |
+| `BR-CL-01` | fatal | BT-3 | Type code in UNTDID 1001 (EN 16931 subset; separate lists for invoices and credit notes) |
 | `BR-CL-04` | fatal | BT-5 | Currency in ISO 4217 |
 | `BR-CL-05` | fatal | BT-6 | VAT accounting currency in ISO 4217 |
 | `BR-CL-06` | fatal | BT-8 | VAT point date code is 3, 35 or 432 |
@@ -255,7 +255,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 
 ## Peppol BIS Billing 3.0
 
-`Validation\Peppol\PeppolRules`: 52 rules.
+`Validation\Peppol\PeppolRules`: 56 rules.
 
 | Rule | Severity | Term | Checks |
 |---|---|---|---|
@@ -272,13 +272,17 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `PEPPOL-COMMON-R056-1` | fatal | BG-7 | Dutch VAT number (9944): NL123456789B12 |
 | `PEPPOL-COMMON-R056-2` | fatal | BT-48 | Dutch VAT identifier: NL123456789B12 |
 | `PEPPOL-COMMON-R057` | fatal | BG-7 | Dutch establishment number (0217): 12 digits |
+| `PEPPOL-COMMON-R044` | warning | BG-7 | Italian IPA code (0201): 6 letters or digits |
+| `PEPPOL-COMMON-R045` | warning | BG-7 | Italian codice fiscale (0210): 16-character personal code or 11 digits |
+| `PEPPOL-COMMON-R046` | warning | BT-49 | Endpoint in scheme 9907: codice fiscale, as R045 |
+| `PEPPOL-COMMON-R047` | warning | BG-7 | Italian partita IVA (0211): with the IT prefix, 11 digits and a valid check digit |
+| `PEPPOL-COMMON-R059` | warning | BG-7 | Luxembourg matricule (0240): 11 digits, entity type 20 to 99, modulo-11 check digit |
 | `PEPPOL-COMMON-R058` | warning | BT-48 | Luxembourg VAT identifier: LU + 8 digits, modulo 89 |
 | `PEPPOL-COMMON-R062` | warning | BT-48 | Belgian VAT identifier: BE + valid enterprise number |
 | `PEPPOL-EN16931-CL001` | fatal | BT-125 | Attachment MIME code in the Peppol subset |
 | `PEPPOL-EN16931-CL002` | fatal | BT-98 | Allowance reason codes in the UNCL 5189 subset |
 | `PEPPOL-EN16931-CL003` | fatal | BT-105 | Charge reason codes in UNCL 7161 |
 | `PEPPOL-EN16931-CL006` | fatal | BT-8 | Invoice period description code in UNCL 2005 subset |
-| `PEPPOL-EN16931-CL007` | fatal | BT-5 | Currency codes (BT-5, BT-6) in ISO 4217 |
 | `PEPPOL-EN16931-CL008` | fatal | BT-34 | Electronic address schemes in EAS |
 | `PEPPOL-EN16931-P0100` | fatal | BT-3 | Invoice type code allowed by the profile |
 | `PEPPOL-EN16931-P0101` | fatal | BT-3 | Credit note type code allowed by the profile |
@@ -290,13 +294,13 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `PEPPOL-EN16931-P0109` | fatal | BT-121 | VATEX-EU-F only with category E |
 | `PEPPOL-EN16931-P0110` | fatal | BT-121 | VATEX-EU-I only with category E |
 | `PEPPOL-EN16931-P0111` | fatal | BT-121 | VATEX-EU-J only with category E |
-| `PEPPOL-EN16931-P0112` | fatal | BT-3 | Type codes 326 / 389 only DE-DE; 384 only DE-DE or SK-SK |
+| `PEPPOL-EN16931-P0112` | fatal | BT-3 | Type codes 326 / 389 only between German postal addresses; 384 also SK-SK |
 | `PEPPOL-EN16931-R001` | fatal | BT-23 | Business process (BT-23) present |
-| `PEPPOL-EN16931-R002` | fatal | BT-22 | At most one note, unless both parties are German |
+| `PEPPOL-EN16931-R002` | fatal | BT-22 | At most one note, unless both postal addresses are German |
 | `PEPPOL-EN16931-R003` | fatal | BT-10 | Buyer reference or order reference present |
 | `PEPPOL-EN16931-R004` | fatal | BT-24 | Specification identifier is the Peppol BIS Billing 3.0 one |
 | `PEPPOL-EN16931-R005` | fatal | BT-6 | VAT accounting currency differs from the invoice currency |
-| `PEPPOL-EN16931-R007` | fatal | BT-23 | Business process is an approved Peppol profile |
+| `PEPPOL-EN16931-R007` | fatal | BT-23 | Business process is one of the four Peppol BIS Billing 3.0 accepts |
 | `PEPPOL-EN16931-R010` | fatal | BT-49 | Buyer electronic address present |
 | `PEPPOL-EN16931-R020` | fatal | BT-34 | Seller electronic address present |
 | `PEPPOL-EN16931-R040` | fatal | BT-92 | Allowance/charge amount = base x percentage (0.02 tolerance) |
@@ -348,19 +352,18 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-CL-03` | Checks the `currencyID` attribute of every amount: syntax-level, the model keeps amounts without it. |
 | `BR-CL-07`, `BR-CL-08` | Object identifiers (BT-18, BT-128) and note subject codes (BT-21) are not in the model yet. |
 | `UBL-CR-*`, `UBL-SR-*`, `UBL-DT-*` | Syntax-level rules about the UBL XML; they need the document, not the model. |
-| `PEPPOL-EN16931-R008`, `-R043`, `-R051`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, currencyID attributes, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read. |
+| `PEPPOL-EN16931-R008`, `-R043`, `-R051`, `-CL007`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, the `currencyID` attributes of the amounts, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read; BR-CL-04 / BR-CL-05 check the currency codes BT-5 and BT-6 themselves. |
 | `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references that the model does not carry yet. |
 | `PEPPOL-EN16931-R141` to `-R276` | Cardinality of UBL elements: syntax-level. |
-| `PEPPOL-COMMON-R044` to `-R047` | Italian IPA code, codice fiscale and partita IVA formats: not written yet. |
-| `PEPPOL-COMMON-R059` | Luxembourg matricule: we found no public definition of its check. |
-| `DE-R-*`, `DK-R-*`, `GR-R-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
+| `DE-R-*`, `DK-R-*`, `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
 | `BR-SBDH-*` | Envelope rules: the reader unwraps the SBDH, it does not validate it. |
 
 ## Assumptions a reviewer should know
 
-- **Rounding.** Sums of two-decimal amounts are rounded half up to two decimals before they are compared exactly (BR-CO-10 to -16, the -08 rules). VAT per breakdown row (BR-CO-17, BR-S-09, BR-IG-09, BR-IP-09) is accepted when it differs from the rounded `taxable x rate / 100` by less than one currency unit, compared on absolute values; at a zero rate it must round to zero. PEPPOL-EN16931-R040 and -R120 allow 0.02, R046 is exact.
+- **Rounding.** As in the official rules: a computed sum is rounded to two decimals half towards positive infinity (XPath `round()`; -0.005 becomes 0.00) and compared exactly with the stated total (BR-CO-10 to -16). The totals build on the stated totals (BT-109 on BT-106 to BT-108, BT-112 on BT-109 and BT-110). Once the totals group is there, a missing total breaks the rule that computes it. VAT per breakdown row (BR-CO-17, BR-S-09, BR-IG-09, BR-IP-09) is accepted when it differs from `round(|taxable| x rate / 100, 2)` by less than one currency unit, compared on absolute values; in BR-CO-17 a rate that rounds to zero (or no rate) needs a VAT amount that rounds to zero. The taxable amount of a breakdown row (-08) is exact in the single-row categories (Z, E, AE, K, G, O) and within one unit per rate in S, L and M, where the rate must also occur on a line, allowance or charge. PEPPOL-EN16931-R040 and -R120 allow 0.02 (R120 rounds the sums of line allowances and charges and counts a missing quantity as 1, a missing price or amount as 0), R046 is exact.
 - **Missing rates.** A line, allowance or charge in categories S, Z, E, AE, K, G, L or M without a VAT rate breaks the category's -05 to -07 rule; in category O a rate must be absent.
-- **Country of a party.** PEPPOL-EN16931-R002, -P0112 and SK-R-001 take the party's country from the prefix of its VAT identifier, else from its postal address. SK-R-002 to -007 and BR-B-01 use the postal address only. The country profile is chosen by the seller's postal country (BT-40).
-- **Profiles.** A business process is approved when it is `urn:fdc:peppol.eu:2017:poacc:billing:NN:1.0` or `urn:peppol:bis:billing_with_response`; only then are P0100 / P0101 checked.
-- **BR-CL-01** accepts the UNTDID 1001 codes of the EN 16931 code list; Peppol narrows them further in P0100 / P0101.
-- **BR-CO-09** accepts any ISO 3166-1 alpha-2 prefix (and XI, 1A), plus EL for Greece as the rule text allows.
+- **Country of a party.** Each rule uses the country its official definition names. The German exceptions in PEPPOL-EN16931-R002 and -P0112 look at the postal addresses (BT-40, BT-55). The Slovak exception in P0112 and SK-R-001 use Peppol's supplier country (the prefix of the seller's VAT identifier, else of the tax representative's, else BT-40) and customer country (the prefix of the buyer's VAT identifier, else BT-55). SK-R-002 to -007 use the postal address only, and BR-B-01 wants every country code in the document to be IT. The country profile is chosen by the seller's postal country (BT-40).
+- **Profiles.** R007 accepts exactly `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`, `urn:peppol:france:billing:regulated`, `urn:peppol:france:billing:non-regulated` and `urn:peppol:bis:billing_with_response`; only then are P0100 / P0101 checked.
+- **BR-CL-01** has two lists, as the official rule does: an Invoice accepts 50 UNTDID 1001 codes, a CreditNote 13 (81, 83, 261, 262, 296, 308, 381, 396, 420, 458, 502, 503, 532). Peppol narrows both further in P0100 / P0101.
+- **BR-CO-09** accepts any code of the EN 16931 country list (ISO 3166-1 alpha-2 plus 1A and XI). Since validation artefacts 1.3.17 that list has no EL, so a Greek VAT identifier must start with GR.
+- **BR-CL-25** uses the EN 16931 EAS list, which is longer than Peppol's; PEPPOL-EN16931-CL008 uses the Peppol list.

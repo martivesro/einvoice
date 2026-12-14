@@ -18,6 +18,7 @@ use Martive\EInvoice\Model\PaymentMeans;
 use Martive\EInvoice\Model\Period;
 use Martive\EInvoice\Model\VatSubtotal;
 use Martive\EInvoice\Reader\Ubl\UblNamespaces;
+use Martive\EInvoice\Validation\Support\Amounts;
 
 /**
  * Maps the model to a UBL 2.1 Invoice or CreditNote, the mirror image of
@@ -186,7 +187,6 @@ final readonly class UblWriter
                     'cbc:EmbeddedDocumentBinaryObject',
                     $attachment->encodedContent(),
                     ['mimeCode' => $attachment->mimeCode, 'filename' => $attachment->filename],
-                    keepAttributes: true,
                 );
                 $this->group($element, 'cac:ExternalReference', fn(\DOMElement $e) => $this->text($e, 'cbc:URI', $attachment->externalUri));
             });
@@ -278,7 +278,7 @@ final readonly class UblWriter
     private function paymentMeans(\DOMElement $root, PaymentMeans $means): void
     {
         $this->group($root, 'cac:PaymentMeans', function (\DOMElement $element) use ($means): void {
-            $this->text($element, 'cbc:PaymentMeansCode', $means->code, ['name' => $means->description], keepAttributes: true);
+            $this->text($element, 'cbc:PaymentMeansCode', $means->code, ['name' => $means->description]);
             $this->date($element, 'cbc:PaymentDueDate', $means->dueDate);
             $this->text($element, 'cbc:PaymentID', $means->remittance);
             $this->group($element, 'cac:CardAccount', function (\DOMElement $card) use ($means): void {
@@ -347,8 +347,14 @@ final readonly class UblWriter
     private function taxTotals(\DOMElement $root): void
     {
         $invoice = $this->invoice;
-        $this->group($root, 'cac:TaxTotal', function (\DOMElement $total) use ($invoice): void {
-            $this->amount($total, 'cbc:TaxAmount', $invoice->totals->taxAmount);
+        // UBL requires the VAT total with the breakdown. CII may leave BT-110 out (when BT-112
+        // equals BT-109); EN 16931 defines it as the sum of the breakdown VAT (BR-CO-14), so
+        // that sum is written rather than an invalid TaxTotal without its amount.
+        $taxAmount = $invoice->totals->taxAmount ?? ($invoice->vatBreakdown === []
+            ? null
+            : Amounts::round(Amounts::sum(\array_map(static fn(VatSubtotal $s): ?BigDecimal => $s->taxAmount, $invoice->vatBreakdown))));
+        $this->group($root, 'cac:TaxTotal', function (\DOMElement $total) use ($invoice, $taxAmount): void {
+            $this->amount($total, 'cbc:TaxAmount', $taxAmount);
             foreach ($invoice->vatBreakdown as $subtotal) {
                 $this->taxSubtotal($total, $subtotal);
             }
@@ -408,7 +414,6 @@ final readonly class UblWriter
                 $this->creditNote ? 'cbc:CreditedQuantity' : 'cbc:InvoicedQuantity',
                 $line->quantity === null ? null : (string) $line->quantity,
                 ['unitCode' => $line->unitCode],
-                keepAttributes: true,
             );
             $this->amount($element, 'cbc:LineExtensionAmount', $line->netAmount);
             $this->text($element, 'cbc:AccountingCost', $line->accountingCost);
@@ -489,15 +494,12 @@ final readonly class UblWriter
     }
 
     /**
-     * A leaf element. Nothing is written when the value is null or blank.
-     * Attributes with a null value are left out; $keepAttributes writes the
-     * element for its attributes alone, for the few attributes that are terms
-     * of their own (a unit code, a MIME code, a payment means name), so that
-     * an incomplete document still carries them.
+     * A leaf element. Nothing is written when the value is null or blank,
+     * not even for its attributes. Attributes with a null value are left out.
      *
      * @param array<string, ?string> $attributes
      */
-    private function text(\DOMElement $parent, string $name, ?string $value, array $attributes = [], bool $keepAttributes = false): void
+    private function text(\DOMElement $parent, string $name, ?string $value, array $attributes = []): void
     {
         $present = [];
         foreach ($attributes as $attribute => $attributeValue) {
@@ -505,17 +507,17 @@ final readonly class UblWriter
                 $present[$attribute] = $attributeValue;
             }
         }
-        $hasValue = self::filled($value);
-        if (!$hasValue && (!$keepAttributes || $present === [])) {
+        // An attribute describes its element's value: without the value nothing is written,
+        // because Peppol forbids empty elements (PEPPOL-EN16931-R008). A file name or MIME
+        // code without the file, or a unit without its quantity, has nothing to describe.
+        if (!self::filled($value)) {
             return;
         }
         $element = $this->append($parent, $name);
         foreach ($present as $attribute => $attributeValue) {
             $element->setAttribute($attribute, self::xmlText($attributeValue, $name . '/@' . $attribute));
         }
-        if ($hasValue) {
-            $element->appendChild($this->document->createTextNode(self::xmlText($value, $name)));
-        }
+        $element->appendChild($this->document->createTextNode(self::xmlText($value, $name)));
     }
 
     /** @param list<string> $values */

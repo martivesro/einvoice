@@ -52,6 +52,12 @@ final class CoreRulesTest extends TestCase
         yield 'BR-15 no amount due' => ['BR-15', Edit::totals(['payable' => null])];
         yield 'BR-16 no lines' => ['BR-16', Edit::invoice(['lines' => []])];
         yield 'BR-17 payee without name' => ['BR-17', Edit::invoice(['payee' => new Party(legalId: new Identifier('12345679', '0158'))])];
+        yield 'BR-17 payee with the seller\'s name' => ['BR-17', Edit::invoice(['payee' => new Party(tradingName: 'Vzorový obchod')], Edit::seller(['tradingName' => 'Vzorový obchod']))];
+        yield 'BR-17 payee with the seller\'s identifier' => ['BR-17', Edit::invoice(
+            ['payee' => new Party(tradingName: 'Faktoring a.s.', identifiers: [new Identifier('4006381333931', '0088')])],
+            Edit::seller(['identifiers' => [new Identifier('4006381333931', '0088')]]),
+        )];
+        yield 'BR-18 tax representative with only a registration name' => ['BR-18', Edit::invoice(['taxRepresentative' => new Party(name: 'Zástupca s.r.o.', vatId: 'SK2120000006', address: new Address(countryCode: 'SK'))])];
         yield 'BR-18 tax representative without name' => ['BR-18', Edit::invoice(['taxRepresentative' => new Party(vatId: 'SK2120000006', address: new Address(countryCode: 'SK'))])];
         yield 'BR-19 tax representative without address' => ['BR-19', Edit::invoice(['taxRepresentative' => new Party(name: 'Zástupca', vatId: 'SK2120000006')])];
         yield 'BR-20 tax representative address without country' => ['BR-20', Edit::invoice(['taxRepresentative' => new Party(name: 'Zástupca', vatId: 'SK2120000006', address: new Address(city: 'Bratislava'))])];
@@ -61,6 +67,7 @@ final class CoreRulesTest extends TestCase
         yield 'BR-24 line without net amount' => ['BR-24', Edit::line(0, ['netAmount' => null])];
         yield 'BR-25 line without item name' => ['BR-25', Edit::line(0, ['itemName' => null])];
         yield 'BR-26 line without net price' => ['BR-26', Edit::line(0, ['unitPrice' => null])];
+        yield 'BR-27 missing net price' => ['BR-27', Edit::line(0, ['unitPrice' => null])];
         yield 'BR-27 negative net price' => ['BR-27', Edit::line(0, ['unitPrice' => V::d('-100.00')])];
         yield 'BR-28 negative gross price' => ['BR-28', Edit::line(1, ['priceAllowanceCharge' => new AllowanceCharge(false, V::d('2.00'), V::d('-12.00'))])];
         yield 'BR-29 invoicing period ends before it starts' => ['BR-29', Edit::invoice(['period' => new Period(V::date('2026-11-30'), V::date('2026-11-01'))])];
@@ -80,6 +87,7 @@ final class CoreRulesTest extends TestCase
         yield 'BR-47 breakdown without category' => ['BR-47', Edit::subtotal(0, ['category' => null])];
         yield 'BR-48 breakdown without rate' => ['BR-48', Edit::subtotal(0, ['rate' => null])];
         yield 'BR-49 payment means without code' => ['BR-49', Edit::payment(['code' => null])];
+        yield 'BR-51 masked card number longer than ten characters' => ['BR-51', Edit::invoice(['paymentMeans' => [new PaymentMeans(code: '48', cardNumber: '411111******1111')]])];
         yield 'BR-51 full card number' => ['BR-51', Edit::invoice(['paymentMeans' => [new PaymentMeans(code: '48', cardNumber: '4111111111111111')]])];
         yield 'BR-52 attachment without reference' => ['BR-52', Edit::invoice(['attachments' => [new Attachment(filename: 'a.pdf')]])];
         yield 'BR-53 tax currency without VAT total in it' => ['BR-53', Edit::invoice(['taxCurrency' => 'CZK'])];
@@ -96,12 +104,19 @@ final class CoreRulesTest extends TestCase
         yield 'BR-44 with an allowance next to it' => ['BR-44', Edit::line(0, ['allowancesCharges' => [$lineAllowance, new AllowanceCharge(true, V::d('1.00'))]])];
     }
 
+    public function testAVatAccountingCurrencyEqualToTheInvoiceCurrencyHasItsVatTotal(): void
+    {
+        $report = (new Validator(new CoreRules()))->validate(Edit::invoice(['taxCurrency' => 'EUR']));
+
+        self::assertFalse($report->hasRule('BR-53'));
+    }
+
     public function testACompleteTaxRepresentativePayeeAndMaskedCardNumberPass(): void
     {
         $invoice = Edit::invoice([
-            'taxRepresentative' => new Party(name: 'Zástupca s.r.o.', vatId: 'SK2120000006', address: new Address(countryCode: 'SK')),
+            'taxRepresentative' => new Party(tradingName: 'Zástupca s.r.o.', vatId: 'SK2120000006', address: new Address(countryCode: 'SK')),
             'payee' => new Party(tradingName: 'Faktoring a.s.'),
-            'paymentMeans' => [new PaymentMeans(code: '48', cardNumber: '411111******1111')],
+            'paymentMeans' => [new PaymentMeans(code: '48', cardNumber: '1111')],
         ]);
 
         self::assertCount(0, (new Validator(new CoreRules()))->validate($invoice));

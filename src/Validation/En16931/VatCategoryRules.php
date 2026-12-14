@@ -12,7 +12,6 @@ use Martive\EInvoice\Model\VatSubtotal;
 use Martive\EInvoice\Validation\Finding;
 use Martive\EInvoice\Validation\RuleSet;
 use Martive\EInvoice\Validation\Support\Amounts;
-use Martive\EInvoice\Validation\Support\Countries;
 use Martive\EInvoice\Validation\Support\Locations;
 
 /**
@@ -24,6 +23,11 @@ use Martive\EInvoice\Validation\Support\Locations;
  * the category needs, 05-07 the rate on lines, allowances and charges, 08 the
  * taxable amount adds up, 09 the VAT amount, 10 the exemption reason. They are
  * therefore driven by one table instead of nine copies of the same code.
+ *
+ * The taxable amount (-08) is compared exactly in the categories with one
+ * breakdown row; in S, L and M, which have a row per rate, it may differ from
+ * the sum of its lines, allowances and charges at that rate by less than one
+ * currency unit, and the rate must occur on a line, allowance or charge.
  */
 final readonly class VatCategoryRules implements RuleSet
 {
@@ -85,16 +89,18 @@ final readonly class VatCategoryRules implements RuleSet
         $charges = \array_filter($invoice->allowancesCharges, static fn(AllowanceCharge $a): bool => $a->isCharge && $a->vatCategory === $code);
         $subtotals = \array_filter($invoice->vatBreakdown, static fn(VatSubtotal $s): bool => $s->category === $code);
 
-        if ($lines !== [] || $allowances !== [] || $charges !== []) {
-            $found = \count($subtotals);
-            if ($count === 'one' ? $found !== 1 : $found === 0) {
-                yield Finding::fatal($prefix . '-01', \sprintf(
-                    'Lines, allowances or charges use %s, so the VAT breakdown (BG-23) must contain %s of that category; it contains %d.',
+        $used = $lines !== [] || $allowances !== [] || $charges !== [];
+        $found = \count($subtotals);
+        if ($count === 'one' ? ($used || $found > 0) && $found !== 1 : $used !== ($found > 0)) {
+            yield Finding::fatal($prefix . '-01', match (true) {
+                $count === 'one' => \sprintf(
+                    'The invoice uses %s, so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains %d.',
                     $label,
-                    $count === 'one' ? 'exactly one row' : 'at least one row',
                     $found,
-                ), 'BG-23');
-            }
+                ),
+                $used => \sprintf('Lines, allowances or charges use %s, so the VAT breakdown (BG-23) must contain a row of that category.', $label),
+                default => \sprintf('The VAT breakdown (BG-23) has a row of %s, but no line, allowance or charge uses that category.', $label),
+            }, 'BG-23');
         }
 
         $missing = $this->missingIdentifiers($invoice, $identifiers);
@@ -118,44 +124,27 @@ final readonly class VatCategoryRules implements RuleSet
 
         foreach ($subtotals as $subtotal) {
             $where = Locations::subtotal($subtotal);
-            if ($subtotal->taxableAmount !== null && (!$perRate || $subtotal->rate !== null)) {
-                $matches = static fn(?BigDecimal $itemRate): bool => !$perRate || Amounts::same($itemRate, $subtotal->rate);
-                $expected = Amounts::round(
-                    Amounts::sum(\array_map(static fn(InvoiceLine $l): ?BigDecimal => $matches($l->vatRate) ? $l->netAmount : null, $lines))
-                        ->plus(Amounts::sum(\array_map(static fn(AllowanceCharge $c): ?BigDecimal => $matches($c->vatRate) ? $c->amount : null, $charges)))
-                        ->minus(Amounts::sum(\array_map(static fn(AllowanceCharge $a): ?BigDecimal => $matches($a->vatRate) ? $a->amount : null, $allowances))),
-                );
-                if (!$subtotal->taxableAmount->isEqualTo($expected)) {
-                    yield Finding::fatal($prefix . '-08', \sprintf(
-                        'The taxable amount (BT-116) for %s%s is %s, but line net amounts + charges - allowances in it add up to %s.',
-                        $label,
-                        $perRate ? ' at ' . $subtotal->rate . '%' : '',
-                        $subtotal->taxableAmount,
-                        $expected,
-                    ), 'BT-116', $where);
-                }
+            yield from $this->taxableAmount($invoice, $prefix, $label, $perRate, $subtotal, $lines, $allowances, $charges);
+            $tax = $subtotal->taxAmount;
+            if ($vat === 'zero' && ($tax === null || !$tax->isZero())) {
+                yield Finding::fatal($prefix . '-09', \sprintf(
+                    'The VAT amount (BT-117) for %s must be 0, but is %s.',
+                    $label,
+                    $tax ?? 'missing',
+                ), 'BT-117', $where);
             }
-            if ($subtotal->taxAmount !== null) {
-                if ($vat === 'zero' && !$subtotal->taxAmount->isZero()) {
-                    yield Finding::fatal($prefix . '-09', \sprintf(
-                        'The VAT amount (BT-117) for %s must be 0, but is %s.',
-                        $label,
-                        $subtotal->taxAmount,
-                    ), 'BT-117', $where);
-                }
-                if (
-                    $vat === 'rate' && $subtotal->rate !== null && $subtotal->taxableAmount !== null
-                    && !Amounts::vatMatches($subtotal->taxAmount, $subtotal->taxableAmount, $subtotal->rate)
-                ) {
-                    yield Finding::fatal($prefix . '-09', \sprintf(
-                        'The VAT amount (BT-117) for %s is %s, but taxable amount %s x %s%% = %s.',
-                        $label,
-                        $subtotal->taxAmount,
-                        $subtotal->taxableAmount,
-                        $subtotal->rate,
-                        Amounts::vat($subtotal->taxableAmount, $subtotal->rate),
-                    ), 'BT-117', $where);
-                }
+            if (
+                $vat === 'rate' && $subtotal->rate !== null
+                && ($tax === null || $subtotal->taxableAmount === null || !Amounts::vatWithinOneUnit($tax, $subtotal->taxableAmount, $subtotal->rate))
+            ) {
+                yield Finding::fatal($prefix . '-09', \sprintf(
+                    'The VAT amount (BT-117) for %s is %s, but taxable amount %s x %s%% = %s.',
+                    $label,
+                    $tax ?? 'missing',
+                    $subtotal->taxableAmount ?? 'missing',
+                    $subtotal->rate,
+                    $subtotal->taxableAmount === null ? '?' : Amounts::vat($subtotal->taxableAmount->abs(), $subtotal->rate),
+                ), 'BT-117', $where);
             }
             $hasReason = $subtotal->exemptionReason !== null || $subtotal->exemptionReasonCode !== null;
             if ($needsReason && !$hasReason) {
@@ -171,6 +160,56 @@ final readonly class VatCategoryRules implements RuleSet
                     $subtotal->exemptionReasonCode ?? $subtotal->exemptionReason,
                 ), 'BT-121', $where);
             }
+        }
+    }
+
+    /**
+     * The -08 rule of one breakdown row.
+     *
+     * @param array<InvoiceLine>    $lines
+     * @param array<AllowanceCharge> $allowances
+     * @param array<AllowanceCharge> $charges
+     *
+     * @return iterable<Finding>
+     */
+    private function taxableAmount(
+        Invoice $invoice,
+        string $prefix,
+        string $label,
+        bool $perRate,
+        VatSubtotal $subtotal,
+        array $lines,
+        array $allowances,
+        array $charges,
+    ): iterable {
+        $rate = $subtotal->rate;
+        if ($perRate && $rate === null) {
+            return;
+        }
+        $matches = static fn(?BigDecimal $itemRate): bool => !$perRate || Amounts::same($itemRate, $rate);
+        $lines = \array_filter($lines, static fn(InvoiceLine $l): bool => $matches($l->vatRate));
+        $allowances = \array_filter($allowances, static fn(AllowanceCharge $a): bool => $matches($a->vatRate));
+        $charges = \array_filter($charges, static fn(AllowanceCharge $c): bool => $matches($c->vatRate));
+        $expected = Amounts::sum(\array_map(static fn(InvoiceLine $l): ?BigDecimal => $l->netAmount, $lines))
+            ->plus(Amounts::sum(\array_map(static fn(AllowanceCharge $c): ?BigDecimal => $c->amount, $charges)))
+            ->minus(Amounts::sum(\array_map(static fn(AllowanceCharge $a): ?BigDecimal => $a->amount, $allowances)));
+        $taxable = $subtotal->taxableAmount;
+        $ok = match (true) {
+            $taxable === null => false,
+            // Per rate: within one unit, and the rate must be used by a line, allowance or charge.
+            $perRate => ($lines !== [] || $allowances !== [] || $charges !== []) && $taxable->minus($expected)->abs()->isLessThan(1),
+            // One row: exact, and only an invoice with lines can have it add up.
+            default => $invoice->lines !== [] && $taxable->isEqualTo($expected),
+        };
+        if (!$ok) {
+            yield Finding::fatal($prefix . '-08', \sprintf(
+                'The taxable amount (BT-116) for %s%s is %s, but line net amounts + charges - allowances in it add up to %s%s.',
+                $label,
+                $perRate ? ' at ' . $rate . '%' : '',
+                $taxable ?? 'missing',
+                $expected,
+                $perRate ? ' (a difference below 1 is accepted)' : '',
+            ), 'BT-116', Locations::subtotal($subtotal));
         }
     }
 
@@ -222,7 +261,8 @@ final readonly class VatCategoryRules implements RuleSet
             return;
         }
         $period = $invoice->period;
-        if ($invoice->delivery?->date === null && ($period === null || ($period->start === null && $period->end === null))) {
+        $periodGiven = $period !== null && ($period->start !== null || $period->end !== null || $period->descriptionCode !== null);
+        if ($invoice->delivery?->date === null && !$periodGiven) {
             yield Finding::fatal(
                 'BR-IC-11',
                 'An intra-community supply (category K) needs the actual delivery date (BT-72) or the invoicing period (BG-14).',
@@ -252,10 +292,11 @@ final readonly class VatCategoryRules implements RuleSet
             ), 'BG-23');
         }
         foreach ($invoice->lines as $index => $line) {
-            if ($line->vatCategory !== 'O') {
+            // A line without a category is BR-CO-04's finding, not this rule's.
+            if ($line->vatCategory !== null && $line->vatCategory !== 'O') {
                 yield Finding::fatal('BR-O-12', \sprintf(
                     'An invoice with category O ("not subject to VAT") must have only lines in category O, but this one is in %s.',
-                    $line->vatCategory ?? '(none)',
+                    $line->vatCategory,
                 ), 'BT-151', Locations::line($line, $index));
             }
         }
@@ -277,29 +318,43 @@ final readonly class VatCategoryRules implements RuleSet
     /** @return iterable<Finding> */
     private function splitPayment(Invoice $invoice): iterable
     {
-        $categories = [
+        $all = [
             ...\array_map(static fn(InvoiceLine $l): ?string => $l->vatCategory, $invoice->lines),
             ...\array_map(static fn(AllowanceCharge $a): ?string => $a->vatCategory, $invoice->allowancesCharges),
+            ...\array_map(static fn(VatSubtotal $s): ?string => $s->category, $invoice->vatBreakdown),
         ];
-        $all = [...$categories, ...\array_map(static fn(VatSubtotal $s): ?string => $s->category, $invoice->vatBreakdown)];
-        if (\in_array('B', $categories, true)) {
-            $seller = Countries::postalCountry($invoice->seller);
-            $buyer = Countries::postalCountry($invoice->buyer);
-            if ($seller !== 'IT' || $buyer !== 'IT') {
+        if (\in_array('B', $all, true)) {
+            // Every country code in the document, addresses and origins alike, must be Italian.
+            $foreign = \array_values(\array_filter(self::countryCodes($invoice), static fn(string $code): bool => $code !== 'IT'));
+            if ($foreign !== []) {
                 yield Finding::fatal('BR-B-01', \sprintf(
-                    'Category B ("split payment") is only for domestic Italian invoices, but the seller country is %s and the buyer country %s.',
-                    $seller ?? 'missing',
-                    $buyer ?? 'missing',
+                    'Category B ("split payment") is only for domestic Italian invoices, but the invoice names the country %s.',
+                    $foreign[0],
                 ), 'BT-151');
             }
+            if (\in_array('S', $all, true)) {
+                yield Finding::fatal(
+                    'BR-B-02',
+                    'An invoice using category B ("split payment") must not also use category S ("standard rated").',
+                    'BT-151',
+                );
+            }
         }
-        if (\in_array('B', $all, true) && \in_array('S', $all, true)) {
-            yield Finding::fatal(
-                'BR-B-02',
-                'An invoice using category B ("split payment") must not also use category S ("standard rated").',
-                'BT-151',
-            );
+    }
+
+    /** @return list<string> every country code the invoice holds: postal, deliver-to and item origin */
+    private static function countryCodes(Invoice $invoice): array
+    {
+        $codes = [];
+        foreach ([$invoice->seller, $invoice->buyer, $invoice->payee, $invoice->taxRepresentative] as $party) {
+            $codes[] = $party?->address?->countryCode;
         }
+        $codes[] = $invoice->delivery?->address?->countryCode;
+        foreach ($invoice->lines as $line) {
+            $codes[] = $line->originCountry;
+        }
+
+        return \array_values(\array_filter($codes, static fn(?string $code): bool => $code !== null));
     }
 
     private static function inBreakdown(Invoice $invoice, string $category): bool

@@ -13,6 +13,7 @@ use Martive\EInvoice\Model\BankAccount;
 use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\ItemAttribute;
+use Martive\EInvoice\Model\VatSubtotal;
 use Martive\EInvoice\Reader\Envelope;
 use Martive\EInvoice\Reader\InvoiceReader;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -165,6 +166,28 @@ final class InvoiceReaderTest extends TestCase
         self::assertDecimal('11.50', $note->totals->taxAmount);
         self::assertDecimal('290.95', $note->totals->taxAmountInTaxCurrency);
         self::assertCount(1, $note->vatBreakdown);
+    }
+
+    public function testKeepsTheBreakdownRowsOfASecondVatTotalAfterTheDocumentOnes(): void
+    {
+        // Two VAT totals in the invoice currency are not allowed, but the rules that count
+        // breakdown rows must see every row, as the official rules do.
+        $invoice = (new InvoiceReader())->read(
+            '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"'
+            . ' xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"'
+            . ' xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">'
+            . '<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>'
+            . '<cac:TaxTotal><cbc:TaxAmount currencyID="EUR">23.00</cbc:TaxAmount>'
+            . '<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">100.00</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">23.00</cbc:TaxAmount>'
+            . '<cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>23</cbc:Percent></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>'
+            . '<cac:TaxTotal><cbc:TaxAmount currencyID="EUR">0.00</cbc:TaxAmount>'
+            . '<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">50.00</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">0.00</cbc:TaxAmount>'
+            . '<cac:TaxCategory><cbc:ID>Z</cbc:ID><cbc:Percent>0</cbc:Percent></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>'
+            . '</Invoice>',
+        )->invoice;
+
+        self::assertSame(['S', 'Z'], \array_map(static fn(VatSubtotal $s): ?string => $s->category, $invoice->vatBreakdown));
+        self::assertDecimal('23.00', $invoice->totals->taxAmount);
     }
 
     public function testUnwrapsAnSbdhEnvelope(): void

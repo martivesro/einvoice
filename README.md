@@ -128,6 +128,8 @@ This is **our own implementation** of the published rules, written in PHP from t
 
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
+Checked against the official Schematron (CEN validation artefacts 1.3.17 and Peppol BIS Billing 3.1.0) on 2,136 documents on 2026-12-14: the official UBL and CII examples and unit tests, our fixtures, 59 variants of our own and 151 documents this library wrote. Every rule we implement agrees on 2,077 of them; the other 59 differ in ways that are explained and listed (mostly empty or misplaced XML elements, which the model does not see). `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
+
 ## Build an invoice
 
 `InvoiceBuilder` takes what the issuer knows and calculates the rest the way EN 16931 checks it: line net amounts, the sums BT-106 to BT-109, the VAT breakdown per category and rate (VAT rounded once per row), BT-110, BT-112 and BT-115. Amounts are decimal strings or `BigDecimal`, never floats. Each call returns a new builder, so a half-filled one can serve as a template.
@@ -188,7 +190,7 @@ $result = $sapi->send($xml, new SendMetadata(
 $result->isAccepted();
 ```
 
-> **Status of the output.** Written documents are checked by this library's own validator and, in the test suite, against the OASIS UBL 2.1 XSD. They have **not** been run through the official Peppol Schematron or sent through a real provider yet. Reports from real use are welcome.
+> **Status of the output.** Written documents are checked by this library's own validator and, in the test suite, against the OASIS UBL 2.1 XSD. `bin/oracle` also runs the official EN 16931 and Peppol Schematron on the UBL written from every builder scenario in the tests (no fatal finding) and from every official example and fixture it reads (the same official verdicts as the source). That check needs Docker and is not part of the normal test run. Nothing has been sent through a real provider yet. Reports from real use are welcome.
 
 ## Slovakia
 
@@ -331,6 +333,7 @@ bin/fetch-official-fixtures   # official Peppol examples, not committed
 bin/fetch-format-fixtures     # CEN CII examples and Factur-X / ZUGFeRD samples, not committed
 bin/fetch-ubl-schemas         # optional: OASIS UBL 2.1 XSDs for the schema tests, not committed
 composer check                # code style, PHPStan (max + strict rules), PHPUnit
+bin/oracle                    # optional: compare with the official Schematron (needs Docker)
 ```
 
 Design decisions are recorded in [docs/decisions.md](docs/decisions.md).

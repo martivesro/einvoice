@@ -16,7 +16,7 @@ final class AmountsTest extends TestCase
     {
         yield 'exact' => ['100.00', '23', '23.00'];
         yield 'half a cent rounds up' => ['0.50', '21', '0.11'];
-        yield 'negative half a cent rounds away from zero' => ['-0.50', '21', '-0.11'];
+        yield 'negative half a cent rounds towards positive infinity, as XPath round() does' => ['-0.50', '21', '-0.10'];
         yield 'fractional rate' => ['1000.00', '8.25', '82.50'];
     }
 
@@ -39,12 +39,30 @@ final class AmountsTest extends TestCase
         yield 'zero rate, nothing' => ['0.00', '100.00', '0', true];
         yield 'zero rate, 0.49' => ['0.49', '100.00', '0', true];
         yield 'zero rate, 0.50' => ['0.50', '100.00', '0', false];
+        yield 'zero rate, -0.50 rounds to zero' => ['-0.50', '100.00', '0', true];
+        yield 'rate 0.4 rounds to zero, so the VAT must too' => ['0.40', '100.00', '0.4', true];
+        yield 'one cent within the strict one-unit bound' => ['23.99', '100.00', '23', true];
     }
 
     #[DataProvider('statedVat')]
     public function testAcceptsVatWithinTheTolerance(string $tax, string $taxable, string $rate, bool $accepted): void
     {
         self::assertSame($accepted, Amounts::vatMatches(BigDecimal::of($tax), BigDecimal::of($taxable), BigDecimal::of($rate)));
+    }
+
+    public function testRoundsHalfTowardsPositiveInfinity(): void
+    {
+        self::assertSame('0.01', (string) Amounts::round(BigDecimal::of('0.005')));
+        self::assertSame('0.00', (string) Amounts::round(BigDecimal::of('-0.005')));
+        self::assertSame('-1', (string) Amounts::roundToInteger(BigDecimal::of('-1.5')));
+        self::assertSame('2', (string) Amounts::roundToInteger(BigDecimal::of('1.5')));
+    }
+
+    public function testStatesAmountsRoundedHalfAwayFromZero(): void
+    {
+        self::assertSame('-1.01', (string) Amounts::roundAmount(BigDecimal::of('-1.005')));
+        self::assertSame('1.01', (string) Amounts::roundAmount(BigDecimal::of('1.005')));
+        self::assertSame('-1.00', (string) Amounts::round(BigDecimal::of('-1.005')));
     }
 
     public function testSumsWithMissingAmountsAsZero(): void
@@ -68,6 +86,8 @@ final class AmountsTest extends TestCase
         yield 'per ten units' => ['7', '12.99', '10', '9.0930000000'];
         yield 'per three units, rounded to ten decimals' => ['1', '1.00', '3', '0.3333333333'];
         yield 'negative quantity' => ['-3', '0.335', null, '-1.0050000000'];
+        yield 'price per base quantity first, as Peppol orders it' => ['3', '1.00', '3', '0.9999999999'];
+        yield 'base quantity zero counts as one' => ['2', '1.50', '0', '3.0000000000'];
     }
 
     #[DataProvider('linePrices')]

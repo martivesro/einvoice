@@ -7,8 +7,10 @@ namespace Martive\EInvoice\Tests\Writer;
 use Brick\Math\BigDecimal;
 use Martive\EInvoice\Exception\UnwritableInvoiceException;
 use Martive\EInvoice\Format;
+use Martive\EInvoice\Model\Attachment;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\Party;
+use Martive\EInvoice\Model\PaymentMeans;
 use Martive\EInvoice\Model\Totals;
 use Martive\EInvoice\Reader\InvoiceReader;
 use Martive\EInvoice\Reader\Ubl\UblNamespaces;
@@ -212,6 +214,14 @@ final class UblWriterTest extends TestCase
         yield 'category O sample' => [ValidInvoices::inCategory('O')];
         yield 'empty invoice' => [Samples::empty()];
         yield 'empty credit note' => [Samples::empty(creditNote: true)];
+        // Attributes without their value: an ISDOC supplement known only by name, a unit without a quantity,
+        // a payment means name without its code. The official rules found the empty elements this once wrote.
+        $base = ValidInvoices::domestic();
+        yield 'attributes without their values' => [Copy::with($base, [
+            'attachments' => [new Attachment(id: 'FV-2026-000123.pdf', filename: 'FV-2026-000123.pdf', mimeCode: 'application/pdf')],
+            'lines' => [Copy::with($base->lines[0], ['quantity' => null])],
+            'paymentMeans' => [new PaymentMeans(description: 'Bank transfer')],
+        ])];
         yield 'blank strings' => [Copy::with(ValidInvoices::domestic(), ['notes' => ['', '   '], 'accountingCost' => ' ', 'seller' => new Party(name: '', tradingName: "\n")])];
     }
 
@@ -317,6 +327,24 @@ final class UblWriterTest extends TestCase
         $this->expectExceptionMessage('BT-111');
 
         (new InvoiceWriter())->write($invoice);
+    }
+
+    public function testWritesTheSumOfTheBreakdownWhenTheVatTotalIsMissing(): void
+    {
+        // CII may leave BT-110 out; UBL needs cbc:TaxAmount in the TaxTotal, and BR-CO-14 defines its value.
+        $base = ValidInvoices::domestic();
+        $invoice = Copy::with($base, ['totals' => Copy::with($base->totals, ['taxAmount' => null])]);
+        $root = self::root($invoice);
+
+        self::assertSame(['66.70'], self::texts($root, 'cac:TaxTotal/cbc:TaxAmount'));
+    }
+
+    public function testWritesAPayeeNameAsThePartyName(): void
+    {
+        $invoice = Copy::with(ValidInvoices::domestic(), ['payee' => new Party(tradingName: 'Faktoring a.s.')]);
+        $root = self::root($invoice);
+
+        self::assertSame(['Faktoring a.s.'], self::texts($root, 'cac:PayeeParty/cac:PartyName/cbc:Name'));
     }
 
     public function testWritesAmountsAndQuantitiesExactlyAsHeld(): void

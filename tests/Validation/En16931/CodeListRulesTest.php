@@ -33,6 +33,8 @@ final class CodeListRulesTest extends TestCase
     public static function violations(): iterable
     {
         yield 'BR-CL-01 unknown type code' => ['BR-CL-01', Edit::invoice(['typeCode' => '999'])];
+        yield 'BR-CL-01 credit note code on an invoice' => ['BR-CL-01', Edit::invoice(['typeCode' => '381'])];
+        yield 'BR-CL-01 invoice code on a credit note' => ['BR-CL-01', Edit::invoice(['typeCode' => '380', 'isCreditNote' => true])];
         yield 'BR-CL-04 unknown currency' => ['BR-CL-04', Edit::invoice(['currency' => 'EURO'])];
         yield 'BR-CL-05 unknown VAT currency' => ['BR-CL-05', Edit::invoice(['taxCurrency' => 'SKK'])];
         yield 'BR-CL-06 unknown VAT date code' => ['BR-CL-06', Edit::invoice(['period' => new Period(descriptionCode: '5')])];
@@ -63,6 +65,12 @@ final class CodeListRulesTest extends TestCase
     public static function knownCodes(): iterable
     {
         yield 'credit note type' => [CodeList::DocumentType, '381'];
+        yield 'invoice type 471' => [CodeList::InvoiceType, '471'];
+        yield 'credit note type 503' => [CodeList::CreditNoteType, '503'];
+        yield 'EAS scheme EM in the EN 16931 list' => [CodeList::ElectronicAddressScheme, 'EM'];
+        yield 'exemption reason whose code was split over two lines' => [CodeList::VatExemptionReason, 'VATEX-EU-I'];
+        yield 'exemption reason with a slash' => [CodeList::VatExemptionReason, 'VATEX-ES-IVA23/24'];
+        yield 'spreadsheet attachment' => [CodeList::MimeCode, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
         yield 'Kosovo' => [CodeList::Country, '1A'];
         yield 'Northern Ireland' => [CodeList::Country, 'XI'];
         yield 'hour' => [CodeList::UnitCode, 'HUR'];
@@ -78,6 +86,26 @@ final class CodeListRulesTest extends TestCase
     {
         self::assertTrue($list->contains($code));
         self::assertFalse($list->contains(\strtolower($code) . '!'));
+    }
+
+    public function testPeppolHasANarrowerElectronicAddressListThanEn16931(): void
+    {
+        self::assertFalse(CodeList::PeppolElectronicAddressScheme->contains('EM'));
+        self::assertTrue(CodeList::PeppolElectronicAddressScheme->contains('0245'));
+    }
+
+    public function testTheTypeCodeListsOfInvoiceAndCreditNoteAreSeparate(): void
+    {
+        self::assertFalse(CodeList::InvoiceType->contains('381'));
+        self::assertFalse(CodeList::CreditNoteType->contains('380'));
+        self::assertTrue(CodeList::InvoiceType->contains('81') && CodeList::CreditNoteType->contains('81'));
+    }
+
+    public function testComparesTheExemptionReasonCodeInUpperCase(): void
+    {
+        $report = (new Validator(new CodeListRules()))->validate(Edit::subtotal(0, ['exemptionReasonCode' => 'vatex-eu-g'], V::inCategory('E')));
+
+        self::assertFalse($report->hasRule('BR-CL-22'));
     }
 
     public function testAcceptsTheSepaCreditorIdentifierAsAPartyIdentifier(): void

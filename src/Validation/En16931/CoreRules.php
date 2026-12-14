@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Validation\En16931;
 
 use Martive\EInvoice\Model\AllowanceCharge;
+use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\InvoiceLine;
 use Martive\EInvoice\Model\Party;
@@ -64,7 +65,10 @@ final readonly class CoreRules implements RuleSet
         if ($invoice->lines === []) {
             yield Finding::fatal('BR-16', 'The invoice has no invoice line (BG-25).', 'BG-25');
         }
-        if ($invoice->taxCurrency !== null && $invoice->totals->taxAmountInTaxCurrency === null) {
+        // When BT-6 equals BT-5, the document's own VAT total is already in the accounting currency.
+        $inTaxCurrency = $invoice->totals->taxAmountInTaxCurrency
+            ?? ($invoice->taxCurrency === $invoice->currency ? $invoice->totals->taxAmount : null);
+        if ($invoice->taxCurrency !== null && $inTaxCurrency === null) {
             yield Finding::fatal('BR-53', \sprintf(
                 'The VAT accounting currency (BT-6) is %s, but the VAT total in that currency (BT-111) is missing.',
                 $invoice->taxCurrency,
@@ -98,9 +102,7 @@ final readonly class CoreRules implements RuleSet
         if ($buyer->address?->countryCode === null) {
             yield Finding::fatal('BR-11', 'The buyer country code (BT-55) is missing.', 'BT-55');
         }
-        if ($invoice->payee !== null && $invoice->payee->displayName() === null) {
-            yield Finding::fatal('BR-17', 'A payee (BG-10) is given without a payee name (BT-59).', 'BT-59');
-        }
+        yield from $this->payee($invoice);
         yield from $this->taxRepresentative($invoice->taxRepresentative);
         if ($seller->endpoint !== null && $seller->endpoint->scheme === null) {
             yield Finding::fatal('BR-62', \sprintf(
@@ -116,13 +118,41 @@ final readonly class CoreRules implements RuleSet
         }
     }
 
+    /**
+     * BR-17: a payee has a name (BT-59, the party name in UBL) and is a party
+     * other than the seller: neither its name nor an identifier is the
+     * seller's.
+     *
+     * @return iterable<Finding>
+     */
+    private function payee(Invoice $invoice): iterable
+    {
+        $payee = $invoice->payee;
+        if ($payee === null) {
+            return;
+        }
+        $seller = $invoice->seller;
+        $sellerIds = \array_map(static fn(Identifier $id): string => $id->value, $seller->identifiers);
+        $sharedId = \array_values(\array_filter($payee->identifiers, static fn(Identifier $id): bool => \in_array($id->value, $sellerIds, true)));
+        $problem = match (true) {
+            $payee->tradingName === null => 'is given without a payee name (BT-59)',
+            $payee->tradingName === $seller->tradingName => \sprintf('has the seller\'s name "%s"; a payee is a party other than the seller', $payee->tradingName),
+            $sharedId !== [] => \sprintf('has the seller\'s identifier "%s"; a payee is a party other than the seller', $sharedId[0]->value),
+            default => null,
+        };
+        if ($problem !== null) {
+            yield Finding::fatal('BR-17', 'The payee (BG-10) ' . $problem . '.', 'BT-59');
+        }
+    }
+
     /** @return iterable<Finding> */
     private function taxRepresentative(?Party $representative): iterable
     {
         if ($representative === null) {
             return;
         }
-        if ($representative->displayName() === null) {
+        // BT-62 is the party name in UBL; a registration name alone does not name the representative.
+        if ($representative->tradingName === null) {
             yield Finding::fatal('BR-18', 'The seller tax representative (BG-11) has no name (BT-62).', 'BT-62');
         }
         if ($representative->address === null) {
@@ -208,8 +238,12 @@ final readonly class CoreRules implements RuleSet
         if ($line->unitPrice === null) {
             yield Finding::fatal('BR-26', 'The invoice line has no item net price (BT-146).', 'BT-146', $where);
         }
-        if ($line->unitPrice?->isNegative() === true) {
-            yield Finding::fatal('BR-27', \sprintf('The item net price (BT-146) is negative: %s.', $line->unitPrice), 'BT-146', $where);
+        // A missing price cannot be zero or more either, so BR-27 reports it as well as BR-26.
+        if ($line->unitPrice === null || $line->unitPrice->isNegative()) {
+            yield Finding::fatal('BR-27', \sprintf(
+                'The item net price (BT-146) must be zero or more, but is %s.',
+                $line->unitPrice ?? 'missing',
+            ), 'BT-146', $where);
         }
         $gross = $line->priceAllowanceCharge?->baseAmount;
         if ($gross?->isNegative() === true) {
@@ -284,10 +318,11 @@ final readonly class CoreRules implements RuleSet
             if ($means->code === null) {
                 yield Finding::fatal('BR-49', 'The payment instruction (BG-16) has no payment means type code (BT-81).', 'BT-81', $where);
             }
-            if ($means->cardNumber !== null && \strlen(\preg_replace('/\D+/', '', $means->cardNumber) ?? '') > 10) {
+            // Counted in characters, as written (spaces normalised): at most the first six and last four digits fit.
+            if ($means->cardNumber !== null && \strlen(\preg_replace('/\s+/', ' ', \trim($means->cardNumber)) ?? '') > 10) {
                 yield Finding::warning(
                     'BR-51',
-                    'The payment card number (BT-87) shows more than the first six and last four digits; card security standards forbid that.',
+                    'The payment card number (BT-87) is longer than 10 characters, so it shows more than the first six and last four digits; card security standards forbid that.',
                     'BT-87',
                     $where,
                 );

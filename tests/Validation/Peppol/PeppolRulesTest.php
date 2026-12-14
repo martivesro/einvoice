@@ -67,7 +67,13 @@ final class PeppolRulesTest extends TestCase
         ])];
         yield 'CL003 charge reason code' => ['PEPPOL-EN16931-CL003', Edit::allowanceCharge(1, ['reasonCode' => '100'])];
         yield 'CL006 invoice period description code' => ['PEPPOL-EN16931-CL006', Edit::invoice(['period' => new Period(V::date('2026-11-01'), null, '29')])];
-        yield 'CL007 currency' => ['PEPPOL-EN16931-CL007', Edit::invoice(['currency' => 'XEU'])];
+        yield 'R007 another billing process number' => ['PEPPOL-EN16931-R007', Edit::invoice(['profileId' => 'urn:fdc:peppol.eu:2017:poacc:billing:02:1.0'])];
+        yield 'R055 VAT accounting currency without its total' => ['PEPPOL-EN16931-R055', Edit::invoice(['taxCurrency' => 'CZK'])];
+        yield 'R046 gross price without a discount amount' => ['PEPPOL-EN16931-R046', Edit::line(0, ['priceAllowanceCharge' => new AllowanceCharge(isCharge: false, baseAmount: V::d('100.00'))])];
+        yield 'R120 missing quantity counts as one' => ['PEPPOL-EN16931-R120', Edit::line(0, ['quantity' => null])];
+        yield 'P0112 German VAT numbers at Slovak addresses' => ['PEPPOL-EN16931-P0112', Edit::buyer(['vatId' => 'DE123456789'], Edit::seller(['vatId' => 'DE987654321'], Edit::invoice(['typeCode' => '326'])))];
+        yield 'P0112 corrected invoice from a Slovak address with a foreign VAT number' => ['PEPPOL-EN16931-P0112', Edit::seller(['vatId' => 'CZ12345678'], Edit::invoice(['typeCode' => '384']))];
+        yield 'R002 two notes between German VAT numbers at Slovak addresses' => ['PEPPOL-EN16931-R002', Edit::buyer(['vatId' => 'DE123456789'], Edit::seller(['vatId' => 'DE987654321'], Edit::invoice(['notes' => ['a', 'b']])))];
         yield 'CL008 electronic address scheme' => ['PEPPOL-EN16931-CL008', Edit::seller(['endpoint' => new Identifier('2021234567', 'SK:DIC')])];
         yield 'P0100 credit note code on an invoice' => ['PEPPOL-EN16931-P0100', Edit::invoice(['typeCode' => '381'])];
         yield 'P0101 invoice code on a credit note' => ['PEPPOL-EN16931-P0101', Edit::invoice(['typeCode' => '380', 'isCreditNote' => true])];
@@ -100,11 +106,18 @@ final class PeppolRulesTest extends TestCase
             'PEPPOL-COMMON-R055' => ['0190', '1234567890'],
             'PEPPOL-COMMON-R056-1' => ['9944', 'NL123456789'],
             'PEPPOL-COMMON-R057' => ['0217', '12345678901'],
+            'PEPPOL-COMMON-R044' => ['0201', 'UFY9M'],
+            'PEPPOL-COMMON-R045' => ['0210', 'RSSMRA85T10A56S2'],
+            'PEPPOL-COMMON-R047' => ['0211', 'IT01234567890'],
+            'PEPPOL-COMMON-R059' => ['0240', '19902212340'],
         ];
         foreach ($schemes as $rule => [$scheme, $value]) {
             yield "{$rule} scheme {$scheme}" => [$rule, Edit::buyer(['identifiers' => [new Identifier($value, $scheme)]])];
         }
         yield 'PEPPOL-COMMON-R040 as an endpoint' => ['PEPPOL-COMMON-R040', Edit::seller(['endpoint' => new Identifier('400638133393', '0088')])];
+        yield 'PEPPOL-COMMON-R046 codice fiscale endpoint' => ['PEPPOL-COMMON-R046', Edit::buyer(['endpoint' => new Identifier('RSSMRA85T10', '9907')])];
+        yield 'PEPPOL-COMMON-R041 all zeros' => ['PEPPOL-COMMON-R041', Edit::buyer(['identifiers' => [new Identifier('000000000', '0192')]])];
+        yield 'PEPPOL-COMMON-R059 type below 20' => ['PEPPOL-COMMON-R059', Edit::buyer(['identifiers' => [new Identifier('19901912340', '0240')]])];
         yield 'PEPPOL-COMMON-R041 as a legal identifier' => ['PEPPOL-COMMON-R041', Edit::seller(['legalId' => new Identifier('123456784', '0192')])];
         yield 'PEPPOL-COMMON-R056-2 Dutch VAT number' => ['PEPPOL-COMMON-R056-2', Edit::buyer(['vatId' => 'NL123456789'])];
         yield 'PEPPOL-COMMON-R058 Luxembourg VAT number' => ['PEPPOL-COMMON-R058', Edit::buyer(['vatId' => 'LU12345614'])];
@@ -114,11 +127,20 @@ final class PeppolRulesTest extends TestCase
     /** @return iterable<string, array{Invoice}> */
     public static function allowedVariants(): iterable
     {
-        $german = static fn(Invoice $invoice): Invoice => Edit::buyer(['vatId' => 'DE123456789'], Edit::seller(['vatId' => 'DE987654321'], $invoice));
+        // The German exceptions look at the postal addresses only, whatever the VAT numbers say.
+        $berlin = new Address(street: 'Hauptstraße 1', city: 'Berlin', postalCode: '10115', countryCode: 'DE');
+        $german = static fn(Invoice $invoice): Invoice => Edit::buyer(['address' => $berlin], Edit::seller(['address' => $berlin], $invoice));
         yield 'two notes between German parties' => [$german(Edit::invoice(['notes' => ['a', 'b']]))];
         yield 'partial invoice between German parties' => [$german(Edit::invoice(['typeCode' => '326']))];
         yield 'corrected invoice between Slovak parties' => [Edit::invoice(['typeCode' => '384'])];
         yield 'billing with response profile' => [Edit::invoice(['profileId' => 'urn:peppol:bis:billing_with_response'])];
+        yield 'French regulated profile' => [Edit::invoice(['profileId' => 'urn:peppol:france:billing:regulated'])];
+        yield 'French non-regulated profile' => [Edit::invoice(['profileId' => 'urn:peppol:france:billing:non-regulated'])];
+        yield 'corrected invoice between Slovak VAT numbers at Czech addresses' => [Edit::buyer(
+            ['address' => new Address(street: 'Na Příkopě 1', city: 'Praha', postalCode: '11000', countryCode: 'CZ')],
+            Edit::seller(['address' => new Address(street: 'Václavské nám. 1', city: 'Praha', postalCode: '11000', countryCode: 'CZ')], Edit::invoice(['typeCode' => '384'])),
+        )];
+
         yield 'line amount two cents off' => [Edit::line(0, ['netAmount' => V::d('200.02')])];
         yield 'credit note with credit note code 381' => [Edit::invoice(['typeCode' => '381', 'isCreditNote' => true])];
         yield 'credit note with VAT in another currency of the same sign' => [Edit::totals(['taxAmountInTaxCurrency' => V::d('1600.00')], Edit::invoice(['taxCurrency' => 'CZK']))];
@@ -132,6 +154,13 @@ final class PeppolRulesTest extends TestCase
                 new Identifier('1234567897', '0007'),
                 new Identifier('51824753556', '0151'),
                 new Identifier('NL123456789B01', '9944'),
+                new Identifier('UFY9MH', '0201'),
+                new Identifier('RSSMRA85T10A562S', '0210'),
+                new Identifier('12345678901', '0210'),
+                new Identifier('IT01234567897', '0211'),
+                new Identifier('01234567890', '0211'),
+                new Identifier('19902212348', '0240'),
+                new Identifier('20012412349', '0240'),
             ],
             'vatId' => 'LU12345613',
         ])];
@@ -168,8 +197,56 @@ final class PeppolRulesTest extends TestCase
     public function testAGermanPartyIsRecognisedByItsAddressWithoutAVatIdentifier(): void
     {
         $german = new Address(street: 'Hauptstraße 1', city: 'Berlin', postalCode: '10115', countryCode: 'DE');
-        $invoice = Edit::buyer(['vatId' => null, 'address' => $german], Edit::seller(['vatId' => 'DE987654321'], Edit::invoice(['typeCode' => '389'])));
+        $invoice = Edit::buyer(['vatId' => null, 'address' => $german], Edit::seller(['vatId' => null, 'address' => $german], Edit::invoice(['typeCode' => '389'])));
 
         self::assertFalse((new Validator(new PeppolRules()))->validate($invoice)->hasRule('PEPPOL-EN16931-P0112'));
+    }
+
+    public function testTheItalianAndLuxembourgIdentifierFormatsAreOnlyWarnings(): void
+    {
+        $report = (new Validator(new PeppolRules()))->validate(Edit::buyer(['identifiers' => [
+            new Identifier('UFY9M', '0201'),
+            new Identifier('RSSMRA85T10', '0210'),
+            new Identifier('IT01234567890', '0211'),
+            new Identifier('19902212340', '0240'),
+        ]]));
+
+        self::assertTrue($report->isValid());
+        foreach (['PEPPOL-COMMON-R044', 'PEPPOL-COMMON-R045', 'PEPPOL-COMMON-R047', 'PEPPOL-COMMON-R059'] as $rule) {
+            self::assertSame(Severity::Warning, $report->forRule($rule)[0]->severity, $rule);
+        }
+    }
+
+    public function testScheme9907IsOnlyCheckedOnAnEndpoint(): void
+    {
+        $report = (new Validator(new PeppolRules()))->validate(Edit::buyer(['identifiers' => [new Identifier('anything', '9907')]]));
+
+        self::assertFalse($report->hasRule('PEPPOL-COMMON-R046'));
+    }
+
+    public function testAVatAccountingCurrencyEqualToTheInvoiceCurrencyUsesTheDocumentVatTotal(): void
+    {
+        // R005 reports the equal currencies; R055 has both totals in the one element and stays quiet.
+        $report = (new Validator(new PeppolRules()))->validate(Edit::invoice(['taxCurrency' => 'EUR']));
+
+        self::assertTrue($report->hasRule('PEPPOL-EN16931-R005'));
+        self::assertFalse($report->hasRule('PEPPOL-EN16931-R055'));
+    }
+
+    public function testABaseQuantityOfZeroCountsAsOneInTheLineNetAmount(): void
+    {
+        $report = (new Validator(new PeppolRules()))->validate(Edit::line(0, ['priceBaseQuantity' => V::d('0')]));
+
+        self::assertTrue($report->hasRule('PEPPOL-EN16931-R121'));
+        self::assertFalse($report->hasRule('PEPPOL-EN16931-R120'));
+    }
+
+    public function testTheLineNetAmountUsesTheRoundedSumOfItsAllowances(): void
+    {
+        // Two allowances of 0.005 sum to 0.01; 200.00 - 0.01 = 199.99 matches exactly.
+        $allowance = new AllowanceCharge(isCharge: false, amount: V::d('0.005'), reason: 'Discount');
+        $invoice = Edit::line(0, ['allowancesCharges' => [$allowance, $allowance], 'netAmount' => V::d('199.99')]);
+
+        self::assertFalse((new Validator(new PeppolRules()))->validate($invoice)->hasRule('PEPPOL-EN16931-R120'));
     }
 }

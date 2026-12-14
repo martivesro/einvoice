@@ -36,8 +36,10 @@ use Martive\EInvoice\Validation\Support\Amounts;
  * charges, minus line allowances; allowance and charge amounts from base and
  * percentage; the sums BT-106 to BT-109; the VAT breakdown, one row per VAT
  * category and rate, with the VAT of each row rounded once from its taxable
- * amount (not summed from lines); BT-110, BT-112 and BT-115. Rounding is half
- * away from zero to two decimals, the same helpers the validator checks with.
+ * amount (not summed from lines); BT-110, BT-112 and BT-115. It uses the
+ * validator's arithmetic (Validation\Support\Amounts): an amount it states
+ * from a product (line amount, percentage, VAT) is rounded half away from zero
+ * to two decimals, a sum the rules recompute is rounded as they do.
  *
  * Nothing is thrown for a missing term: build() returns what it has and the
  * Validator says what is missing. Only input that cannot be read at all (an
@@ -610,7 +612,7 @@ final class InvoiceBuilder
         }
         $priceAmount = $line->quantity === null || $unitPrice === null
             ? null
-            : Amounts::round(Amounts::linePrice($line->quantity, $unitPrice, $line->priceBaseQuantity));
+            : Amounts::roundAmount(Amounts::linePrice($line->quantity, $unitPrice, $line->priceBaseQuantity));
         $allowancesCharges = \array_map(
             static fn(AllowanceCharge $allowanceCharge): AllowanceCharge => self::completeAllowanceCharge($allowanceCharge, $priceAmount),
             $line->allowancesCharges,
@@ -666,7 +668,7 @@ final class InvoiceBuilder
 
         return new AllowanceCharge(
             isCharge: $allowanceCharge->isCharge,
-            amount: Amounts::round(Amounts::percentage($base, $allowanceCharge->percentage)),
+            amount: Amounts::roundAmount(Amounts::percentage($base, $allowanceCharge->percentage)),
             baseAmount: $base,
             percentage: $allowanceCharge->percentage,
             reasonCode: $allowanceCharge->reasonCode,
@@ -728,7 +730,7 @@ final class InvoiceBuilder
             return BigDecimal::zero()->toScale(2);
         }
 
-        return $rate === null ? null : Amounts::vat($taxable, $rate);
+        return $rate === null ? null : Amounts::roundAmount(Amounts::percentage($taxable, $rate));
     }
 
     /**

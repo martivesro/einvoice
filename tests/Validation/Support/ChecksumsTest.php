@@ -23,7 +23,25 @@ final class ChecksumsTest extends TestCase
         yield 'Norwegian organisation number' => ['norwegianOrganisationNumber', '123456785', true];
         yield 'Norwegian, wrong check digit' => ['norwegianOrganisationNumber', '123456784', false];
         yield 'Norwegian, remainder 1 has no check digit' => ['norwegianOrganisationNumber', '000000010', false];
-        yield 'Norwegian, remainder 0 gives check digit 0' => ['norwegianOrganisationNumber', '000000000', true];
+        yield 'Norwegian, remainder 0 gives check digit 0' => ['norwegianOrganisationNumber', '100000040', true];
+        yield 'Norwegian, all zeros is no number' => ['norwegianOrganisationNumber', '000000000', false];
+        yield 'Italian IPA code' => ['italianIpaCode', 'UFY9MH', true];
+        yield 'Italian IPA code too short' => ['italianIpaCode', 'UFY9M', false];
+        yield 'Italian IPA code with a symbol' => ['italianIpaCode', 'UFY-MH', false];
+        yield 'codice fiscale of a person' => ['italianCodiceFiscale', 'RSSMRA85T10A562S', true];
+        yield 'codice fiscale of an organisation' => ['italianCodiceFiscale', '12345678901', true];
+        yield 'codice fiscale with a letter where a digit belongs' => ['italianCodiceFiscale', 'RSSMRA8XT10A562S', false];
+        yield 'codice fiscale of ten digits' => ['italianCodiceFiscale', '1234567890', false];
+        yield 'partita IVA with prefix and valid check digit' => ['italianPartitaIva', 'IT01234567897', true];
+        yield 'partita IVA with a wrong check digit' => ['italianPartitaIva', 'IT01234567890', false];
+        yield 'partita IVA with prefix and ten digits' => ['italianPartitaIva', 'IT0123456789', false];
+        yield 'partita IVA without prefix is not checked' => ['italianPartitaIva', '01234567890', true];
+        yield 'Luxembourg matricule' => ['luxembourgMatricule', '19902212348', true];
+        yield 'Luxembourg matricule with a wrong check digit' => ['luxembourgMatricule', '19902212340', false];
+        yield 'Luxembourg matricule with an entity type below 20' => ['luxembourgMatricule', '19901912340', false];
+        yield 'Luxembourg matricule of type 24, usual check digit' => ['luxembourgMatricule', '20012412348', true];
+        yield 'Luxembourg matricule of type 24, alternative check digit' => ['luxembourgMatricule', '20012412349', true];
+        yield 'Luxembourg matricule of ten digits' => ['luxembourgMatricule', '1990221234', false];
         yield 'Belgian enterprise number' => ['belgianEnterpriseNumber', '0123456749', true];
         yield 'Belgian, wrong check' => ['belgianEnterpriseNumber', '0123456748', false];
         yield 'Belgian, starting with 2' => ['belgianEnterpriseNumber', '2123456749', false];
@@ -54,6 +72,10 @@ final class ChecksumsTest extends TestCase
             'swedishOrganisationNumber' => Checksums::swedishOrganisationNumber(...),
             'australianBusinessNumber' => Checksums::australianBusinessNumber(...),
             'luxembourgVatNumber' => Checksums::luxembourgVatNumber(...),
+            'italianIpaCode' => Checksums::italianIpaCode(...),
+            'italianCodiceFiscale' => Checksums::italianCodiceFiscale(...),
+            'italianPartitaIva' => Checksums::italianPartitaIva(...),
+            'luxembourgMatricule' => Checksums::luxembourgMatricule(...),
             default => Checksums::iban(...),
         };
 

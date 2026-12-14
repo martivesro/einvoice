@@ -305,7 +305,13 @@ final readonly class UblReader
         );
     }
 
-    /** @return list<VatSubtotal> */
+    /**
+     * The breakdown rows of the document's VAT total first, then any rows a
+     * second VAT total carries (which is not allowed, but the rules that count
+     * rows must see them, as the official rules do).
+     *
+     * @return list<VatSubtotal>
+     */
     private function vatBreakdown(?string $currency): array
     {
         $q = $this->q;
@@ -313,16 +319,19 @@ final readonly class UblReader
         if ($total === null) {
             return [];
         }
+        $others = \array_filter($q->elements($this->root, 'cac:TaxTotal'), static fn(\DOMElement $t): bool => $t !== $total);
         $result = [];
-        foreach ($q->elements($total, 'cac:TaxSubtotal') as $subtotal) {
-            $result[] = new VatSubtotal(
-                category: $q->string($subtotal, 'cac:TaxCategory/cbc:ID'),
-                rate: $q->decimal($subtotal, 'cac:TaxCategory/cbc:Percent'),
-                taxableAmount: $q->decimal($subtotal, 'cbc:TaxableAmount'),
-                taxAmount: $q->decimal($subtotal, 'cbc:TaxAmount'),
-                exemptionReasonCode: $q->string($subtotal, 'cac:TaxCategory/cbc:TaxExemptionReasonCode'),
-                exemptionReason: $q->string($subtotal, 'cac:TaxCategory/cbc:TaxExemptionReason'),
-            );
+        foreach ([$total, ...$others] as $taxTotal) {
+            foreach ($q->elements($taxTotal, 'cac:TaxSubtotal') as $subtotal) {
+                $result[] = new VatSubtotal(
+                    category: $q->string($subtotal, 'cac:TaxCategory/cbc:ID'),
+                    rate: $q->decimal($subtotal, 'cac:TaxCategory/cbc:Percent'),
+                    taxableAmount: $q->decimal($subtotal, 'cbc:TaxableAmount'),
+                    taxAmount: $q->decimal($subtotal, 'cbc:TaxAmount'),
+                    exemptionReasonCode: $q->string($subtotal, 'cac:TaxCategory/cbc:TaxExemptionReasonCode'),
+                    exemptionReason: $q->string($subtotal, 'cac:TaxCategory/cbc:TaxExemptionReason'),
+                );
+            }
         }
 
         return $result;

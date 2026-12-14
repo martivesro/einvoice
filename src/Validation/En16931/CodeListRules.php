@@ -30,8 +30,16 @@ final readonly class CodeListRules implements RuleSet
 
     public function validate(Invoice $invoice): iterable
     {
-        if ($invoice->typeCode !== null && !CodeList::DocumentType->contains($invoice->typeCode)) {
-            yield self::finding('BR-CL-01', 'invoice type code (BT-3)', $invoice->typeCode, 'UNTDID 1001', 'BT-3');
+        // The UBL document decides the list: an Invoice and a CreditNote accept different codes.
+        $types = $invoice->isCreditNote ? CodeList::CreditNoteType : CodeList::InvoiceType;
+        if ($invoice->typeCode !== null && !$types->contains($invoice->typeCode)) {
+            yield self::finding(
+                'BR-CL-01',
+                $invoice->isCreditNote ? 'credit note type code (BT-3)' : 'invoice type code (BT-3)',
+                $invoice->typeCode,
+                $invoice->isCreditNote ? 'the UNTDID 1001 codes EN 16931 accepts for a credit note' : 'the UNTDID 1001 codes EN 16931 accepts for an invoice',
+                'BT-3',
+            );
         }
         if ($invoice->currency !== null && !CodeList::Currency->contains($invoice->currency)) {
             yield self::finding('BR-CL-04', 'invoice currency code (BT-5)', $invoice->currency, 'ISO 4217', 'BT-5');
@@ -161,8 +169,8 @@ final readonly class CodeListRules implements RuleSet
             if ($subtotal->category !== null && !CodeList::VatCategory->contains($subtotal->category)) {
                 yield self::finding('BR-CL-17', 'VAT category code (BT-118)', $subtotal->category, 'UNTDID 5305', 'BT-118', $where);
             }
-            // The VATEX codes are case-insensitive in practice; the list is upper case.
-            if ($subtotal->exemptionReasonCode !== null && !CodeList::VatExemptionReason->contains(\strtoupper($subtotal->exemptionReasonCode))) {
+            // Compared upper case, as the official rule does: "vatex-eu-g" is accepted.
+            if ($subtotal->exemptionReasonCode !== null && !CodeList::VatExemptionReason->contains(\strtoupper(\trim($subtotal->exemptionReasonCode)))) {
                 yield self::finding('BR-CL-22', 'VAT exemption reason code (BT-121)', $subtotal->exemptionReasonCode, 'the VATEX code list', 'BT-121', $where);
             }
         }

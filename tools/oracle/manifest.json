@@ -1,0 +1,148 @@
+{
+  "about": "Pinned inputs of the validation oracle (docs/oracle.md). Nothing listed here is committed: bin/oracle fetch downloads each file into var/oracle/cache and refuses it unless its SHA-256 matches.",
+  "image": "eclipse-temurin:21.0.13_9-jre-noble@sha256:b4f9d2a0bc273417cf5219b7b832bbf0493ed500b7b57d5001d9f83374659060",
+  "artifacts": {
+    "saxon": {
+      "title": "Saxon-HE XSLT processor",
+      "version": "12.10",
+      "licence": "MPL-2.0",
+      "type": "jar",
+      "url": "https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/12.10/Saxon-HE-12.10.jar",
+      "sha256": "b571af282f25d7301059f788b9a149aab8b5cdc14ef3d212dc5425d3dcbb9a97"
+    },
+    "xmlresolver": {
+      "title": "XML Resolver (required by Saxon-HE 12)",
+      "version": "5.3.3",
+      "licence": "Apache-2.0",
+      "type": "jar",
+      "url": "https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/5.3.3/xmlresolver-5.3.3.jar",
+      "sha256": "1fe4d5b92f708dcdb82dbce12919e0171e6b5ca62c6dca6220483625098feb5f"
+    },
+    "schxslt": {
+      "title": "SchXslt Schematron to XSLT compiler",
+      "version": "1.10.1",
+      "licence": "MIT",
+      "type": "zip",
+      "url": "https://repo1.maven.org/maven2/name/dmaus/schxslt/schxslt/1.10.1/schxslt-1.10.1-xslt-only.zip",
+      "sha256": "b5d5956e78750a2fcd954bee1719c7a3c7ecda18f3e9bdd55d024744f27af762"
+    },
+    "cen": {
+      "title": "CEN/TC 434 EN 16931 validation artefacts",
+      "version": "validation-1.3.17",
+      "commit": "6e35e0ab8b09eb183f7d84b282e24ef95f9f5715",
+      "licence": "EUPL-1.2",
+      "type": "tar.gz",
+      "url": "https://codeload.github.com/ConnectingEurope/eInvoicing-EN16931/tar.gz/6e35e0ab8b09eb183f7d84b282e24ef95f9f5715",
+      "sha256": "fb150a5e5806267157eb821c15a4b5c0c96c5469dab36e4cc20dfad66bf93b5d"
+    },
+    "peppol": {
+      "title": "Peppol BIS Billing 3.0, November 2026 release",
+      "version": "3.1.0",
+      "commit": "35f81dfd97a01043af84e4c546686fd6ff824877",
+      "licence": "none published",
+      "type": "tar.gz",
+      "url": "https://codeload.github.com/OpenPEPPOL/peppol-bis-invoice-3/tar.gz/35f81dfd97a01043af84e4c546686fd6ff824877",
+      "sha256": "693000350f7d8880446d64699e072d9b14b5d197dbf45a69eb18150f22a86f85"
+    }
+  },
+  "stylesheets": {
+    "cen": {
+      "artifact": "cen",
+      "xslt": "ubl/xslt/EN16931-UBL-validation.xslt",
+      "syntax": "ubl"
+    },
+    "peppol": {
+      "artifact": "peppol",
+      "schematron": "rules/sch/PEPPOL-EN16931-UBL.sch",
+      "syntax": "ubl"
+    },
+    "cen-cii": {
+      "artifact": "cen",
+      "xslt": "cii/xslt/EN16931-CII-validation.xslt",
+      "syntax": "cii"
+    }
+  },
+  "corpora": {
+    "peppol-examples": {
+      "artifact": "peppol",
+      "kind": "documents",
+      "patterns": [
+        "rules/examples/*.xml"
+      ]
+    },
+    "peppol-national-examples": {
+      "artifact": "peppol",
+      "kind": "documents",
+      "patterns": [
+        "rules/national-examples/*/*.xml"
+      ]
+    },
+    "peppol-unit": {
+      "artifact": "peppol",
+      "kind": "unit",
+      "patterns": [
+        "rules/unit-UBL-*/*.xml"
+      ]
+    },
+    "cen-examples": {
+      "artifact": "cen",
+      "kind": "documents",
+      "patterns": [
+        "ubl/examples/*.xml",
+        "ubl/examples/*.XML"
+      ]
+    },
+    "cen-testfiles": {
+      "artifact": "cen",
+      "kind": "documents",
+      "patterns": [
+        "test/testfiles/*.xml"
+      ]
+    },
+    "cen-unit": {
+      "artifact": "cen",
+      "kind": "unit",
+      "patterns": [
+        "test/Invoice-unit-UBL/*.xml",
+        "test/CreditNote-unit-UBL/*.xml"
+      ]
+    },
+    "cen-cii-examples": {
+      "artifact": "cen",
+      "kind": "documents",
+      "patterns": [
+        "cii/examples/*.xml"
+      ]
+    },
+    "own-fixtures": {
+      "root": "tests/fixtures",
+      "kind": "documents",
+      "patterns": [
+        "sk-invoice.xml",
+        "sk-credit-note.xml",
+        "sk-invoice-cii.xml",
+        "sk-invoice.isdoc"
+      ]
+    },
+    "own-variants": {
+      "kind": "variants",
+      "base": "tests/fixtures/sk-invoice.xml",
+      "variants": "tools/oracle/corpus/variants.php"
+    },
+    "written-built": {
+      "kind": "built"
+    },
+    "written-rewritten": {
+      "kind": "rewritten",
+      "from": [
+        "peppol-examples",
+        "peppol-national-examples",
+        "cen-examples",
+        "cen-testfiles",
+        "cen-cii-examples",
+        "own-fixtures",
+        "own-variants"
+      ]
+    }
+  }
+}
