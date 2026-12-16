@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Martive\EInvoice\Tests\Validation;
 
-use Martive\EInvoice\Tests\Country\Dk\DanishRulesTest;
 use Martive\EInvoice\Tests\Country\De\GermanRulesTest;
 use Martive\EInvoice\Tests\Country\De\XRechnungRulesTest;
+use Martive\EInvoice\Tests\Country\Dk\DanishRulesTest;
 use Martive\EInvoice\Tests\Country\Sk\SlovakRulesTest;
 use Martive\EInvoice\Tests\Validation\En16931\CalculationRulesTest;
 use Martive\EInvoice\Tests\Validation\En16931\CodeListRulesTest;

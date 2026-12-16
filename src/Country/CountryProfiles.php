@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Country;
 
 use Martive\EInvoice\Country\Be\BelgianProfile;
-use Martive\EInvoice\Country\Dk\DanishProfile;
 use Martive\EInvoice\Country\De\GermanProfile;
+use Martive\EInvoice\Country\Dk\DanishProfile;
 use Martive\EInvoice\Country\Sk\SlovakProfile;
 use Martive\EInvoice\Validation\RuleSet;
 
