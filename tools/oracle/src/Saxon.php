@@ -212,6 +212,7 @@ final readonly class Saxon
 
     private static function copyTree(string $from, string $to): void
     {
+        Fetcher::mkdir($to);
         $items = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($from, \FilesystemIterator::SKIP_DOTS),
             \RecursiveIteratorIterator::SELF_FIRST,
@@ -223,7 +224,10 @@ final readonly class Saxon
             $target = $to . '/' . self::inside($from, $item->getPathname());
             if ($item->isDir()) {
                 Fetcher::mkdir($target);
-            } elseif (!\copy($item->getPathname(), $target)) {
+                continue;
+            }
+            Fetcher::mkdir(\dirname($target));
+            if (!\copy($item->getPathname(), $target)) {
                 throw new OracleException(\sprintf('Cannot copy %s.', $item->getPathname()));
             }
         }
