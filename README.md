@@ -33,6 +33,20 @@ composer require martive/einvoice
 
 Using a framework? There are bridges for [Symfony](https://github.com/martivesro/einvoice-symfony) and Laravel (planned).
 
+### Try it in one minute
+
+The package installs a command-line tool, `vendor/bin/einvoice`, with no dependency of its own:
+
+```bash
+vendor/bin/einvoice inspect invoice.xml            # format, number, parties, totals (--json for scripts)
+vendor/bin/einvoice validate invoice.xml           # EN 16931, Peppol and the seller's country rules; exit 1 if invalid
+vendor/bin/einvoice render invoice.pdf view.html   # a readable page, also of a Factur-X PDF (--locale=sk)
+vendor/bin/einvoice convert invoice-cii.xml out.xml --to=ubl
+vendor/bin/einvoice extract factur-x.pdf invoice.xml   # the XML inside a PDF or ISDOCX
+```
+
+Exit codes: 0 valid, 1 invalid, 2 usage error or unreadable file. Every command and option is in [docs/cli.md](docs/cli.md).
+
 ## Read an invoice
 
 ```php
@@ -132,6 +146,23 @@ This is **our own implementation** of the published rules, written in PHP from t
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
 Checked against the official Schematron (CEN validation artefacts 1.3.17 and Peppol BIS Billing 3.1.0) on 2,149 documents on 2026-12-16: the official UBL and CII examples and unit tests, our fixtures, 63 variants of our own and 158 documents this library wrote. Every rule we implement agrees on 2,090 of them; the other 59 differ in ways that are explained and listed (mostly empty or misplaced XML elements, which the model does not see). `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
+
+## View an invoice as HTML
+
+`HtmlRenderer` turns an invoice into a page a person can read: parties with their identifiers (IČO, DIČ and IČ DPH for Slovak parties), dates and references, lines with their allowances and charges, the VAT breakdown, totals, payment instructions (IBAN, and the variable symbol for Slovak and Czech sellers), notes, the names of the attachments, and a clear label on a credit note.
+
+```php
+use Martive\EInvoice\Render\HtmlRenderer;
+
+$html = HtmlRenderer::forLocale('sk')->render($invoice);              // a complete HTML document
+$html = (new HtmlRenderer())->render($invoice, $report);               // with the validation findings at the top
+$part = (new HtmlRenderer())->renderFragment($invoice);                // one <article class="einvoice"> to embed
+$css  = HtmlRenderer::stylesheet();                                     // its CSS, scoped to .einvoice
+```
+
+The document is self-contained: inline CSS, no JavaScript, no external resource, light or dark after the reader's system setting, readable on a phone and printable on A4. Every value comes from a file a stranger sent, so the renderer treats it as hostile: text is escaped for its context, control and bidirectional override characters are removed, only `http`/`https` URLs become links (`mailto:` for a plain e-mail address), embedded attachments are listed by name and never written, and a Content-Security-Policy `<meta>` allows nothing but the page's own style sheet. A fragment has no policy of its own: embed it in a page that has one.
+
+Labels come in English and Slovak. A language is a PHP file returning an array of labels and formats (`src/Render/translations/en.php` lists the keys); `Locale::load('de', '/path/to/your/translations')` loads your own, and a missing label falls back to English. Numbers and dates are formatted by the library itself, without `ext-intl`, so the output is the same everywhere.
 
 ## Build an invoice
 
@@ -278,6 +309,7 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 | Next | Laravel bridge, `martive/einvoice-laravel` | The [Symfony bridge](https://github.com/martivesro/einvoice-symfony) is a separate package |
 | Next | Validating the XML against the UBL 2.1 schema | As a separate, optional package; the schemas are not MIT ([docs/decisions.md](docs/decisions.md)) |
 | Next | `martive/einvoice-rules-eu` | An optional package under EUPL-1.2 with the official rule set |
+| **Done, unreleased** | Command-line tool and HTML view | `vendor/bin/einvoice` (inspect, validate, convert, render, extract) and `Render\HtmlRenderer`, in English and Slovak |
 | **Done, unreleased** | The last EN 16931 terms | BT-15 (receiving advice), BT-16 (despatch advice), BT-17 (tender or lot reference), BT-21 (note subject code), BT-128 (line object identifier) and BT-158-2 (the list version of an item classification): the model now has every business term of EN 16931, read from UBL and CII and written to UBL |
 | Next | UBL details outside EN 16931 | The scheme of a non-VAT tax registration (written as "TAX"), a second VAT identifier or tax registration on a party |
 | Next | CII writer | Today only UBL is written |

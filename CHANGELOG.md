@@ -10,6 +10,25 @@ what to do about them.
 
 ### Added
 
+- A command-line tool, installed by Composer as `vendor/bin/einvoice`,
+  without dependencies of its own: `inspect` (format, container, key fields;
+  `--json` with the keys of the Symfony bridge's `einvoice:inspect`),
+  `validate` (several files, `--preset=peppol|en16931`, `--country`,
+  `--sanity`, `--fail-on=fatal|warning`, `--json`), `convert` (`--to=ubl`;
+  `cii` and `facturx` are refused until the library writes them), `render`
+  and `extract` (the XML inside a PDF or ISDOCX). Exit codes: 0 valid,
+  1 invalid, 2 usage error or unreadable file. Paths must be local files,
+  sizes are capped, and text from documents cannot send escape sequences to
+  the terminal (docs/cli.md).
+- `Render\HtmlRenderer`: an invoice as a self-contained, human-readable HTML
+  page (inline CSS, no JavaScript, no external resources, light and dark,
+  phone and A4 print), or as a fragment to embed, optionally with the
+  validation findings. Every value is escaped for its context, only http and
+  https URLs become links, bidirectional override characters are removed and
+  attachment content is never written; a Content-Security-Policy allows only
+  the page's own style sheet. Labels through `Render\Locale`, in English and
+  Slovak, one PHP file per language; numbers and dates are formatted without
+  ext-intl.
 - The last EN 16931 business terms the model had no place for, read from UBL
   and CII and written to UBL:
   - receiving advice reference (BT-15), despatch advice reference (BT-16) and
