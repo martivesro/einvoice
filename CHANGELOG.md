@@ -8,7 +8,7 @@ what to do about them.
 
 ## [Unreleased]
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-16
 
 The first public release. Slovakia is the first country with its own profile;
 reading and EN 16931 / Peppol validation work for invoices from any country.

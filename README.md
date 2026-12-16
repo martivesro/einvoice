@@ -1,6 +1,9 @@
 # einvoice
 
 [![CI](https://github.com/martivesro/einvoice/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/martivesro/einvoice/actions/workflows/ci.yml)
+[![Latest version](https://img.shields.io/packagist/v/martive/einvoice)](https://packagist.org/packages/martive/einvoice)
+[![PHP version](https://img.shields.io/packagist/dependency-v/martive/einvoice/php)](https://packagist.org/packages/martive/einvoice)
+[![Downloads](https://img.shields.io/packagist/dt/martive/einvoice)](https://packagist.org/packages/martive/einvoice)
 
 Read, validate and build European e-invoices (EN 16931 / Peppol BIS Billing 3.0) in PHP.
 
@@ -269,7 +272,7 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 |---|---|---|
 | **Done, in 0.1.0** | Reading UBL 2.1, CII D16B, Factur-X / ZUGFeRD 2.x PDF, ISDOC 6.x / ISDOCX | Into one model; CII and UBL read every term of the model the same way; safe on hostile input. ZUGFeRD 1.0 and encrypted PDFs are not read |
 | **Done, in 0.1.0** | Validation: EN 16931, Peppol BIS Billing 3.0, Slovak rules | Our own implementation, written from the published rule definitions; not the official Schematron and not a certification tool. Gaps are listed in [docs/rules.md](docs/rules.md) |
-| **Done, in 0.1.0** | Building and writing UBL 2.1 (Peppol BIS Billing 3.0) | Checked by our validator and the UBL 2.1 XSD in the tests; not yet run through the official Schematron or sent through a real provider |
+| **Done, in 0.1.0** | Building and writing UBL 2.1 (Peppol BIS Billing 3.0) | Checked by our validator, the UBL 2.1 XSD and the official Schematron ([docs/oracle.md](docs/oracle.md)); not yet sent through a real provider |
 | **Done, in 0.1.0** | Slovakia: profile, identifier helpers, SAPI-SK client | The SAPI-SK client is built from the public specification and tested over HTTP against our own fake provider, checked against the OpenAPI document; it has not been run against a real provider |
 | Next | More country profiles | On request: [open an issue](https://github.com/martivesro/einvoice/issues/new/choose) with the country, its rule set and a sample |
 | Next | Laravel bridge, `martive/einvoice-laravel` | The [Symfony bridge](https://github.com/martivesro/einvoice-symfony) is a separate package |
