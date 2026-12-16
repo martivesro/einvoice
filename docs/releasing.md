@@ -6,62 +6,45 @@ full CI on the tagged commit and publishes a GitHub Release whose notes are the
 matching section of [CHANGELOG.md](../CHANGELOG.md). Packagist reads the tag
 through its GitHub hook. No token is stored in the repository.
 
-## One-time setup
+## Repository settings
 
-Done once, by a repository and organisation admin, before the first release.
+The one-time setup was done before 0.1.0: the repository is public, the
+package is on Packagist, and the README carries the Packagist badges. Keep
+the package auto-updated through Packagist's GitHub hook. What remains relevant is to keep these settings
+as they are, and to check them when something changes (a new admin, a renamed
+check):
 
-1. **Make the repository public** (Settings → General → Danger Zone → Change
-   visibility). Before that, check the git history holds nothing that must not
-   be public.
-2. **Branch protection for `main`** (Settings → Branches or Rules → Rulesets):
-   require a pull request, require the status check **`CI passed`** (the summary
-   job in `ci.yml`; the name must match exactly), block force pushes and
-   deletion. Allow squash merging only (Settings → General → Pull Requests).
-3. **Tag protection** (Rules → Rulesets, target tags `v*`): only maintainers may
-   create, update or delete release tags.
-4. **Private vulnerability reporting** (Settings → Security → "Private
-   vulnerability reporting" → Enable). SECURITY.md and CODE_OF_CONDUCT.md send
-   reporters there; without it the "Report a vulnerability" button does not
-   exist.
-5. **Dependabot**: `.github/dependabot.yml` is picked up by itself. Optionally
-   enable Dependabot alerts and security updates under Settings → Security.
-6. **Labels** used by the issue forms: `bug` exists by default; create
-   `country`.
-7. **Actions permissions** (Settings → Actions → General): keep the default
-   workflow permissions read-only. The release job asks for `contents: write`
-   itself. For pull requests from forks, "Require approval for first-time
-   contributors" is a sensible setting.
-8. **Submit the package to Packagist**: sign in at https://packagist.org with
-   a GitHub account that has admin rights on the repository, "Submit", enter
-   `https://github.com/martivesro/einvoice`. The package name comes from
-   `composer.json` (`martive/einvoice`).
-9. **Enable automatic updates on Packagist**: connect the Packagist account to
-   GitHub (Profile → Settings → "Connect GitHub") so Packagist installs its
-   GitHub hook for the repository, or add the webhook by hand as Packagist's
-   instructions on the package page describe. The package page must no longer
-   show the "not auto-updated" warning.
-10. **Badges**: once the package is on Packagist, add the Packagist badges to
-    the top of the README, next to the CI badge:
-
-    <!--
-    [![Latest version](https://img.shields.io/packagist/v/martive/einvoice)](https://packagist.org/packages/martive/einvoice)
-    [![PHP version](https://img.shields.io/packagist/dependency-v/martive/einvoice/php)](https://packagist.org/packages/martive/einvoice)
-    [![Downloads](https://img.shields.io/packagist/dt/martive/einvoice)](https://packagist.org/packages/martive/einvoice)
-    -->
-
-    They are left out until then because they show errors for a package
-    Packagist does not know.
+- **Branch protection for `main`:** a pull request is required, the required
+  status check is **`CI passed`** (the summary job in `ci.yml`; the name must
+  match exactly), force pushes and deletion are blocked, and only squash
+  merging is allowed. The **"Official Schematron"** job of `oracle.yml` is
+  deliberately **not** a required check (it needs Docker and downloads, and
+  runs only when validation can have changed), so a reviewer must see it green
+  before merging a pull request that changes rules, readers, writers, the
+  builder or the model.
+- **Tag protection** (ruleset on `v*`): only maintainers create, update or
+  delete release tags.
+- **Private vulnerability reporting** stays enabled; SECURITY.md and
+  CODE_OF_CONDUCT.md send reporters there.
+- **Actions permissions:** default workflow permissions read-only; the release
+  job asks for `contents: write` itself. First-time contributors from forks
+  need approval.
+- **Labels** used by the issue forms: `bug` and `country`.
+- **Dependabot** reads `.github/dependabot.yml` by itself.
 
 ## Every release
 
 1. **Prepare the changelog in a pull request.** On a branch such as
    `chore/release-0.2.0`, rename `## [Unreleased]` in CHANGELOG.md to
    `## [X.Y.Z] - YYYY-MM-DD` (today's date) and add a new, empty
-   `## [Unreleased]` above it. For 0.1.0, replace `- unreleased` in the
-   prepared heading with the date. Read the section once more as a user would:
-   breaking changes must say what to do. If the version is a new minor, also
-   raise `extra.branch-alias` in composer.json (`dev-main` → `X.Y.x-dev`).
-2. **Merge** the pull request when `CI passed` is green.
+   `## [Unreleased]` above it. Read the section once more as a user would:
+   every `Changed` entry must say what to do. Check that
+   `extra.branch-alias` in composer.json names the line being released
+   (`dev-main` → `X.Y.x-dev`; it is `0.2.x-dev` for 0.2.0).
+2. **Merge** the pull request when `CI passed` is green. Check that the last
+   "Oracle" workflow run on `main` (weekly, or started by hand under
+   Actions → Oracle → Run workflow) is green too: the release workflow runs
+   CI, not the oracle.
 3. **Tag the merge commit on `main`** and push the tag:
 
    ```bash
@@ -87,8 +70,8 @@ Done once, by a repository and organisation admin, before the first release.
    "latest".
 6. **Check Packagist**: the version appears on
    https://packagist.org/packages/martive/einvoice within a few minutes. If it
-   does not, use "Update" on the package page and check the hook (one-time
-   setup, step 9).
+   does not, use "Update" on the package page and check that the package is
+   still auto-updated (its page shows a warning otherwise).
 7. **Bridges**: if the release breaks or extends something the bridges use,
    release them too (see below).
 
@@ -101,6 +84,10 @@ Done once, by a repository and organisation admin, before the first release.
   Users are expected to require `^0.1`, which Composer reads as `>=0.1.0 <0.2.0`.
   Every break is listed in CHANGELOG.md under `Changed` or `Removed`.
 - **From 1.0:** breaking changes only in a major version.
+- `extra.branch-alias` names the minor line `main` is heading for. After
+  X.Y.0, it stays `X.Y.x-dev` while `main` only gets changes for patch
+  releases; the first pull request that brings a breaking change (and so the
+  next minor) raises it to `X.(Y+1).x-dev`.
 - What counts as the public API: everything not marked `@internal`. Classes
   marked `@internal` may change in any release.
 - Dropping a PHP version that no longer gets security fixes is allowed in a
@@ -129,7 +116,8 @@ their own repositories, with their own changelogs and tags, in the same way.
 
 OpenPeppol publishes a new release of Peppol BIS Billing 3.0 (the validation
 artefacts) about twice a year, in spring and in autumn; the CEN EN 16931
-artefacts are updated on their own schedule. Watch both. For each release:
+artefacts and KoSIT's XRechnung Schematron are updated on their own
+schedules. Watch all three. For each release:
 
 1. Read the release notes: new rules, removed rules, changed severities,
    changed code lists, and the date the release comes into force.

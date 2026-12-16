@@ -1,16 +1,14 @@
 # Denmark
 
+## In short
+
 **What a Danish user gets:** the Danish national rules of Peppol BIS Billing 3.0 (DK-R-002 to DK-R-017, all 14 of them), checked against the official Peppol Schematron. You also get helpers for Danish identifiers (CVR, SE and P numbers, GLN / EAN location numbers, Peppol participant identifiers), for payment slips (FIK and giro, `+71<…+…<`), bank transfers and direct debits, for UNSPSC classification and for non-VAT taxes (afgifter), and messages in English, Danish and Slovak. Reading, validating, building and writing Danish invoices in Peppol BIS Billing 3.0 works end to end.
 
-**What it does not get:**
+What it does not get, in short: no OIOUBL, no Nemhandel client, no certification ([Not covered](#not-covered)).
 
-- **No OIOUBL.** Neither OIOUBL 2.1 nor the cancelled OIOUBL 3.0 has a reader, a writer or rules here (see below).
-- **No Nemhandel or Peppol access point.** There is no client for Nemhandel, the Nemhandel register (Nemhandelsregisteret) or a Danish provider. The general Peppol participant lookup ([peppol-lookup.md](../peppol-lookup.md)) works for Danish participants.
-- **No certification.** These are our own PHP rules, not the official Schematron.
+## The law
 
-## The situation in December 2026
-
-Sources were read on 2026-12-16. Where we could not verify something, it says so.
+The situation in December 2026. Sources were read on 2026-12-16 and are linked where each statement is made; where we could not verify something, it says so.
 
 ### Nemhandel and Peppol
 
@@ -69,6 +67,45 @@ Sources were read on 2026-12-16. Where we could not verify something, it says so
 - In Peppol a GLN is scheme 0088. PEPPOL-COMMON-R040 checks its GS1 check digit.
 - The usual addressing is the EAN number as the buyer's electronic address (BT-49) with scheme 0088, and the EAN number repeated in the buyer reference. Use `ParticipantId::fromGln()` as the buyer's endpoint.
 - **Not verified:** whether public buyers are also registered under their CVR number (0184) on Peppol.
+
+## Sources
+
+Every statement on this page links its source where it is made. The main ones, read on 2026-12-16:
+
+| What | Version | Source |
+|---|---|---|
+| Peppol BIS Billing 3.0, Danish national rules DK-R-* | release 3.1.0 (2026-12-02), commit 35f81dfd | https://github.com/OpenPEPPOL/peppol-bis-invoice-3, [release notes 3.1.0](https://github.com/OpenPEPPOL/peppol-bis-invoice-3/blob/3.1.0/guide/release-notes/v3.1.0.adoc) |
+| Peppol participant identifier schemes (0184, 0198, 0096, 0088) | code lists 9.8 (2026-11-26) | https://docs.peppol.eu/edelivery/codelists/ |
+| Nemhandel: lov nr. 1764 and BEK nr. 1811 of 28/12/2023 | in force since 2024-01-01 | [lov 1764/2023](https://www.retsinformation.dk/eli/lta/2023/1764/pdf), [BEK 1811/2023](https://www.retsinformation.dk/eli/lta/2023/1811/pdf) |
+| ERST document strategy (OIOUBL 2.1 until Nemhandel BIS 4) | March 2026, consultation memo 2026-05-18 | [nemhandel.dk](https://nemhandel.dk/sites/default/files/2026-03/Dokumentstrategi_h%C3%B8ringsnotat_ERST_040326_alirodocs-a_WA.pdf) |
+| Bookkeeping Act and requirements for bookkeeping systems | lov 700/2022, BEK 97/2023 as amended by BEK 811/2026 | [lov 700/2022](https://www.retsinformation.dk/eli/lta/2022/700/pdf), [BEK 811/2026](https://www.retsinformation.dk/eli/lta/2026/811/pdf) |
+| Public authorities: electronic settlement | BEK nr. 206 of 11/03/2011 | [BEK 206/2011](https://www.retsinformation.dk/eli/lta/2011/206/pdf) |
+| FIK payment slips (+71, +73, +75) | PBS specifications, August 2009 | see [Payments](#payments) |
+
+## What this library covers
+
+| Area | Status |
+|---|---|
+| Validation | `Country\Dk\DanishProfile` is built in and chosen when the seller's postal country (BT-40) is `DK`. Its rule set `DanishRules` (id `dk`) has DK-R-002 to DK-R-017, all 14 of them, all fatal ([rules.md](../rules.md#denmark)) |
+| Identifiers | `Cvr`, `SeNumber`, `PNumber`, `Gln`, `ParticipantId` (0184, 0088, 0198, 0096) |
+| Payment | `DanishPayment` (bank account, direct debit), `PaymentSlip` (FIK and giro payment lines) |
+| Building | `DanishParty::seller()` / `buyer()`, `Unspsc`, `NonVatTax` |
+| Lookup | The general Peppol participant lookup ([peppol-lookup.md](../peppol-lookup.md)) works for Danish participants; there is no Nemhandel register client |
+| Messages | English, Danish and Slovak for the DK-R rules; the EN 16931 and Peppol messages stay English in Danish ([messages.md](../messages.md)) |
+| Fixtures | `tests/fixtures/dk-invoice.xml`, `dk-credit-note.xml` (UBL, invented companies) |
+
+## When the rules apply
+
+The validator chooses the Danish profile by the seller's country (BT-40 = DK). Inside it, each rule applies as its official definition says. The official rules look at the **postal** country codes only, never at the VAT identifier prefixes:
+
+| Rules | Apply when |
+|---|---|
+| DK-R-002, DK-R-014 | the seller's postal country is DK |
+| DK-R-016 | the seller's and the buyer's postal countries are DK, and the document is a credit note |
+| DK-R-003, -004, -013, -017 | the seller's and the buyer's postal countries are DK |
+| DK-R-005 to DK-R-011 | the same, and the document is an invoice (not a credit note) |
+
+The rules compare the country code exactly as written, as the official rules do: a seller country written `dk` selects the profile (the registry ignores case) but no rule fires. BR-CL-14 already reports such a code. The rules apply whatever specification identifier (BT-24) the document claims, as in Peppol.
 
 ## Identifiers
 
@@ -140,16 +177,6 @@ PaymentSlip::of('71', '87654321', PaymentSlip::withCheckDigit('00000000020261'))
 PaymentSlip::of('73', '87654321');                                               // no payment identification
 ```
 
-## Other things the Danish rules want
-
-- **UNSPSC** (DK-R-003). An item classified in UNSPSC (list `TST`) must name version 19.05.01 or 26.08.01; the rule also accepts 19.0501 and 26.0801. 19.05.01 is the latest version translated into Danish and 26.08.01 the latest international one. Use `Unspsc::classification('43211503')` (default 26.08.01) in `InvoiceLine::$classifications`.
-- **Non-VAT taxes (afgifter)** (DK-R-004). A charge with reason code `ZZZ` must name the tax in its reason: the 4-digit tax category, or a text with `#` that is neither its first nor its last character. `NonVatTax::charge('120.00', '0010', 'S', '25', 'Miljøafgift')` gives reason `0010#Miljøafgift`.
-- **Identifier schemes.**
-  - The seller's legal registration identifier is the CVR number in scheme 0184 (DK-R-002, -014). The buyer's, when given between Danish parties, is too (DK-R-017).
-  - Party identifiers (BT-29, BT-46) between Danish parties need a scheme (DK-R-013).
-  - `DanishParty::seller()` / `buyer()` set all of this.
-- **Credit notes.** A credit note between Danish parties cannot have a negative amount due (DK-R-016).
-
 ## Build an invoice
 
 ```php
@@ -178,22 +205,19 @@ $invoice = InvoiceBuilder::invoice('2026-1042', '2026-12-14')
 
 For a public buyer, pass `endpoint: ParticipantId::fromGln('<EAN>')` to `DanishParty::buyer()` and give the EAN number as the buyer reference.
 
-## When the rules apply
+### Other things the Danish rules want
 
-The validator chooses the Danish profile by the seller's country (BT-40 = DK). Inside it, each rule applies as its official definition says. The official rules look at the **postal** country codes only, never at the VAT identifier prefixes:
-
-| Rules | Apply when |
-|---|---|
-| DK-R-002, DK-R-014 | the seller's postal country is DK |
-| DK-R-016 | the seller's and the buyer's postal countries are DK, and the document is a credit note |
-| DK-R-003, -004, -013, -017 | the seller's and the buyer's postal countries are DK |
-| DK-R-005 to DK-R-011 | the same, and the document is an invoice (not a credit note) |
-
-The rules compare the country code exactly as written, as the official rules do: a seller country written `dk` selects the profile (the registry ignores case) but no rule fires. BR-CL-14 already reports such a code. The rules apply whatever specification identifier (BT-24) the document claims, as in Peppol.
+- **UNSPSC** (DK-R-003). An item classified in UNSPSC (list `TST`) must name version 19.05.01 or 26.08.01; the rule also accepts 19.0501 and 26.0801. 19.05.01 is the latest version translated into Danish and 26.08.01 the latest international one. Use `Unspsc::classification('43211503')` (default 26.08.01) in `InvoiceLine::$classifications`.
+- **Non-VAT taxes (afgifter)** (DK-R-004). A charge with reason code `ZZZ` must name the tax in its reason: the 4-digit tax category, or a text with `#` that is neither its first nor its last character. `NonVatTax::charge('120.00', '0010', 'S', '25', 'Miljøafgift')` gives reason `0010#Miljøafgift`.
+- **Identifier schemes.**
+  - The seller's legal registration identifier is the CVR number in scheme 0184 (DK-R-002, -014). The buyer's, when given between Danish parties, is too (DK-R-017).
+  - Party identifiers (BT-29, BT-46) between Danish parties need a scheme (DK-R-013).
+  - `DanishParty::seller()` / `buyer()` set all of this.
+- **Credit notes.** A credit note between Danish parties cannot have a negative amount due (DK-R-016).
 
 ## Verification
 
-`bin/oracle` compares our rules with the official Peppol BIS Billing 3.1.0 Schematron (commit `35f81dfd97a0`). On 2026-12-16 it ended in PASS with 0 unexplained differences on these documents:
+`bin/oracle` compares our rules with the official Peppol BIS Billing 3.1.0 Schematron (commit `35f81dfd97a0`). On 2026-12-17 it ended in PASS with 0 unexplained differences on these documents:
 
 - Peppol's official Danish unit tests (`rules/unit-UBL-DK`, 137 test documents covering all 14 rules);
 - our fixtures `tests/fixtures/dk-invoice.xml` and `dk-credit-note.xml`;
@@ -206,3 +230,11 @@ Five Danish builder scenarios, written as UBL and as CII, break no fatal officia
 - The Peppol CII rules (`unit-CII-DK`): the oracle runs Peppol's Schematron on UBL only.
 - ERST's own validation package.
 - Real Danish invoices.
+
+## Not covered
+
+- **No OIOUBL.** Neither OIOUBL 2.1 nor the cancelled OIOUBL 3.0 has a reader, a writer or rules here (see [The law](#oioubl-21-and-the-cancelled-oioubl-30)).
+- **No Nemhandel or Peppol access point.** There is no client for Nemhandel, the Nemhandel register (Nemhandelsregisteret) or a Danish provider. The general Peppol participant lookup ([peppol-lookup.md](../peppol-lookup.md)) works for Danish participants.
+- **No certification.** These are our own PHP rules, not the official Schematron.
+- **ERST's own validation package** and **real Danish invoices** were not compared (see [Verification](#verification)).
+- **Nemhandel BIS 4** (Peppol BIS 4 with Danish additions): not published yet.

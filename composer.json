@@ -1,6 +1,6 @@
 {
     "name": "martive/einvoice",
-    "description": "Read, validate and build EN 16931 / Peppol e-invoices in PHP, with country profiles. Slovakia first.",
+    "description": "Read, validate and write EN 16931 / Peppol e-invoices (UBL, CII, Factur-X / ZUGFeRD) in PHP, with Peppol lookup and country profiles for Belgium, Denmark, Germany (XRechnung) and Slovakia.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://github.com/martivesro/einvoice",
@@ -10,7 +10,15 @@
         "en16931",
         "peppol",
         "ubl",
+        "cii",
+        "factur-x",
+        "zugferd",
+        "xrechnung",
         "efaktura",
+        "e-rechnung",
+        "belgium",
+        "denmark",
+        "germany",
         "slovakia"
     ],
     "authors": [
@@ -34,7 +42,7 @@
         "psr/http-message": "^1.1 || ^2.0"
     },
     "suggest": {
-        "ext-zlib": "Needed to read Factur-X / ZUGFeRD / ISDOC.PDF hybrid PDFs and compressed ISDOCX archives",
+        "ext-zlib": "Needed to read Factur-X / ZUGFeRD / XRechnung / ISDOC.PDF hybrid PDFs and compressed ISDOCX archives; FacturXWriter uses it to compress the embedded XML",
         "ext-openssl": "Needed to check the signatures of Peppol SMP answers in the participant lookup"
     },
     "autoload": {
@@ -87,7 +95,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.1.x-dev"
+            "dev-main": "0.2.x-dev"
         }
     }
 }

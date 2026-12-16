@@ -1,14 +1,14 @@
 # Belgium
 
+## In short
+
 Belgian VAT payers must exchange structured electronic invoices with each other since 1 January 2026, by default in Peppol BIS Billing 3.0 over the Peppol network. This page says what the law and the official guidance require, what this library does about it, and what it does not do.
 
-**In short:** Belgium has **no national CIUS and no national validation rules** on top of Peppol BIS Billing 3.0. The official checks that are Belgian, `PEPPOL-COMMON-R043` (enterprise number in scheme 0208) and `PEPPOL-COMMON-R062` (Belgian VAT number), are Peppol rules that apply to every invoice and are already in `Validation\Peppol\PeppolRules`, verified with the oracle against the official Peppol BIS Billing 3.0 release 3.1.0 Schematron. The Belgian profile therefore adds no rule. What it adds is helpers: the enterprise, VAT and establishment unit numbers, the Peppol identifiers 0208 and 9925, the structured communication (OGM / VCS), party and payment builders, and a Peppol lookup by enterprise number.
+Belgium has **no national CIUS and no national validation rules** on top of Peppol BIS Billing 3.0. The official checks that are Belgian, `PEPPOL-COMMON-R043` (enterprise number in scheme 0208) and `PEPPOL-COMMON-R062` (Belgian VAT number), are Peppol rules that apply to every invoice and are already in `Validation\Peppol\PeppolRules`, verified with the oracle against the official Peppol BIS Billing 3.0 release 3.1.0 Schematron. The Belgian profile therefore adds no rule. What it adds is helpers: the enterprise, VAT and establishment unit numbers, the Peppol identifiers 0208 and 9925, the structured communication (OGM / VCS), party and payment builders, and a Peppol lookup by enterprise number.
 
-## Sources
+## The law
 
 Read on 16 December 2026. Primary sources unless marked *secondary*.
-
-### The law
 
 | What | Source |
 |---|---|
@@ -18,6 +18,16 @@ Read on 16 December 2026. Primary sources unless marked *secondary*.
 | Scope: B2B transactions between VAT taxpayers established in Belgium. No obligation to issue for taxpayers with only art. 44 exempt supplies, non-established taxpayers without a fixed establishment, flat-rate taxpayers, bankrupt taxpayers; art. 44-only and non-established taxpayers need not receive either. B2C is out of scope. A credit note correcting a structured invoice must be structured too | [efacture.belgium.be: pour qui …](https://efacture.belgium.be/fr/article/pour-qui-la-facturation-electronique-deviendra-t-elle-obligatoire), [einvoice.belgium.be FAQ B2B](https://einvoice.belgium.be/en/FAQ/general-questions-b2b) (Q5 updated 6 May 2026) |
 | Tolerance: no penalties for offences specific to the new obligation in January to March 2026 if the business took timely and reasonable steps (the obligation itself still applied); self-billing tolerated until 30 June 2026. Since 1 April 2026 the ordinary penalty regime applies | [einvoice.belgium.be news, 18 December 2025](https://einvoice.belgium.be/en/news/period-tolerance-during-first-three-months-2026); FAQ B2B Q23 and [specific questions](https://einvoice.belgium.be/en/FAQ/specific-questions-about-e-invoicing) Q26; *secondary:* [EY alert, 8 April 2026](https://www.ey.com/en_be/technical/tax/tax-alerts/2026/end-of-general-grace-period-for-belgian-e-invoicing) |
 | E-reporting (the "5-corner model": supplier and customer report invoice data to the tax administration over Peppol) from **1 January 2028**, replacing the annual client listing; the deadline (at most 5 calendar days) and the data set are left to a royal decree. Adopted by the Chamber on 3 December 2026, **not yet published in the Gazette** on 16 December 2026, so not yet law | [lachambre.be DOC 56 1846/004](https://www.lachambre.be/flwb/pdf/56/1846/56K1846004.pdf), [1846/003](https://www.lachambre.be/flwb/pdf/56/1846/56K1846003.pdf) |
+
+### Public-sector platforms
+
+- **Mercurius**, run by FPS BOSA, is the federal B2G e-invoicing platform. Invoices to Belgian public bodies go through it over Peppol; e-invoicing has been mandatory for public contracts published after 1 March 2024. BOSA announced a new infrastructure under a new federal eDelivery framework contract in July 2026 (*secondary*). This library has no Mercurius client: send to a public body as to any Peppol participant.
+- **Hermes**, BOSA's free service that published receiving capability for every Belgian enterprise and forwarded invoices by e-mail as PDF, has been **phased out**: the Belgian Peppol forum (17 December 2025) said only its web portal would stay online for some months; secondary sources give the end of 2025 and read-only access until 31 March 2026. The government offers no free central B2B solution ([einvoice.belgium.be](https://einvoice.belgium.be/en/article/liste-solutions-long-where-start-solution-government)).
+- From 2027 FPS Finance takes over the Belgian Peppol Authority role from BOSA (announced June 2026, Belgian Peppol forum).
+
+## Sources
+
+Read on 16 December 2026. Primary sources unless marked *secondary*. The law is in the table above.
 
 ### The technical rules
 
@@ -59,30 +69,16 @@ Read on 16 December 2026. Primary sources unless marked *secondary*.
 
 No API client: Belgium has no national platform between business software and Peppol for B2B; you send through a Peppol service provider.
 
-## How to use it
+## When the rules apply
 
-```php
-use Martive\EInvoice\Builder\InvoiceBuilder;
-use Martive\EInvoice\Country\Be\{BelgianParty, BelgianPayment, StructuredCommunication};
-use Martive\EInvoice\Model\Address;
+The validator chooses the Belgian profile by the seller's postal country (BT-40 = BE), and its rule set has no rule. The two Belgian checks of Peppol BIS Billing 3.0 are Peppol rules that run for every invoice whatever the seller's country, as part of `Validation\Peppol\PeppolRules` ([rules.md](../rules.md#peppol-bis-billing-30)):
 
-$invoice = InvoiceBuilder::invoice('F2026-000417', '2026-12-14')
-    ->peppolBilling()
-    ->currency('EUR')
-    ->seller(BelgianParty::seller('Voorbeeldleverancier BV', '0987.654.394',
-        address: new Address(street: 'Voorbeeldstraat 1', city: 'Brussel', postalCode: '1000', countryCode: 'BE')))
-    ->buyer(BelgianParty::buyer('Exemple Client SRL', 'BE 0111.111.124',
-        address: new Address(street: "Rue de l'Exemple 20", city: 'Liège', postalCode: '4000', countryCode: 'BE')))
-    ->buyerReference('BEST-2026-118')
-    ->dueDate('2027-01-13')
-    ->payment(BelgianPayment::bankTransfer('BE78 7350 0000 0186', StructuredCommunication::generate('2026000417'), code: '58'))
-    ->line('Adviesdiensten', '10', 'HUR', '95.00', 'S', '21')
-    ->build();
-```
+| Rule | Severity | Checks |
+|---|---|---|
+| `PEPPOL-COMMON-R043` | fatal | An identifier in scheme 0208 is a Belgian enterprise number: 10 digits, first digit 0 or 1, modulo-97 check digits |
+| `PEPPOL-COMMON-R062` | warning | A VAT identifier starting with BE is `BE` and a valid enterprise number (announced to become fatal in May 2027) |
 
-`BelgianParty` writes the enterprise number as the electronic address (`0208:0987654394`, BT-34 / BT-49), as the legal registration identifier in scheme 0208 (BT-30 / BT-47) and, unless `vatRegistered: false`, the VAT identifier `BE0987654394` (BT-31 / BT-48), as the official Belgian example invoices do. A number it cannot read is kept as given (spaces and dots removed), so the validator reports it.
-
-### Identifiers
+## Identifiers
 
 ```php
 use Martive\EInvoice\Country\Be\{EnterpriseNumber, VatNumber, EstablishmentUnitNumber, ParticipantId};
@@ -107,6 +103,20 @@ $participant = ParticipantId::fromString('iso6523-actorid-upis::0208:0123456749'
 - **Establishment unit number:** ten digits, first digit 2 to 8, the same modulo-97 check, written `2.123.456.791`. It is not a Peppol scheme.
 - **Participant identifiers:** `0208:<ten digits>` (no dots: a dotted value breaks R043) and `9925:BE<ten digits>`. Both name the same company; `forScheme()` converts. The Peppol lookup takes either as a string.
 
+### Peppol lookup by enterprise number
+
+```php
+use Martive\EInvoice\Country\Be\BelgianLookup;
+
+$belgian = new BelgianLookup($lookup);   // a Peppol\Lookup\ParticipantLookup, see peppol-lookup.md
+$belgian->canReceive('0308.357.159');    // BIS Billing 3.0 invoice, under 0208 or 9925
+$belgian->receiver('BE0308357159');      // ParticipantId "0208:0308357159", or 9925, or null
+```
+
+It asks for 0208 first, as the official guidance tells senders to, and only when that cannot receive the document type, 9925. The second lookup is a convenience of this library for companies registered only under their VAT number, not an official rule. Signature and trust settings are those of the `ParticipantLookup` you pass. The live test (`composer test-peppol-live`, skipped by default) looked up FPS Finance (`0208:0308357159`, the example of the official FAQ) in the production network on 16 December 2026: registered under 0208, BIS Billing invoice metadata with an active AS4 endpoint.
+
+## Payments
+
 ### The structured communication
 
 ```php
@@ -119,6 +129,29 @@ StructuredCommunication::fromInvoice($invoice);         // the first valid one i
 
 Twelve digits; the last two are the first ten modulo 97, or 97 when that is 0 (not the same check as the enterprise number). It has no business term of its own and goes into the remittance information, BT-83 (`cac:PaymentMeans/cbc:PaymentID` in UBL), which Peppol BIS defines as free text. **No official source says whether to write it there with `+++` and slashes.** `BelgianPayment::bankTransfer()` writes the twelve digits, the form a bank transfer carries as a structured reference; pass `$ogm->formatted()` to `InvoiceBuilder::creditTransfer()` if your receivers expect the printed form. `fromInvoice()` reads both, and nothing else in the invoice (a number in a note may be anything). An ISO 11649 RF creditor reference is not a structured communication; write it into BT-83 as it is.
 
+## Build an invoice
+
+```php
+use Martive\EInvoice\Builder\InvoiceBuilder;
+use Martive\EInvoice\Country\Be\{BelgianParty, BelgianPayment, StructuredCommunication};
+use Martive\EInvoice\Model\Address;
+
+$invoice = InvoiceBuilder::invoice('F2026-000417', '2026-12-14')
+    ->peppolBilling()
+    ->currency('EUR')
+    ->seller(BelgianParty::seller('Voorbeeldleverancier BV', '0987.654.394',
+        address: new Address(street: 'Voorbeeldstraat 1', city: 'Brussel', postalCode: '1000', countryCode: 'BE')))
+    ->buyer(BelgianParty::buyer('Exemple Client SRL', 'BE 0111.111.124',
+        address: new Address(street: "Rue de l'Exemple 20", city: 'Liège', postalCode: '4000', countryCode: 'BE')))
+    ->buyerReference('BEST-2026-118')
+    ->dueDate('2027-01-13')
+    ->payment(BelgianPayment::bankTransfer('BE78 7350 0000 0186', StructuredCommunication::generate('2026000417'), code: '58'))
+    ->line('Adviesdiensten', '10', 'HUR', '95.00', 'S', '21')
+    ->build();
+```
+
+`BelgianParty` writes the enterprise number as the electronic address (`0208:0987654394`, BT-34 / BT-49), as the legal registration identifier in scheme 0208 (BT-30 / BT-47) and, unless `vatRegistered: false`, the VAT identifier `BE0987654394` (BT-31 / BT-48), as the official Belgian example invoices do. A number it cannot read is kept as given (spaces and dots removed), so the validator reports it.
+
 ### VAT mentions
 
 There is no official rule ID for them, so the profile does not check them (a check of our own would belong with the opt-in `MRT-` checks, not the profile). What the official sources say:
@@ -127,23 +160,15 @@ There is no official rule ID for them, so the profile does not check them (a che
 - **Exemptions:** RD no. 1 art. 5 §1 10° requires the legal provision or another mention that the supply is exempt: BT-120, with a VATEX code in BT-121 where one exists (FAQ Q9).
 - **Legal form, RPR/RPM, "in liquidation":** BT-33, `CompanyLegalForm` (FAQ Q14).
 
-### Peppol lookup
+## Verification
 
-```php
-use Martive\EInvoice\Country\Be\BelgianLookup;
+`bin/oracle` compares our rules with the official Peppol BIS Billing 3.1.0 Schematron (commit `35f81dfd97a0`). On 2026-12-17 it ended in PASS with 0 unexplained differences ([oracle.md](../oracle.md)) on, among others:
 
-$belgian = new BelgianLookup($lookup);   // a Peppol\Lookup\ParticipantLookup, see peppol-lookup.md
-$belgian->canReceive('0308.357.159');    // BIS Billing 3.0 invoice, under 0208 or 9925
-$belgian->receiver('BE0308357159');      // ParticipantId "0208:0308357159", or 9925, or null
-```
+- Peppol's official unit tests of PEPPOL-COMMON-R043 and -R062;
+- our fixtures `tests/fixtures/be-invoice.xml` and `be-credit-note.xml`;
+- 14 variants of our own at the edges of R043 and R062 ([tools/oracle/corpus/variants-be.php](../../tools/oracle/corpus/variants-be.php)).
 
-It asks for 0208 first, as the official guidance tells senders to, and only when that cannot receive the document type, 9925. The second lookup is a convenience of this library for companies registered only under their VAT number, not an official rule. Signature and trust settings are those of the `ParticipantLookup` you pass. The live test (`composer test-peppol-live`, skipped by default) looked up FPS Finance (`0208:0308357159`, the example of the official FAQ) in the production network on 16 December 2026: registered under 0208, BIS Billing invoice metadata with an active AS4 endpoint.
-
-## Public-sector platforms
-
-- **Mercurius**, run by FPS BOSA, is the federal B2G e-invoicing platform. Invoices to Belgian public bodies go through it over Peppol; e-invoicing has been mandatory for public contracts published after 1 March 2024. BOSA announced a new infrastructure under a new federal eDelivery framework contract in July 2026 (*secondary*). This library has no Mercurius client: send to a public body as to any Peppol participant.
-- **Hermes**, BOSA's free service that published receiving capability for every Belgian enterprise and forwarded invoices by e-mail as PDF, has been **phased out**: the Belgian Peppol forum (17 December 2025) said only its web portal would stay online for some months; secondary sources give the end of 2025 and read-only access until 31 March 2026. The government offers no free central B2B solution ([einvoice.belgium.be](https://einvoice.belgium.be/en/article/liste-solutions-long-where-start-solution-government)).
-- From 2027 FPS Finance takes over the Belgian Peppol Authority role from BOSA (announced June 2026, Belgian Peppol forum).
+Three Belgian builder scenarios (`tests/Country/Be/BelgianInvoices.php`: a domestic invoice, a credit note, reverse charge), written as UBL and as CII, break no fatal official rule, and every Belgian document read and written back gets the same official verdicts. The live lookup test is described under [Peppol lookup by enterprise number](#peppol-lookup-by-enterprise-number).
 
 ## Not covered
 

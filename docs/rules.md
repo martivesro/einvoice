@@ -1,6 +1,6 @@
 # Rules
 
-Every rule this library checks, and the official rules it does not. This is our own implementation, written from the published rule definitions; it is not the official Schematron and not a certification tool. The rule IDs and severities follow Peppol BIS Billing 3.0 release 3.1.0 (validation artefacts 1.3.17, November 2026) and the EN 16931 rules it includes. Descriptions below are summaries; the official wording is at [docs.peppol.eu](https://docs.peppol.eu/poacc/billing/3.0/).
+Every rule this library checks, and the official rules it does not. This is our own implementation, written from the published rule definitions; it is not the official Schematron and not a certification tool. The rule IDs and severities follow Peppol BIS Billing 3.0 release 3.1.0 (validation artefacts 1.3.17, November 2026) and the EN 16931 rules it includes; the XRechnung rules follow KoSIT's XRechnung Schematron 2.6.0 (XRechnung 3.0). Every section starts with its rule set and the number of rules in it. Descriptions below are summaries; the official wording is at [docs.peppol.eu](https://docs.peppol.eu/poacc/billing/3.0/).
 
 `tests/Validation/RuleCoverageTest.php` keeps this table honest: every rule listed here has a test case that breaks it, with the severity shown, and every rule a test breaks is listed. `bin/oracle` compares the rules listed here with the official Schematron on the official test documents (see [oracle.md](oracle.md)).
 
@@ -318,23 +318,12 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `PEPPOL-EN16931-R121` | fatal | BT-149 | Price base quantity above zero |
 | `PEPPOL-EN16931-R130` | fatal | BT-150 | Price base quantity unit = invoiced quantity unit |
 
-## Slovakia
-
-`Country\Sk\SlovakRules`, chosen when the seller country (BT-40) is SK: 7 rules.
-
-| Rule | Severity | Term | Checks |
-|---|---|---|---|
-| `SK-R-001` | warning | BG-3 | Domestic corrected invoice (384) references the corrected invoice (BG-3) |
-| `SK-R-002` | warning | BT-35 | Domestic: seller street name |
-| `SK-R-003` | warning | BT-37 | Domestic: seller city |
-| `SK-R-004` | warning | BT-38 | Domestic: seller postal code |
-| `SK-R-005` | warning | BT-50 | Domestic: buyer street name |
-| `SK-R-006` | warning | BT-52 | Domestic: buyer city |
-| `SK-R-007` | warning | BT-53 | Domestic: buyer postal code |
-
 ## Belgium
 
-`Country\Be\BelgianRules`, chosen when the seller country (BT-40) is BE, has no rules: Belgium has no national CIUS and Peppol BIS Billing 3.0 release 3.1.0 no Belgian national rules. The Belgian checks are Peppol rules for every seller and are listed above: `PEPPOL-COMMON-R043` (enterprise number in scheme 0208) and `PEPPOL-COMMON-R062` (Belgian VAT identifier). See [countries/be.md](countries/be.md).
+`Country\Be\BelgianRules`, chosen when the seller country (BT-40) is BE: none (0 rules), on purpose.
+
+Belgium has no national CIUS and Peppol BIS Billing 3.0 release 3.1.0 no Belgian national rules. The Belgian checks are Peppol rules for every seller and are listed above: `PEPPOL-COMMON-R043` (enterprise number in scheme 0208) and `PEPPOL-COMMON-R062` (Belgian VAT identifier). See [countries/be.md](countries/be.md).
+
 ## Denmark
 
 `Country\Dk\DanishRules`, chosen when the seller country (BT-40) is DK: 14 rules.
@@ -357,6 +346,7 @@ DK-R-002, -014 and -016 apply when the seller's postal country is DK, the others
 | `DK-R-014` | fatal | BT-30 | Seller legal registration identifier in scheme 0184 |
 | `DK-R-016` | fatal | BT-115 | A credit note to a Danish buyer has no negative amount due |
 | `DK-R-017` | fatal | BT-47 | Buyer legal registration identifier, when given, in scheme 0184 |
+
 ## Germany: Peppol national rules
 
 `Country\De\GermanRules`, chosen when the seller country (BT-40) is DE; the rules apply only when the buyer's postal country (BT-55) is DE as well, as in Peppol BIS Billing 3.0: 31 rules.
@@ -454,6 +444,20 @@ XRechnung also includes Peppol BIS Billing 3.0 rules; this rule set reports thos
 | `BR-DEX-07` | fatal | BT-34 | Extension: electronic address scheme in EAS or XR01 to XR03 |
 | `BR-DEX-08` | fatal | BT-71 | Extension: delivery location identifier scheme in ISO 6523 ICD or XR01 to XR03 |
 
+## Slovakia
+
+`Country\Sk\SlovakRules`, chosen when the seller country (BT-40) is SK: 7 rules.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `SK-R-001` | warning | BG-3 | Domestic corrected invoice (384) references the corrected invoice (BG-3) |
+| `SK-R-002` | warning | BT-35 | Domestic: seller street name |
+| `SK-R-003` | warning | BT-37 | Domestic: seller city |
+| `SK-R-004` | warning | BT-38 | Domestic: seller postal code |
+| `SK-R-005` | warning | BT-50 | Domestic: buyer street name |
+| `SK-R-006` | warning | BT-52 | Domestic: buyer city |
+| `SK-R-007` | warning | BT-53 | Domestic: buyer postal code |
+
 ## Our own checks (not in the default validator)
 
 `Validation\Extra\SanityRules`: 6 rules.
@@ -466,6 +470,7 @@ XRechnung also includes Peppol BIS Billing 3.0 rules; this rule set reports thos
 | `MRT-004` | warning | BT-30 | Slovak IČO (0158) check digit |
 | `MRT-005` | warning | BT-48 | Slovak IČ DPH (SK VAT identifier) divisible by 11 |
 | `MRT-006` | warning | BT-49 | Endpoint in scheme 0245 is a ten-digit DIČ |
+
 ## Not implemented
 
 | Rules | Why |
@@ -478,8 +483,7 @@ XRechnung also includes Peppol BIS Billing 3.0 rules; this rule set reports thos
 | `PEPPOL-EN16931-R008`, `-R043`, `-R051`, `-CL007`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, the `currencyID` attributes of the amounts, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read; BR-CL-04 / BR-CL-05 check the currency codes BT-5 and BT-6 themselves. |
 | `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references: syntax-level. The model holds one line object identifier (BT-128), read only from a line document reference with type code 130, so a second reference (R100) or one with another type code (R101) is not in the model; R080 counts the document references with type code 50. |
 | `PEPPOL-EN16931-R141` to `-R276` | Cardinality of UBL elements: syntax-level. |
-| `DE-R-*`, `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
-| `DK-R-*`, `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
+| `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet (Greece, Iceland, Italy, the Netherlands, Norway, Sweden). See [How to add a country](../README.md#how-to-add-a-country). |
 | `BR-DE-TMP-32` | Severity information, which this library does not report: a delivery date (BT-72), an invoicing period (BG-14) or a period on every line (BG-26) is recommended. A forerunner of a rule of XRechnung 4.0. |
 | `BR-TMP-3`, `BR-TMP-4`, `BR-TMP-5` | Syntax-level CII rules of XRechnung: the same base quantity and unit on a line's gross and net price, at most one name and one attached object in a CII supporting document. The model holds one of each. |
 | `BR-TMP-6`, `BR-TMP-7` | The lexical form of dates in UBL and CII. The reader refuses a date it cannot read, as for PEPPOL-EN16931-F001. |

@@ -1,6 +1,6 @@
 # The validation oracle
 
-`bin/oracle` checks our validator against the official rules. It runs the official EN 16931 and Peppol BIS Billing 3.0 Schematron on a few thousand test documents, runs `Validator::default()` on the same documents, and compares the results rule by rule for every rule [rules.md](rules.md) says we implement. It also runs the official rules on UBL and CII that this library writes, from `InvoiceBuilder` and from documents it has read.
+`bin/oracle` checks our validator against the official rules. It runs the official EN 16931, Peppol BIS Billing 3.0 and XRechnung Schematron on a few thousand test documents, runs `Validator::default()` on the same documents, and compares the results rule by rule for every rule [rules.md](rules.md) says we implement. It also runs the official rules on UBL and CII that this library writes, from `InvoiceBuilder` and from documents it has read.
 
 Our rules are our own PHP code, written from the published rule definitions (see the licence decision in [decisions.md](decisions.md)). The oracle shows where that code and the official artefacts disagree.
 
@@ -8,30 +8,32 @@ Our rules are our own PHP code, written from the published rule definitions (see
 
 | Corpus | Source | Documents |
 |---|---|---|
-| `peppol-examples`, `peppol-national-examples` | Peppol BIS Billing 3.0 example invoices | 13 |
-| `peppol-unit` | Peppol unit tests (one file per rule, many small documents in each) | 715 |
-| `cen-examples`, `cen-testfiles` | CEN example and test invoices | 48 |
+| `peppol-examples`, `peppol-national-examples` | Peppol BIS Billing 3.0 example invoices | 10 + 3 |
+| `peppol-unit` | Peppol unit tests (one file per rule, many small documents in each), the national rules included: DK 137, DE 65, SK 11, and 136 for countries without a profile (SE, GR, NL, NO, IT) | 715 |
+| `cen-examples`, `cen-testfiles` | CEN example and test invoices | 19 + 29 |
 | `cen-unit` | CEN unit tests | 1,131 |
 | `cen-cii-examples` | CEN CII example invoices, checked with the CEN CII stylesheet | 15 |
-| `own-fixtures` | Our fixtures in `tests/fixtures`: UBL invoice and credit note, CII, ISDOC, a UBL / CII pair that carries the terms the CII reader learned last, and a Belgian UBL invoice and credit note | 8 |
+| `own-fixtures` | Our fixtures in `tests/fixtures`: the Slovak UBL invoice and credit note, CII and ISDOC, a UBL / CII pair that carries the terms the CII reader learned last, and the Belgian and Danish UBL invoice and credit note | 10 |
 | `own-variants` | Our own: [tools/oracle/corpus/variants.php](../tools/oracle/corpus/variants.php) applied to `tests/fixtures/sk-invoice.xml` | 63 |
 | `own-variants-be` | Our own: [tools/oracle/corpus/variants-be.php](../tools/oracle/corpus/variants-be.php) applied to `tests/fixtures/be-invoice.xml`, at the edges of PEPPOL-COMMON-R043 and -R062 | 14 |
-| `written-built` | UBL written by `InvoiceWriter` from each `InvoiceBuilder` scenario in [tests/Builder/BuiltInvoices.php](../tests/Builder/BuiltInvoices.php) | 16 |
-| `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 161 |
-| `written-cii-built` | The same builder scenarios, written as CII (`Format::Cii`) and checked with the CEN CII stylesheet | 16 |
-| `written-cii-rewritten` | The same documents as `written-rewritten`, UBL and CII alike, read and written back as CII | 161 |
+| `own-dk-variants`, `own-dk-credit-note-variants` | Our own: [tools/oracle/corpus/dk-variants.php](../tools/oracle/corpus/dk-variants.php) applied to `tests/fixtures/dk-invoice.xml`, [dk-credit-note-variants.php](../tools/oracle/corpus/dk-credit-note-variants.php) to `dk-credit-note.xml` | 53 + 7 |
+| `written-built` | UBL written by `InvoiceWriter` from each `InvoiceBuilder` scenario in [tests/Builder/BuiltInvoices.php](../tests/Builder/BuiltInvoices.php), the Belgian and Danish scenarios included | 21 |
+| `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 223 |
+| `written-cii-built` | The same builder scenarios, written as CII (`Format::Cii`) and checked with the CEN CII stylesheet | 21 |
+| `written-cii-rewritten` | The same documents as `written-rewritten`, UBL and CII alike, read and written back as CII | 223 |
 | `xrechnung-unit` | The xml-mutate unit tests of the KoSIT XRechnung Schematron, checked with the XRechnung stylesheets only | 1,754 (from 354 files) |
 | `xrechnung-testsuite` | The KoSIT XRechnung test suite (business cases, Extension, CVD) | 86 |
 | `own-xrechnung`, `own-xrechnung-variants` | Our German fixtures, and [tools/oracle/corpus/variants-de.php](../tools/oracle/corpus/variants-de.php) applied to `tests/fixtures/de-xrechnung.xml` | 3 + 44 |
 | `written-xrechnung-built`, `written-xrechnung-cii-built` | The XRechnung scenarios of [tests/Country/De/XRechnungInvoices.php](../tests/Country/De/XRechnungInvoices.php), written as UBL and as CII | 8 + 8 |
 | `written-xrechnung-rewritten`, `written-xrechnung-cii-rewritten` | The XRechnung documents above that are not unit tests, read and written back as UBL and as CII | 133 + 133 |
+| **Total** | Counted on 2026-12-17 | **4,726**, of which 770 written |
 
-Every document has a syntax, UBL, CII or other (ISDOC), and every stylesheet has one: the CEN UBL and Peppol stylesheets check UBL, the CEN CII stylesheet checks CII. A document is compared only on the rules of the stylesheets for its syntax, so a Peppol rule our validator fires on a CII invoice is not a difference. Nothing official checks ISDOC: our verdicts on it are not compared.
+Every document has a syntax, UBL, CII or other (ISDOC), and every stylesheet has one: the CEN UBL, Peppol and XRechnung UBL stylesheets check UBL, the CEN CII and XRechnung CII stylesheets check CII. A document is compared only on the rules of the stylesheets for its syntax, so a Peppol rule our validator fires on a CII invoice is not a difference. Nothing official checks ISDOC: our verdicts on it are not compared.
 
 The written documents are generated during the run and never stored in the repository. They are held to a different standard from the others:
 
 - **built**: the written invoice breaks no fatal official rule of the stylesheets for its syntax. Warnings are listed.
-- **rewritten**: the written UBL gets the same official verdicts as its source on every rule both syntaxes have. The one change that is not a failure: a rule we do not implement that the source broke and the written document no longer does. These rules are about the XML itself (empty elements, the ChargeIndicator spelling `0`, a `schemeID` the rule forbids) or terms the model does not carry (a line's document reference other than its object identifier), and writing from the model leaves such things out. They are listed. Any rule that starts to fire, and any change on a rule we implement, fails. For the ISDOC source the official rules the written document breaks are listed only, since there is nothing to compare them with.
+- **rewritten**: the written document gets the same official verdicts as its source on every rule both syntaxes have. The one change that is not a failure: a rule we do not implement that the source broke and the written document no longer does. These rules are about the XML itself (empty elements, the ChargeIndicator spelling `0`, a `schemeID` the rule forbids) or terms the model does not carry (a line's document reference other than its object identifier), and writing from the model leaves such things out. They are listed. Any rule that starts to fire, and any change on a rule we implement, fails. For the ISDOC source the official rules the written document breaks are listed only, since there is nothing to compare them with.
 
 A document written in the other syntax (UBL read and written as CII, or CII as UBL) is compared on the rules both syntaxes have, the BR rules. The official UBL and CII Schematron do not always agree on them: BR-CO-16 rounds in UBL and compares exact amounts in CII, BR-S-08 allows one currency unit in UBL and none in CII, BR-CO-17 allows less than one unit in UBL and exactly one in CII, BR-51 is a warning in UBL and fatal in CII, BR-53 in CII also wants the VAT accounting currency to differ from the invoice currency, BR-17 compares the payee with the seller's party name in UBL and with its registered name in CII, and BR-DEC-13 and BR-DEC-15 cannot fail in UBL. Where one of our variants or examples sits on such a difference, it is listed in the allow-list with the two rule texts as the reason. Our own rules follow UBL.
 
@@ -48,7 +50,7 @@ For each document and rule, a difference is one of:
 - **official error**: the official stylesheet stops with an error on the document. Only the rules of the other stylesheet are compared;
 - **written fatal**: a built invoice breaks a fatal official rule;
 - **written changed**: a rewritten document gets a different official verdict on a rule than its source;
-- **writer exception**: `InvoiceWriter` refuses to write a model that `InvoiceBuilder` or `InvoiceReader` produced. The CII writer refuses four documents on purpose (two preceding invoices, a credit note type code on an Invoice, a tax representative named only by a registration name); they are listed.
+- **writer exception**: `InvoiceWriter` refuses to write a model that `InvoiceBuilder` or `InvoiceReader` produced. The CII writer refuses six documents on purpose (two or three preceding invoices, a credit note type code on an Invoice, a tax representative named only by a registration name); they are listed.
 
 ### National specifications (XRechnung)
 
@@ -97,24 +99,24 @@ Everything goes under the git-ignored `var/oracle/`:
 - `svrl/`: the official output;
 - `results.json` and `report.json`.
 
-A warm run takes about 8 seconds. Saxon runs once per stylesheet over the whole directory, in a container started with `--network none` and the inputs mounted read-only.
+A warm run takes under a minute (about 35 seconds on 2026-12-17), most of it Saxon. Saxon runs once per stylesheet over the whole directory, in a container started with `--network none` and the inputs mounted read-only.
 
 The normal `vendor/bin/phpunit` run does not need Docker or any download. It covers only the oracle's own logic (`tests/Oracle`), and it checks that every variant still applies to its sample.
 
 CI runs the oracle in [.github/workflows/oracle.yml](../.github/workflows/oracle.yml):
 
-- on pull requests that touch validation, the reader, the model or the oracle;
+- on pull requests that touch validation, the country profiles, the readers, writers, builder or model, the builder scenarios or fixtures, `docs/rules.md` or the oracle;
 - weekly;
 - on demand.
 
-It is separate from the required `CI passed` check and uses no secrets.
+It is separate from the required `CI passed` check and uses no secrets. It must still be green before a pull request that changes rules, readers or writers is merged; a weekly failure is often the first sign of changed official artefacts.
 
 ## Reading the report
 
-The last line is the verdict:
+The last line is the verdict; this one is from the run of 2026-12-17:
 
 ```
-oracle: PASS; 2230/2307 documents agree (77 more only with allowed differences), 300/316 written documents meet the official rules, 0 unexplained differences, 25 allow-list entries, ...
+oracle: PASS; 4347/4726 documents agree (379 more only with allowed differences), 748/770 written documents meet the official rules, 0 unexplained differences, 44 allow-list entries, saxon 12.10, xmlresolver 5.3.3, schxslt 1.10.1, cen validation-1.3.17, peppol 3.1.0, xrechnung 2.6.0, xrechnung-testsuite 2026-08-31
 ```
 
 Above it, the report lists the following:
@@ -137,18 +139,22 @@ To look at one document, find its ID in `var/oracle/documents.json`. The file ne
 
 ## The allow-list
 
-[tools/oracle/known-differences.php](../tools/oracle/known-differences.php) lists the differences we accept. Each entry has the rule(s), the kind, the document(s) and a reason. A bug in our rules is fixed, not listed. Today the entries are:
+[tools/oracle/known-differences.php](../tools/oracle/known-differences.php) lists the differences we accept. Each entry has the rule(s), the kind, the document(s) and a reason. A bug in our rules is fixed, not listed. On 2026-12-17 it had 44 entries, which matched 409 differences on 379 documents. By kind:
 
-- documents the reader refuses by design: UBL Order documents, and dates that are not calendar dates;
-- empty elements, which our reader reads as absent;
-- elements in places the UBL schema does not allow;
-- two VAT totals in the invoice currency, which the model cannot hold;
-- a CII invoice without the VAT total (BT-110), which CII allows when no VAT is due and UBL does not; our rules follow UBL;
-- the ChargeIndicator spelling `0`;
-- one official stylesheet crash;
-- two official rules that cannot fire because of a bug in their XPath (BR-DEC-13, BR-DEC-15);
-- documents written as CII that CII cannot carry, and the places where the official UBL and CII rules differ (see above).
-- for XRechnung: CII structure the model does not keep (payment means split over several elements, an empty IBAN element, gross-price base quantities), documents that claim XRechnung but were written as Peppol tests, Extension terms the model does not have, and the CVD classification list EN 16931 does not know. [docs/countries/de.md](countries/de.md#checked-against-kosit) explains them.
+| Kind | Entries | What |
+|---|---|---|
+| Places where the official UBL and CII rules differ | 18 | Our rules follow UBL. A CII document may leave out the VAT total (BT-110), which UBL may not (BR-CO-14, BR-CO-15, and KoSIT's R055 for CII); BR-CO-16, BR-S-08, BR-CO-17, BR-51, BR-53 and BR-17 differ between the CEN UBL and CII Schematron (see above); the CII R046 counts a missing price discount as 0; the CII BR-61 cannot fire without an account element. Most of these entries name documents written as CII from our variants |
+| XML details the model does not see | 8 | Empty elements, which the reader reads as absent (3); elements in places the UBL schema does not allow (2); two VAT totals in the invoice currency, which the model cannot hold (1); the ChargeIndicator spelled `0`, `no` or `123` instead of `false` (2) |
+| CII structure the model does not keep | 6 | XRechnung CII unit tests: gross-price base quantities (R120, R121, R130), a direct debit spread over several elements (BR-DE-23-b, -24-b, -30, -31), a BIC without its account (BR-DE-25-b), a party identifier written as `ram:ID` instead of `ram:GlobalID` (BR-DEX-04 and -05) |
+| Documents the reader refuses by design | 3 | UBL Order documents, and dates that are not calendar dates (also the XRechnung BR-TMP-6 and -7 tests) |
+| Official rules that cannot fire | 2 | BR-DEC-13 and BR-DEC-15 in UBL: their XPath looks for the currency code inside the amount element |
+| Documents the CII writer refuses on purpose | 2 | Two or three preceding invoices, a credit note type code on an Invoice, a tax representative named only by a registration name |
+| XRechnung chosen by BT-24 | 2 | This library applies the XRechnung rules to a document that claims XRechnung, and only then: BR-DE-21 on a document that does not claim it, DE-R-T02 on Peppol tests that claim it |
+| Official stylesheet crash | 1 | The Peppol stylesheet stops on an empty quantity; the CEN rules are still compared |
+| Terms the model does not have | 1 | A third party payment of the XRechnung Extension (BR-DEX-09), lost when written again |
+| CVD classification list | 1 | The CVD list is not in UNTDID 7143, so the written CVD scenario breaks BR-CL-13, as KoSIT's own CVD test case does |
+
+[docs/countries/de.md](countries/de.md#verification) explains the XRechnung entries.
 
 ## Updating the pins
 
@@ -171,7 +177,8 @@ Each one has a URL, a version and a SHA-256. To move to a new release:
 This library is MIT. The official artefacts are not:
 
 - the CEN validation artefacts are EUPL-1.2;
-- the Peppol rules and test files carry no licence at all.
+- the Peppol rules and test files carry no licence at all;
+- the KoSIT XRechnung Schematron and test suite are Apache-2.0, which is not MIT either.
 
 So nothing from them is committed, vendored or copied here: not the Schematron, not the XSLT, not the test documents, and not text from the rules. They are downloaded at run time into the git-ignored `var/oracle/`.
 

@@ -1,6 +1,18 @@
 # Messages in other languages
 
-Every finding has an English message, `Finding::$message`. The findings of this library's rules also carry that message as data: a key and named parameters. `Validation\Messages\MessageTranslator` uses them to say the same thing in another language. The library ships **English** and **Slovak**.
+Every finding has an English message, `Finding::$message`. The findings of this library's rules also carry that message as data: a key and named parameters. `Validation\Messages\MessageTranslator` uses them to say the same thing in another language.
+
+The built-in locales, by rule set:
+
+| Rules | Catalogue | Locales |
+|---|---|---|
+| EN 16931, Peppol BIS Billing 3.0, `MRT-` checks, shared words and locations | `src/Validation/Messages/translations/` | `en`, `sk` |
+| Slovakia (SK-R-*) | `src/Country/Sk/translations/` | `en`, `sk` |
+| Denmark (DK-R-*) | `src/Country/Dk/translations/` | `en`, `da`, `sk` |
+| Germany (DE-R-*, and the XRechnung rules BR-DE-*, BR-TMP-*, BR-DEX-*; the Peppol rules XRechnung adopts use the core messages) | `src/Country/De/translations/` | `en`, `de`, `sk` |
+| Belgium | none: the profile has no rules | |
+
+So Slovak covers every rule. In Danish or German, only that country's rules are translated; the EN 16931 and Peppol messages, the shared words and the locations stay English until someone contributes `da.php` or `de.php` for the core catalogue ([Add a locale](#add-a-locale)).
 
 ```php
 use Martive\EInvoice\Validation\Messages\MessageTranslator;
@@ -54,7 +66,7 @@ The built-in catalogue (`Catalogue::builtIn()`) is read from:
 | Directory | Holds |
 |---|---|
 | `src/Validation/Messages/translations/` | EN 16931, Peppol, `MRT-` checks, the shared words (`missing`, `none`, `unknown-country`, `role.*`) and the location templates (`location.*`) |
-| `src/Country/<Xx>/translations/` | the rules of each built-in country profile, e.g. `src/Country/Sk/translations/` for SK-R-001 to SK-R-007; `src/Country/Dk/translations/` has Danish (`da`) besides English and Slovak, for the DK-R rules only (the core rules and shared words stay English in `da`) |
+| `src/Country/<Xx>/translations/` | the rules of each built-in country profile (see the table above) |
 
 Lower-case keys are not rules: `missing`, `none`, `unknown-country` and `role.*` are words used inside other messages, and `location.*` are the templates of `Finding::$location`. `MessageTranslator` reads a location back with the English `location.*` templates and renders it with the locale's: `line #2, charge #1` becomes `2. položka, 1. príplatok`. A location it does not recognise stays as it is.
 
@@ -87,17 +99,17 @@ Put the catalogue next to the profile, in `src/Country/<Xx>/translations/`, with
 use Martive\EInvoice\Validation\Finding;
 use Martive\EInvoice\Validation\Messages\Message;
 
-yield Finding::warning('DE-R-001', Message::of('DE-R-001', ['id' => $invoice->buyerReference]), 'BT-10');
+yield Finding::warning('XX-R-001', Message::of('XX-R-001', ['id' => $invoice->buyerReference]), 'BT-10');
 ```
 
 ```php
-// src/Country/De/translations/en.php
+// src/Country/Xx/translations/en.php
 return [
-    'DE-R-001' => 'The buyer reference (BT-10) "{id}" …',
+    'XX-R-001' => 'The buyer reference (BT-10) "{id}" …',
 ];
 ```
 
-- One key per rule; a suffix after a dot (`DE-R-002.missing`) when one rule has messages with different wording.
+- One key per rule; a suffix after a dot (`XX-R-002.missing`) when one rule has messages with different wording.
 - Pass a value that may be missing as `null` (it becomes the `missing` word), and a party as `Message::of('role.seller')`. Do not pass English words as parameters (`'seller'`, `'street name'`): they cannot be translated. Use a key per wording instead.
 - Locations come from `Validation\Support\Locations`, so they are translated as well.
 - Keys must not repeat a key of another directory; `CatalogueTest` checks it.
