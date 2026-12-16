@@ -10,8 +10,10 @@ use Martive\EInvoice\Country\Sk\Ico;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\Party;
 use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Messages\Message;
 use Martive\EInvoice\Validation\RuleSet;
 use Martive\EInvoice\Validation\Support\Checksums;
+use Martive\EInvoice\Validation\Support\Locations;
 
 /**
  * This library's own plausibility checks (prefix MRT-), all warnings.
@@ -56,19 +58,17 @@ final readonly class SanityRules implements RuleSet
         $today = ($this->today ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(0, 0);
         $latest = $today->modify(\sprintf('+%d days', $this->maxDaysAhead));
         if ($issued > $latest) {
-            yield Finding::warning('MRT-001', \sprintf(
-                'The issue date (BT-2) %s is more than %d days in the future.',
-                $issued->format('Y-m-d'),
-                $this->maxDaysAhead,
-            ), 'BT-2');
+            yield Finding::warning('MRT-001', Message::of('MRT-001', [
+                'date' => $issued->format('Y-m-d'),
+                'days' => $this->maxDaysAhead,
+            ]), 'BT-2');
         }
         $due = $invoice->effectiveDueDate();
         if ($due !== null && $due < $issued) {
-            yield Finding::warning('MRT-002', \sprintf(
-                'The payment due date (BT-9) %s is before the issue date (BT-2) %s.',
-                $due->format('Y-m-d'),
-                $issued->format('Y-m-d'),
-            ), 'BT-9');
+            yield Finding::warning('MRT-002', Message::of('MRT-002', [
+                'dueDate' => $due->format('Y-m-d'),
+                'issueDate' => $issued->format('Y-m-d'),
+            ]), 'BT-9');
         }
     }
 
@@ -83,10 +83,7 @@ final readonly class SanityRules implements RuleSet
                 && Checksums::looksLikeIban($account)
                 && !Checksums::iban($account)
             ) {
-                yield Finding::warning('MRT-003', \sprintf(
-                    'The payment account (BT-84) "%s" looks like an IBAN but its check digits are wrong.',
-                    $account,
-                ), 'BT-84', \sprintf('payment means #%d', $index + 1));
+                yield Finding::warning('MRT-003', Message::of('MRT-003', ['account' => $account]), 'BT-84', Locations::paymentMeans($index));
             }
         }
     }
@@ -94,28 +91,17 @@ final readonly class SanityRules implements RuleSet
     /** @return iterable<Finding> */
     private function slovakIdentifiers(Party $party, string $role): iterable
     {
+        $roleName = Message::of('role.' . $role);
         $ico = $party->identifierOfScheme(Ico::SCHEME);
         if ($ico !== null && !Ico::isValid($ico->value)) {
-            yield Finding::warning('MRT-004', \sprintf(
-                'The %s IČO "%s" (scheme 0158) has a wrong check digit.',
-                $role,
-                $ico->value,
-            ), $role === 'seller' ? 'BT-30' : 'BT-47');
+            yield Finding::warning('MRT-004', Message::of('MRT-004', ['role' => $roleName, 'id' => $ico->value]), $role === 'seller' ? 'BT-30' : 'BT-47');
         }
         if ($party->vatId !== null && \str_starts_with(\strtoupper(\trim($party->vatId)), 'SK') && !IcDph::isValid($party->vatId)) {
-            yield Finding::warning('MRT-005', \sprintf(
-                'The %s Slovak VAT identifier (IČ DPH) "%s" is not SK followed by ten digits divisible by 11.',
-                $role,
-                $party->vatId,
-            ), $role === 'seller' ? 'BT-31' : 'BT-48');
+            yield Finding::warning('MRT-005', Message::of('MRT-005', ['role' => $roleName, 'id' => $party->vatId]), $role === 'seller' ? 'BT-31' : 'BT-48');
         }
         $endpoint = $party->endpoint;
         if ($endpoint !== null && $endpoint->hasScheme(Dic::SCHEME) && !Dic::isValid($endpoint->value)) {
-            yield Finding::warning('MRT-006', \sprintf(
-                'The %s electronic address "%s" in scheme 0245 is not a ten-digit DIČ.',
-                $role,
-                $endpoint->value,
-            ), $role === 'seller' ? 'BT-34' : 'BT-49');
+            yield Finding::warning('MRT-006', Message::of('MRT-006', ['role' => $roleName, 'address' => $endpoint->value]), $role === 'seller' ? 'BT-34' : 'BT-49');
         }
     }
 }

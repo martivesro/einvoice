@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Martive\EInvoice\Validation;
 
+use Martive\EInvoice\Validation\Messages\Catalogue;
+use Martive\EInvoice\Validation\Messages\MessageTranslator;
+
 /**
  * The findings of one validation run, in the order the rule sets produced them.
  *
@@ -55,6 +58,36 @@ final readonly class ValidationReport implements \IteratorAggregate, \Countable
     public function ruleIds(): array
     {
         return \array_values(\array_unique(\array_map(static fn(Finding $f): string => $f->ruleId, $this->findings)));
+    }
+
+    /**
+     * The messages of the findings, in the same order, in a locale ("sk",
+     * "sk_SK"); English where there is no translation.
+     *
+     * @param ?MessageTranslator $translator the built-in catalogues when null
+     *
+     * @return list<string>
+     */
+    public function messages(string $locale = Catalogue::ENGLISH, ?MessageTranslator $translator = null): array
+    {
+        $translator ??= new MessageTranslator();
+
+        return \array_map(static fn(Finding $f): string => $translator->translate($f, $locale), $this->findings);
+    }
+
+    /**
+     * Each finding as "[rule] location: message" in a locale, like
+     * (string) $finding is in English.
+     *
+     * @param ?MessageTranslator $translator the built-in catalogues when null
+     *
+     * @return list<string>
+     */
+    public function describe(string $locale = Catalogue::ENGLISH, ?MessageTranslator $translator = null): array
+    {
+        $translator ??= new MessageTranslator();
+
+        return \array_map(static fn(Finding $f): string => $translator->describe($f, $locale), $this->findings);
     }
 
     /** @return \ArrayIterator<int, Finding> */

@@ -215,6 +215,7 @@ country with the ISO code `XX`:
 | The rules: `final readonly class XxRules implements CountryRuleSet`, `id()` returning `"xx"` (see below) | `src/Country/Xx/XxRules.php` |
 | Identifier and tax-ID helpers, builder conveniences (like `Ico`, `IcDph`, `SlovakParty`) | `src/Country/Xx/` |
 | Registration as a built-in profile | `Country\CountryProfiles::builtIn()` |
+| The messages: `en.php` and, if you can, `sk.php` and the country's language | `src/Country/Xx/translations/` (see step 3) |
 
 The rules implement `Country\CountryRuleSet`, not `RuleSet` directly. It is a
 `RuleSet` with no extra method; it marks the rules as belonging to the profile.
@@ -229,14 +230,44 @@ the country's official rule IDs and severities; use a prefix of your own only
 for checks no official source defines, and keep those out of the profile (they
 belong with the opt-in checks in `Validation\Extra`).
 
-**3. Test it.** Add `tests/Country/Xx/XxRulesTest.php` using the
+**3. Write its messages.** A rule does not write its English sentence
+inline; it passes a catalogue key and the values, and the sentence comes from
+`src/Country/Xx/translations/en.php`:
+
+```php
+yield Finding::warning('XX-R-001', Message::of('XX-R-001', ['id' => $value]), 'BT-30');
+```
+
+```php
+// src/Country/Xx/translations/en.php
+return [
+    'XX-R-001' => 'The seller registration number (BT-30) "{id}" should …',
+];
+```
+
+- The key is the rule ID; add a suffix after a dot (`XX-R-002.missing`) when
+  one rule has messages with different wording.
+- Pass values already formatted (amounts as `BigDecimal` or string, dates as
+  `Y-m-d`), a missing value as `null`, a party as `Message::of('role.seller')`.
+  Never pass an English word as a value (`'seller'`, `'street name'`): it
+  cannot be translated. Use one key per wording instead.
+- Add the locales you can: `sk.php`, the country's own language (`de.php`).
+  A locale file must have every key of `en.php` with the same placeholders;
+  one you leave out falls back to English.
+- The directory is found automatically; nothing to register. `CatalogueTest`
+  and `MessageTranslatorTest` check keys, placeholders and that every
+  violation in your test has a message key.
+
+[docs/messages.md](docs/messages.md) has the details.
+
+**4. Test it.** Add `tests/Country/Xx/XxRulesTest.php` using the
 `ChecksViolations` trait (see `tests/Country/Sk/SlovakRulesTest.php`): every
 valid sample must pass, and `violations()` has one invented invoice per rule
 that breaks it. Add a provider of invoices the rules must leave alone (foreign
 parties, other document types). Helpers get their own tests with valid and
 invalid identifiers. Add the test class to `RuleCoverageTest::TESTS`.
 
-**4. Document it.** Add a section to [docs/rules.md](docs/rules.md) with the
+**5. Document it.** Add a section to [docs/rules.md](docs/rules.md) with the
 rule table (`RuleCoverageTest` checks the table against the tests), a row to
 the Countries table in the README, and an entry in CHANGELOG.md.
 
@@ -264,9 +295,12 @@ Steps:
    - `ruleId`: the official ID exactly (`BR-CO-15`, `PEPPOL-EN16931-R010`);
      `MRT-...` only for our own checks;
    - severity: the official one, `Finding::fatal()` or `Finding::warning()`;
-   - `message`: an English sentence that names the business terms with their
-     numbers and the offending values, e.g. "The invoice total with VAT
-     (BT-112) is 865.51, but … = 865.50.";
+   - the message: `Message::of('<rule ID>', [...values])`, with the English
+     template added to the catalogue (`src/Validation/Messages/translations/en.php`)
+     and its translation to every other locale there (`sk.php`). The sentence
+     names the business terms with their numbers and the offending values, e.g.
+     "The invoice total with VAT (BT-112) is {total}, but … = {expected}.";
+     see [docs/messages.md](docs/messages.md);
    - `term`: the BT or BG the finding is about;
    - `location`: where in the document, from `Validation\Support\Locations`
      (`line 3`, `VAT breakdown S 23%`), or null for the document level.

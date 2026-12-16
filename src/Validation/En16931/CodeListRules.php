@@ -8,6 +8,7 @@ use Martive\EInvoice\Model\Address;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Validation\CodeList\CodeList;
 use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Messages\Message;
 use Martive\EInvoice\Validation\RuleSet;
 use Martive\EInvoice\Validation\Support\Locations;
 
@@ -35,23 +36,17 @@ final readonly class CodeListRules implements RuleSet
         // The UBL document decides the list: an Invoice and a CreditNote accept different codes.
         $types = $invoice->isCreditNote ? CodeList::CreditNoteType : CodeList::InvoiceType;
         if ($invoice->typeCode !== null && !$types->contains($invoice->typeCode)) {
-            yield self::finding(
-                'BR-CL-01',
-                $invoice->isCreditNote ? 'credit note type code (BT-3)' : 'invoice type code (BT-3)',
-                $invoice->typeCode,
-                $invoice->isCreditNote ? 'the UNTDID 1001 codes EN 16931 accepts for a credit note' : 'the UNTDID 1001 codes EN 16931 accepts for an invoice',
-                'BT-3',
-            );
+            yield self::finding('BR-CL-01', $invoice->isCreditNote ? 'BR-CL-01.credit-note' : 'BR-CL-01', $invoice->typeCode, 'BT-3');
         }
         if ($invoice->currency !== null && !CodeList::Currency->contains($invoice->currency)) {
-            yield self::finding('BR-CL-04', 'invoice currency code (BT-5)', $invoice->currency, 'ISO 4217', 'BT-5');
+            yield self::finding('BR-CL-04', 'BR-CL-04', $invoice->currency, 'BT-5');
         }
         if ($invoice->taxCurrency !== null && !CodeList::Currency->contains($invoice->taxCurrency)) {
-            yield self::finding('BR-CL-05', 'VAT accounting currency code (BT-6)', $invoice->taxCurrency, 'ISO 4217', 'BT-6');
+            yield self::finding('BR-CL-05', 'BR-CL-05', $invoice->taxCurrency, 'BT-6');
         }
         $dateCode = $invoice->period?->descriptionCode;
         if ($dateCode !== null && !CodeList::VatDateCode->contains($dateCode)) {
-            yield self::finding('BR-CL-06', 'VAT point date code (BT-8)', $dateCode, 'UNTDID 2005 (3, 35 or 432)', 'BT-8');
+            yield self::finding('BR-CL-06', 'BR-CL-06', $dateCode, 'BT-8');
         }
         yield from $this->parties($invoice);
         yield from $this->countries($invoice);
@@ -59,20 +54,20 @@ final readonly class CodeListRules implements RuleSet
         yield from $this->vat($invoice);
         foreach ($invoice->paymentMeans as $means) {
             if ($means->code !== null && !CodeList::PaymentMeans->contains($means->code)) {
-                yield self::finding('BR-CL-16', 'payment means type code (BT-81)', $means->code, 'UNTDID 4461', 'BT-81');
+                yield self::finding('BR-CL-16', 'BR-CL-16', $means->code, 'BT-81');
             }
         }
         foreach ($invoice->noteSubjectCodes as $index => $code) {
             if (!CodeList::TextSubject->contains($code)) {
-                yield self::finding('BR-CL-08', 'invoice note subject code (BT-21)', $code, 'UNTDID 4451', 'BT-21', 'note ' . ($index + 1));
+                yield self::finding('BR-CL-08', 'BR-CL-08', $code, 'BT-21', Locations::note($index));
             }
         }
         foreach ($invoice->attachments as $attachment) {
             if ($attachment->typeCode === self::OBJECT_TYPE_CODE && $attachment->idScheme !== null && !CodeList::ObjectIdScheme->contains($attachment->idScheme)) {
-                yield self::finding('BR-CL-07', 'invoiced object identifier scheme (BT-18-1)', $attachment->idScheme, 'UNTDID 1153', 'BT-18');
+                yield self::finding('BR-CL-07', 'BR-CL-07', $attachment->idScheme, 'BT-18');
             }
             if ($attachment->mimeCode !== null && !CodeList::MimeCode->contains($attachment->mimeCode)) {
-                yield self::finding('BR-CL-24', 'attached document MIME code (BT-125)', $attachment->mimeCode, 'the allowed MIME types', 'BT-125');
+                yield self::finding('BR-CL-24', 'BR-CL-24', $attachment->mimeCode, 'BT-125');
             }
         }
     }
@@ -87,19 +82,19 @@ final readonly class CodeListRules implements RuleSet
             }
             foreach ($party->identifiers as $identifier) {
                 if ($identifier->scheme !== null && $identifier->scheme !== self::CREDITOR_ID_SCHEME && !CodeList::IcdScheme->contains($identifier->scheme)) {
-                    yield self::finding('BR-CL-10', $role . ' identifier scheme', $identifier->scheme, 'ISO 6523 ICD', self::term($role, 'BT-29', 'BT-46', 'BT-60'));
+                    yield self::finding('BR-CL-10', 'BR-CL-10', $identifier->scheme, self::term($role, 'BT-29', 'BT-46', 'BT-60'), null, $role);
                 }
             }
             if ($party->legalId?->scheme !== null && !CodeList::IcdScheme->contains($party->legalId->scheme)) {
-                yield self::finding('BR-CL-11', $role . ' legal registration identifier scheme', $party->legalId->scheme, 'ISO 6523 ICD', self::term($role, 'BT-30', 'BT-47', 'BT-61'));
+                yield self::finding('BR-CL-11', 'BR-CL-11', $party->legalId->scheme, self::term($role, 'BT-30', 'BT-47', 'BT-61'), null, $role);
             }
             if ($party->endpoint?->scheme !== null && !CodeList::ElectronicAddressScheme->contains($party->endpoint->scheme)) {
-                yield self::finding('BR-CL-25', $role . ' electronic address scheme', $party->endpoint->scheme, 'the EAS code list', self::term($role, 'BT-34', 'BT-49', 'BT-34'));
+                yield self::finding('BR-CL-25', 'BR-CL-25', $party->endpoint->scheme, self::term($role, 'BT-34', 'BT-49', 'BT-34'), null, $role);
             }
         }
         $location = $invoice->delivery?->locationId;
         if ($location?->scheme !== null && !CodeList::IcdScheme->contains($location->scheme)) {
-            yield self::finding('BR-CL-26', 'deliver-to location identifier scheme', $location->scheme, 'ISO 6523 ICD', 'BT-71');
+            yield self::finding('BR-CL-26', 'BR-CL-26', $location->scheme, 'BT-71');
         }
     }
 
@@ -107,15 +102,15 @@ final readonly class CodeListRules implements RuleSet
     private function countries(Invoice $invoice): iterable
     {
         $addresses = [
-            'BT-40' => ['seller country code', $invoice->seller->address],
-            'BT-55' => ['buyer country code', $invoice->buyer->address],
-            'BT-69' => ['tax representative country code', $invoice->taxRepresentative?->address],
-            'BT-80' => ['deliver-to country code', $invoice->delivery?->address],
+            'BT-40' => ['BR-CL-14.seller', $invoice->seller->address],
+            'BT-55' => ['BR-CL-14.buyer', $invoice->buyer->address],
+            'BT-69' => ['BR-CL-14.tax-representative', $invoice->taxRepresentative?->address],
+            'BT-80' => ['BR-CL-14.deliver-to', $invoice->delivery?->address],
         ];
-        foreach ($addresses as $term => [$name, $address]) {
+        foreach ($addresses as $term => [$messageKey, $address]) {
             $code = $address instanceof Address ? $address->countryCode : null;
             if ($code !== null && !CodeList::Country->contains($code)) {
-                yield self::finding('BR-CL-14', \sprintf('%s (%s)', $name, $term), $code, 'ISO 3166-1 alpha-2', $term);
+                yield self::finding('BR-CL-14', $messageKey, $code, $term);
             }
         }
     }
@@ -126,26 +121,26 @@ final readonly class CodeListRules implements RuleSet
         foreach ($invoice->lines as $index => $line) {
             $where = Locations::line($line, $index);
             if ($line->originCountry !== null && !CodeList::Country->contains($line->originCountry)) {
-                yield self::finding('BR-CL-15', 'item country of origin (BT-159)', $line->originCountry, 'ISO 3166-1 alpha-2', 'BT-159', $where);
+                yield self::finding('BR-CL-15', 'BR-CL-15', $line->originCountry, 'BT-159', $where);
             }
             foreach ($line->classifications as $classification) {
                 if ($classification->scheme !== null && !CodeList::ItemClassificationScheme->contains($classification->scheme)) {
-                    yield self::finding('BR-CL-13', 'item classification scheme (BT-158)', $classification->scheme, 'UNTDID 7143', 'BT-158', $where);
+                    yield self::finding('BR-CL-13', 'BR-CL-13', $classification->scheme, 'BT-158', $where);
                 }
             }
             if ($line->standardItemId?->scheme !== null && !CodeList::IcdScheme->contains($line->standardItemId->scheme)) {
-                yield self::finding('BR-CL-21', 'item standard identifier scheme (BT-157)', $line->standardItemId->scheme, 'ISO 6523 ICD', 'BT-157', $where);
+                yield self::finding('BR-CL-21', 'BR-CL-21', $line->standardItemId->scheme, 'BT-157', $where);
             }
             foreach ([$line->unitCode, $line->priceBaseQuantityUnitCode] as $unit) {
                 if ($unit !== null && !CodeList::UnitCode->contains($unit)) {
-                    yield self::finding('BR-CL-23', 'unit of measure code (BT-130 / BT-150)', $unit, 'UN/ECE Recommendation 20 and 21', 'BT-130', $where);
+                    yield self::finding('BR-CL-23', 'BR-CL-23', $unit, 'BT-130', $where);
                 }
             }
             if ($line->objectIdScheme !== null && !CodeList::ObjectIdScheme->contains($line->objectIdScheme)) {
-                yield self::finding('BR-CL-07', 'invoice line object identifier scheme (BT-128-1)', $line->objectIdScheme, 'UNTDID 1153', 'BT-128', $where);
+                yield self::finding('BR-CL-07', 'BR-CL-07.line', $line->objectIdScheme, 'BT-128', $where);
             }
             if ($line->vatCategory !== null && !CodeList::VatCategory->contains($line->vatCategory)) {
-                yield self::finding('BR-CL-18', 'invoiced item VAT category code (BT-151)', $line->vatCategory, 'UNTDID 5305', 'BT-151', $where);
+                yield self::finding('BR-CL-18', 'BR-CL-18', $line->vatCategory, 'BT-151', $where);
             }
             foreach ($line->allowancesCharges as $i => $allowanceCharge) {
                 yield from $this->reasonCode($allowanceCharge->isCharge, $allowanceCharge->reasonCode, Locations::lineAllowanceCharge($where, $allowanceCharge, $i));
@@ -154,7 +149,7 @@ final readonly class CodeListRules implements RuleSet
         foreach ($invoice->allowancesCharges as $index => $allowanceCharge) {
             $where = Locations::allowanceCharge($allowanceCharge, $index);
             if ($allowanceCharge->vatCategory !== null && !CodeList::VatCategory->contains($allowanceCharge->vatCategory)) {
-                yield self::finding('BR-CL-18', 'allowance or charge VAT category code (BT-95 / BT-102)', $allowanceCharge->vatCategory, 'UNTDID 5305', $allowanceCharge->isCharge ? 'BT-102' : 'BT-95', $where);
+                yield self::finding('BR-CL-18', 'BR-CL-18.allowance-charge', $allowanceCharge->vatCategory, $allowanceCharge->isCharge ? 'BT-102' : 'BT-95', $where);
             }
             yield from $this->reasonCode($allowanceCharge->isCharge, $allowanceCharge->reasonCode, $where);
         }
@@ -167,10 +162,10 @@ final readonly class CodeListRules implements RuleSet
             return;
         }
         if ($isCharge && !CodeList::ChargeReason->contains($code)) {
-            yield self::finding('BR-CL-20', 'charge reason code', $code, 'UNTDID 7161', 'BT-105', $where);
+            yield self::finding('BR-CL-20', 'BR-CL-20', $code, 'BT-105', $where);
         }
         if (!$isCharge && !CodeList::AllowanceReason->contains($code)) {
-            yield self::finding('BR-CL-19', 'allowance reason code', $code, 'UNTDID 5189', 'BT-98', $where);
+            yield self::finding('BR-CL-19', 'BR-CL-19', $code, 'BT-98', $where);
         }
     }
 
@@ -180,11 +175,11 @@ final readonly class CodeListRules implements RuleSet
         foreach ($invoice->vatBreakdown as $subtotal) {
             $where = Locations::subtotal($subtotal);
             if ($subtotal->category !== null && !CodeList::VatCategory->contains($subtotal->category)) {
-                yield self::finding('BR-CL-17', 'VAT category code (BT-118)', $subtotal->category, 'UNTDID 5305', 'BT-118', $where);
+                yield self::finding('BR-CL-17', 'BR-CL-17', $subtotal->category, 'BT-118', $where);
             }
             // Compared upper case, as the official rule does: "vatex-eu-g" is accepted.
             if ($subtotal->exemptionReasonCode !== null && !CodeList::VatExemptionReason->contains(\strtoupper(\trim($subtotal->exemptionReasonCode)))) {
-                yield self::finding('BR-CL-22', 'VAT exemption reason code (BT-121)', $subtotal->exemptionReasonCode, 'the VATEX code list', 'BT-121', $where);
+                yield self::finding('BR-CL-22', 'BR-CL-22', $subtotal->exemptionReasonCode, 'BT-121', $where);
             }
         }
     }
@@ -198,8 +193,14 @@ final readonly class CodeListRules implements RuleSet
         };
     }
 
-    private static function finding(string $ruleId, string $name, string $value, string $list, string $term, ?string $where = null): Finding
+    /** @param ?string $role the party, for the messages that name it */
+    private static function finding(string $ruleId, string $messageKey, string $code, string $term, ?string $where = null, ?string $role = null): Finding
     {
-        return Finding::fatal($ruleId, \sprintf('The %s "%s" is not in %s.', $name, $value, $list), $term, $where);
+        $parameters = ['code' => $code];
+        if ($role !== null) {
+            $parameters['role'] = Message::of('role.' . $role);
+        }
+
+        return Finding::fatal($ruleId, Message::of($messageKey, $parameters), $term, $where);
     }
 }

@@ -8,6 +8,7 @@ use Martive\EInvoice\Country\CountryRuleSet;
 use Martive\EInvoice\Model\Address;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Messages\Message;
 use Martive\EInvoice\Validation\Support\Countries;
 
 /**
@@ -40,51 +41,42 @@ final readonly class SlovakRules implements CountryRuleSet
             && Countries::supplier($invoice) === 'SK'
             && Countries::customer($invoice) === 'SK'
         ) {
-            yield Finding::warning(
-                'SK-R-001',
-                'A corrected invoice (type code 384) between Slovak parties should reference the invoice it corrects (BG-3).',
-                'BG-3',
-            );
+            yield Finding::warning('SK-R-001', Message::of('SK-R-001'), 'BG-3');
         }
 
         if (Countries::postalCountry($invoice->seller) !== 'SK' || Countries::postalCountry($invoice->buyer) !== 'SK') {
             return;
         }
-        yield from $this->address($invoice->seller->address, 'seller', [
-            ['SK-R-002', 'BT-35', 'street name', 'street'],
-            ['SK-R-003', 'BT-37', 'city', 'city'],
-            ['SK-R-004', 'BT-38', 'postal code', 'postalCode'],
+        yield from $this->address($invoice->seller->address, [
+            ['SK-R-002', 'BT-35', 'street'],
+            ['SK-R-003', 'BT-37', 'city'],
+            ['SK-R-004', 'BT-38', 'postalCode'],
         ]);
-        yield from $this->address($invoice->buyer->address, 'buyer', [
-            ['SK-R-005', 'BT-50', 'street name', 'street'],
-            ['SK-R-006', 'BT-52', 'city', 'city'],
-            ['SK-R-007', 'BT-53', 'postal code', 'postalCode'],
+        yield from $this->address($invoice->buyer->address, [
+            ['SK-R-005', 'BT-50', 'street'],
+            ['SK-R-006', 'BT-52', 'city'],
+            ['SK-R-007', 'BT-53', 'postalCode'],
         ]);
     }
 
     /**
-     * @param list<array{string, string, string, 'street'|'city'|'postalCode'}> $rules
+     * @param list<array{string, string, 'street'|'city'|'postalCode'}> $rules
      *
      * @return iterable<Finding>
      */
-    private function address(?Address $address, string $role, array $rules): iterable
+    private function address(?Address $address, array $rules): iterable
     {
         if ($address === null) {
             return;
         }
-        foreach ($rules as [$ruleId, $term, $name, $property]) {
+        foreach ($rules as [$ruleId, $term, $property]) {
             $value = match ($property) {
                 'street' => $address->street,
                 'city' => $address->city,
                 'postalCode' => $address->postalCode,
             };
             if ($value === null) {
-                yield Finding::warning($ruleId, \sprintf(
-                    'In a domestic Slovak invoice the %s %s (%s) should be given.',
-                    $role,
-                    $name,
-                    $term,
-                ), $term);
+                yield Finding::warning($ruleId, Message::of($ruleId), $term);
             }
         }
     }

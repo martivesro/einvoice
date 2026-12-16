@@ -22,7 +22,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RuleCoverageTest extends TestCase
 {
-    private const TESTS = [
+    /** The rule tests; Messages\MessageTranslatorTest checks the messages of their violations too. */
+    public const TESTS = [
         CoreRulesTest::class,
         CalculationRulesTest::class,
         VatCategoryRulesTest::class,

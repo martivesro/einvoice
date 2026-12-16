@@ -129,6 +129,21 @@ use Martive\EInvoice\Validation\Extra\SanityRules;
 $report = Validator::default()->with(new SanityRules())->validate($invoice);
 ```
 
+### Messages in Slovak and other languages
+
+`$finding->message` is English. Every finding of the library's rules also carries its message as a key and parameters (`$finding->messageKey`, `$finding->parameters`), so it can be shown in the user's language. English and Slovak are included; anything without a translation stays English.
+
+```php
+use Martive\EInvoice\Validation\Messages\MessageTranslator;
+
+$report->messages('sk');  // ["Celková suma faktúry s DPH (BT-112) nesedí: v doklade 865.51, ale …", …]
+$report->describe('sk');  // ["[BR-24] položka 2: Položka faktúry nemá čistú sumu (BT-131).", …]
+
+(new MessageTranslator())->translate($finding, 'sk_SK');
+```
+
+Catalogues are plain PHP arrays, one file per locale. How to add a language, reword a message, or ship the messages of your own country rules: [docs/messages.md](docs/messages.md).
+
 ### What is covered, honestly
 
 This is **our own implementation** of the published rules, written in PHP from the rule definitions. It is **not** the official Schematron, and **not** a certification tool: before you rely on it for compliance, compare it with the official validation artefacts. It checks the invoice model, so rules about the XML itself (element cardinality, empty elements, `currencyID` attributes) are out of its reach.
@@ -394,7 +409,7 @@ $validator = Validator::default(CountryProfiles::builtIn()->with(new CzechProfil
 $profiles = CountryProfiles::builtIn()->withAll([new CzechProfile(), new AustrianProfile()]);
 ```
 
-`Country\Sk\SlovakProfile` is the worked example. Use the official rule IDs when the country publishes them, and a prefix of your own for anything else.
+`Country\Sk\SlovakProfile` is the worked example. Use the official rule IDs when the country publishes them, and a prefix of your own for anything else. A plain English string works as the message; to make the rules' messages translatable, ship a catalogue with them ([docs/messages.md](docs/messages.md#a-country-profiles-messages)).
 
 ## Requirements
 

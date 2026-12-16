@@ -1,0 +1,885 @@
+CoreRulesTest::violations/BR-01 no specification identifier	BR-01	fatal	BT-24	-	The specification identifier (BT-24) is missing.
+CoreRulesTest::violations/BR-01 no specification identifier	PEPPOL-EN16931-R004	fatal	BT-24	-	The specification identifier (BT-24) is missing; it must begin with "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0".
+CoreRulesTest::violations/BR-02 no invoice number	BR-02	fatal	BT-1	-	The invoice number (BT-1) is missing.
+CoreRulesTest::violations/BR-03 no issue date	BR-03	fatal	BT-2	-	The invoice issue date (BT-2) is missing.
+CoreRulesTest::violations/BR-04 no type code	BR-04	fatal	BT-3	-	The invoice type code (BT-3) is missing.
+CoreRulesTest::violations/BR-05 no currency	BR-05	fatal	BT-5	-	The invoice currency code (BT-5) is missing.
+CoreRulesTest::violations/BR-06 seller has only a trading name	BR-06	fatal	BT-27	-	The seller name (BT-27) is missing.
+CoreRulesTest::violations/BR-07 no buyer name	BR-07	fatal	BT-44	-	The buyer name (BT-44) is missing.
+CoreRulesTest::violations/BR-08 no seller address	BR-08	fatal	BG-5	-	The seller postal address (BG-5) is missing.
+CoreRulesTest::violations/BR-08 no seller address	BR-09	fatal	BT-40	-	The seller country code (BT-40) is missing.
+CoreRulesTest::violations/BR-09 no seller country	BR-09	fatal	BT-40	-	The seller country code (BT-40) is missing.
+CoreRulesTest::violations/BR-10 no buyer address	BR-10	fatal	BG-8	-	The buyer postal address (BG-8) is missing.
+CoreRulesTest::violations/BR-10 no buyer address	BR-11	fatal	BT-55	-	The buyer country code (BT-55) is missing.
+CoreRulesTest::violations/BR-11 no buyer country	BR-11	fatal	BT-55	-	The buyer country code (BT-55) is missing.
+CoreRulesTest::violations/BR-12 no line net total	BR-12	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is missing.
+CoreRulesTest::violations/BR-12 no line net total	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is missing, but the line net amounts (BT-131) add up to 295.00.
+CoreRulesTest::violations/BR-12 no line net total	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) missing - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = ?.
+CoreRulesTest::violations/BR-13 no total without VAT	BR-13	fatal	BT-109	-	The invoice total amount without VAT (BT-109) is missing.
+CoreRulesTest::violations/BR-13 no total without VAT	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is missing, but line net amounts (BT-106) 295.00 - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = 290.00.
+CoreRulesTest::violations/BR-13 no total without VAT	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 356.70, but total without VAT (BT-109) missing + VAT (BT-110) 66.70 = ?.
+CoreRulesTest::violations/BR-14 no total with VAT	BR-14	fatal	BT-112	-	The invoice total amount with VAT (BT-112) is missing.
+CoreRulesTest::violations/BR-14 no total with VAT	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is 350.00, but total with VAT (BT-112) missing - paid (BT-113) 6.70 + rounding (BT-114) 0.00 does not give it.
+CoreRulesTest::violations/BR-14 no total with VAT	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is missing, but total without VAT (BT-109) 290.00 + VAT (BT-110) 66.70 = 356.70.
+CoreRulesTest::violations/BR-15 no amount due	BR-15	fatal	BT-115	-	The amount due for payment (BT-115) is missing.
+CoreRulesTest::violations/BR-15 no amount due	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is missing, but total with VAT (BT-112) 356.70 - paid (BT-113) 6.70 + rounding (BT-114) 0.00 does not give it.
+CoreRulesTest::violations/BR-16 no lines	BR-16	fatal	BG-25	-	The invoice has no invoice line (BG-25).
+CoreRulesTest::violations/BR-16 no lines	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 295.00, but the line net amounts (BT-131) add up to 0.00.
+CoreRulesTest::violations/BR-16 no lines	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to -5.00 (a difference below 1 is accepted).
+CoreRulesTest::violations/BR-17 payee without name	BR-17	fatal	BT-59	-	The payee (BG-10) is given without a payee name (BT-59).
+CoreRulesTest::violations/BR-17 payee with the seller's name	BR-17	fatal	BT-59	-	The payee (BG-10) has the seller's name "Vzorový obchod"; a payee is a party other than the seller.
+CoreRulesTest::violations/BR-17 payee with the seller's identifier	BR-17	fatal	BT-59	-	The payee (BG-10) has the seller's identifier "4006381333931"; a payee is a party other than the seller.
+CoreRulesTest::violations/BR-18 tax representative with only a registration name	BR-18	fatal	BT-62	-	The seller tax representative (BG-11) has no name (BT-62).
+CoreRulesTest::violations/BR-18 tax representative without name	BR-18	fatal	BT-62	-	The seller tax representative (BG-11) has no name (BT-62).
+CoreRulesTest::violations/BR-19 tax representative without address	BR-18	fatal	BT-62	-	The seller tax representative (BG-11) has no name (BT-62).
+CoreRulesTest::violations/BR-19 tax representative without address	BR-19	fatal	BG-12	-	The seller tax representative (BG-11) has no postal address (BG-12).
+CoreRulesTest::violations/BR-20 tax representative address without country	BR-18	fatal	BT-62	-	The seller tax representative (BG-11) has no name (BT-62).
+CoreRulesTest::violations/BR-20 tax representative address without country	BR-20	fatal	BT-69	-	The seller tax representative address has no country code (BT-69).
+CoreRulesTest::violations/BR-21 line without identifier	BR-21	fatal	BT-126	line #1	The invoice line has no identifier (BT-126).
+CoreRulesTest::violations/BR-22 line without quantity	BR-22	fatal	BT-129	line 1	The invoice line has no invoiced quantity (BT-129).
+CoreRulesTest::violations/BR-22 line without quantity	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 1 x price 100.00 / base quantity 1 + charges 0.00 - allowances 0.00 = 100.00.
+CoreRulesTest::violations/BR-23 line without unit	BR-23	fatal	BT-130	line 1	The invoiced quantity has no unit of measure code (BT-130).
+CoreRulesTest::violations/BR-24 line without net amount	BR-24	fatal	BT-131	line 1	The invoice line has no net amount (BT-131).
+CoreRulesTest::violations/BR-24 line without net amount	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 295.00, but the line net amounts (BT-131) add up to 95.00.
+CoreRulesTest::violations/BR-24 line without net amount	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 90.00 (a difference below 1 is accepted).
+CoreRulesTest::violations/BR-24 line without net amount	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is missing, but quantity 2 x price 100.00 / base quantity 1 + charges 0.00 - allowances 0.00 = 200.00.
+CoreRulesTest::violations/BR-25 line without item name	BR-25	fatal	BT-153	line 1	The invoice line has no item name (BT-153).
+CoreRulesTest::violations/BR-26 line without net price	BR-26	fatal	BT-146	line 1	The invoice line has no item net price (BT-146).
+CoreRulesTest::violations/BR-26 line without net price	BR-27	fatal	BT-146	line 1	The item net price (BT-146) must be zero or more, but is missing.
+CoreRulesTest::violations/BR-26 line without net price	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 0 / base quantity 1 + charges 0.00 - allowances 0.00 = 0.00.
+CoreRulesTest::violations/BR-27 missing net price	BR-26	fatal	BT-146	line 1	The invoice line has no item net price (BT-146).
+CoreRulesTest::violations/BR-27 missing net price	BR-27	fatal	BT-146	line 1	The item net price (BT-146) must be zero or more, but is missing.
+CoreRulesTest::violations/BR-27 missing net price	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 0 / base quantity 1 + charges 0.00 - allowances 0.00 = 0.00.
+CoreRulesTest::violations/BR-27 negative net price	BR-27	fatal	BT-146	line 1	The item net price (BT-146) must be zero or more, but is -100.00.
+CoreRulesTest::violations/BR-27 negative net price	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price -100.00 / base quantity 1 + charges 0.00 - allowances 0.00 = -200.00.
+CoreRulesTest::violations/BR-28 negative gross price	BR-28	fatal	BT-148	line 2	The item gross price (BT-148) is negative: -12.00.
+CoreRulesTest::violations/BR-28 negative gross price	PEPPOL-EN16931-R046	fatal	BT-146	line 2	The item net price (BT-146) is 10.00, but gross price (BT-148) -12.00 - discount (BT-147) 2.00 = -14.00.
+CoreRulesTest::violations/BR-29 invoicing period ends before it starts	BR-29	fatal	BT-74	-	The period ends (2026-11-01) before it starts (2026-11-30).
+CoreRulesTest::violations/BR-29 invoicing period ends before it starts	PEPPOL-EN16931-R110	fatal	BT-134	line 1	The line period starts (BT-134, 2026-11-01) before the invoicing period (BT-73, 2026-11-30).
+CoreRulesTest::violations/BR-29 invoicing period ends before it starts	PEPPOL-EN16931-R111	fatal	BT-135	line 1	The line period ends (BT-135, 2026-11-15) after the invoicing period (BT-74, 2026-11-01).
+CoreRulesTest::violations/BR-30 line period ends before it starts	BR-30	fatal	BT-135	line 1	The period ends (2026-11-14) before it starts (2026-11-15).
+CoreRulesTest::violations/BR-31 allowance without amount	BR-31	fatal	BT-92	document allowance #1	The document level allowance has no amount (BT-92).
+CoreRulesTest::violations/BR-31 allowance without amount	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is 15.00, but the allowance amounts (BT-92) add up to 0.00.
+CoreRulesTest::violations/BR-31 allowance without amount	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 305.00 (a difference below 1 is accepted).
+CoreRulesTest::violations/BR-32 allowance without VAT category	BR-32	fatal	BT-95	document allowance #1	The document level allowance has no VAT category code (BT-95).
+CoreRulesTest::violations/BR-32 allowance without VAT category	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 305.00 (a difference below 1 is accepted).
+CoreRulesTest::violations/BR-33 allowance without reason	BR-33	fatal	BT-97	document allowance #1	The document level allowance has neither a reason nor a reason code.
+CoreRulesTest::violations/BR-33 allowance without reason	BR-CO-21	fatal	BT-97	document allowance #1	The document level allowance has neither a reason (BT-97) nor a reason code (BT-98).
+CoreRulesTest::violations/BR-36 charge without amount	BR-36	fatal	BT-99	document charge #2	The document level charge has no amount (BT-99).
+CoreRulesTest::violations/BR-36 charge without amount	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is 10.00, but the charge amounts (BT-99) add up to 0.00.
+CoreRulesTest::violations/BR-36 charge without amount	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 280.00 (a difference below 1 is accepted).
+CoreRulesTest::violations/BR-37 charge without VAT category	BR-37	fatal	BT-102	document charge #2	The document level charge has no VAT category code (BT-102).
+CoreRulesTest::violations/BR-37 charge without VAT category	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 280.00 (a difference below 1 is accepted).
+CoreRulesTest::violations/BR-38 charge without reason	BR-38	fatal	BT-104	document charge #2	The document level charge has neither a reason nor a reason code.
+CoreRulesTest::violations/BR-38 charge without reason	BR-CO-22	fatal	BT-104	document charge #2	The document level charge has neither a reason (BT-104) nor a reason code (BT-105).
+CoreRulesTest::violations/BR-41 line allowance without amount	BR-41	fatal	BT-136	line 1, allowance #1	The invoice line allowance has no amount (BT-136).
+CoreRulesTest::violations/BR-42 line allowance without reason	BR-42	fatal	BT-139	line 1, allowance #1	The invoice line allowance has neither a reason (BT-139) nor a reason code (BT-140).
+CoreRulesTest::violations/BR-42 line allowance without reason	BR-CO-23	fatal	BT-139	line 1, allowance #1	The invoice line allowance has neither a reason (BT-139) nor a reason code (BT-140).
+CoreRulesTest::violations/BR-42 line allowance without reason	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 1 + charges 0.00 - allowances 1.00 = 199.00.
+CoreRulesTest::violations/BR-43 line charge without amount	BR-43	fatal	BT-141	line 1, charge #1	The invoice line charge has no amount (BT-141).
+CoreRulesTest::violations/BR-44 line charge without reason	BR-44	fatal	BT-144	line 1, charge #1	The invoice line charge has neither a reason (BT-144) nor a reason code (BT-145).
+CoreRulesTest::violations/BR-44 line charge without reason	BR-CO-24	fatal	BT-144	line 1, charge #1	The invoice line charge has neither a reason (BT-144) nor a reason code (BT-145).
+CoreRulesTest::violations/BR-44 line charge without reason	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 1 + charges 1.00 - allowances 0.00 = 201.00.
+CoreRulesTest::violations/BR-45 breakdown without taxable amount	BR-45	fatal	BT-116	VAT breakdown S 23%	The VAT breakdown has no taxable amount (BT-116).
+CoreRulesTest::violations/BR-45 breakdown without taxable amount	BR-CO-17	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) is 66.70, but taxable amount missing x 23% = ?.
+CoreRulesTest::violations/BR-45 breakdown without taxable amount	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is missing, but line net amounts + charges - allowances in it add up to 290.00 (a difference below 1 is accepted).
+CoreRulesTest::violations/BR-45 breakdown without taxable amount	BR-S-09	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) for category S ("Standard rated") is 66.70, but taxable amount missing x 23% = ?.
+CoreRulesTest::violations/BR-46 breakdown without VAT amount	BR-46	fatal	BT-117	VAT breakdown S 23%	The VAT breakdown has no VAT amount (BT-117).
+CoreRulesTest::violations/BR-46 breakdown without VAT amount	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 66.70, but the VAT breakdown amounts (BT-117) add up to 0.00.
+CoreRulesTest::violations/BR-46 breakdown without VAT amount	BR-CO-17	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) is missing, but taxable amount 290.00 x 23% = 66.70.
+CoreRulesTest::violations/BR-46 breakdown without VAT amount	BR-S-09	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) for category S ("Standard rated") is missing, but taxable amount 290.00 x 23% = 66.70.
+CoreRulesTest::violations/BR-47 breakdown without category	BR-47	fatal	BT-118	VAT breakdown ? 23%	The VAT breakdown has no VAT category code (BT-118).
+CoreRulesTest::violations/BR-47 breakdown without category	BR-S-01	fatal	BG-23	-	Lines, allowances or charges use category S ("Standard rated"), so the VAT breakdown (BG-23) must contain a row of that category.
+CoreRulesTest::violations/BR-48 breakdown without rate	BR-48	fatal	BT-119	VAT breakdown S	The VAT breakdown of category S has no VAT rate (BT-119); only category O ("not subject to VAT") may omit it.
+CoreRulesTest::violations/BR-48 breakdown without rate	BR-CO-17	fatal	BT-117	VAT breakdown S	The VAT amount (BT-117) is 66.70, but at no VAT rate it must round to 0.
+CoreRulesTest::violations/BR-49 payment means without code	BR-49	fatal	BT-81	payment means #1	The payment instruction (BG-16) has no payment means type code (BT-81).
+CoreRulesTest::violations/BR-51 masked card number longer than ten characters	BR-51	warning	BT-87	payment means #1	The payment card number (BT-87) is longer than 10 characters, so it shows more than the first six and last four digits; card security standards forbid that.
+CoreRulesTest::violations/BR-51 full card number	BR-51	warning	BT-87	payment means #1	The payment card number (BT-87) is longer than 10 characters, so it shows more than the first six and last four digits; card security standards forbid that.
+CoreRulesTest::violations/BR-52 attachment without reference	BR-52	fatal	BT-122	attachment #1	The supporting document (BG-24) has no reference (BT-122).
+CoreRulesTest::violations/BR-53 tax currency without VAT total in it	BR-53	fatal	BT-111	-	The VAT accounting currency (BT-6) is CZK, but the VAT total in that currency (BT-111) is missing.
+CoreRulesTest::violations/BR-53 tax currency without VAT total in it	PEPPOL-EN16931-R055	fatal	BT-111	-	The VAT accounting currency (BT-6) is CZK, but the VAT total in the accounting currency (BT-111) is missing, so the signs of BT-110 and BT-111 cannot be compared.
+CoreRulesTest::violations/BR-54 item attribute without value	BR-54	fatal	BG-32	line 1	An item attribute (BG-32) lacks its value (BT-161).
+CoreRulesTest::violations/BR-56 tax representative without VAT identifier	BR-18	fatal	BT-62	-	The seller tax representative (BG-11) has no name (BT-62).
+CoreRulesTest::violations/BR-56 tax representative without VAT identifier	BR-56	fatal	BT-63	-	The seller tax representative (BG-11) has no VAT identifier (BT-63).
+CoreRulesTest::violations/BR-57 deliver-to address without country	BR-57	fatal	BT-80	-	The deliver-to address (BG-15) has no country code (BT-80).
+CoreRulesTest::violations/BR-61 SEPA credit transfer without account	BR-61	fatal	BT-84	payment means #1	Payment means code 58 is a credit transfer, but the payment account identifier (BT-84) is missing.
+CoreRulesTest::violations/BR-62 seller address without scheme	BR-62	fatal	BT-34	-	The seller electronic address (BT-34) "2021234567" has no scheme identifier.
+CoreRulesTest::violations/BR-63 buyer address without scheme	BR-63	fatal	BT-49	-	The buyer electronic address (BT-49) "2029876541" has no scheme identifier.
+CoreRulesTest::violations/BR-64 standard item identifier without scheme	BR-64	fatal	BT-157	line 2	The item standard identifier (BT-157) "4006381333931" has no scheme identifier.
+CoreRulesTest::violations/BR-65 classification without scheme	BR-65	fatal	BT-158	line 1	The item classification identifier (BT-158) "86101710" has no scheme identifier.
+CoreRulesTest::violations/BR-42 with a charge next to it	BR-42	fatal	BT-139	line 1, allowance #2	The invoice line allowance has neither a reason (BT-139) nor a reason code (BT-140).
+CoreRulesTest::violations/BR-42 with a charge next to it	BR-CO-23	fatal	BT-139	line 1, allowance #2	The invoice line allowance has neither a reason (BT-139) nor a reason code (BT-140).
+CoreRulesTest::violations/BR-44 with an allowance next to it	BR-44	fatal	BT-144	line 1, charge #2	The invoice line charge has neither a reason (BT-144) nor a reason code (BT-145).
+CoreRulesTest::violations/BR-44 with an allowance next to it	BR-CO-24	fatal	BT-144	line 1, charge #2	The invoice line charge has neither a reason (BT-144) nor a reason code (BT-145).
+CalculationRulesTest::violations/BR-CO-03 VAT point date and its code	BR-CO-03	fatal	BT-7	-	The VAT point date (BT-7, 2026-11-30) and the VAT point date code (BT-8, 35) are both given; use one.
+CalculationRulesTest::violations/BR-CO-04 line without VAT category	BR-CO-04	fatal	BT-151	line 1	The invoice line has no VAT category code (BT-151).
+CalculationRulesTest::violations/BR-CO-04 line without VAT category	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 90.00 (a difference below 1 is accepted).
+CalculationRulesTest::violations/BR-CO-09 seller VAT identifier without country prefix	BR-CO-09	fatal	BT-31	-	The seller VAT identifier (BT-31) "2021234567" does not start with an ISO 3166-1 alpha-2 country code.
+CalculationRulesTest::violations/BR-CO-09 buyer VAT identifier with an unknown prefix	BR-CO-09	fatal	BT-48	-	The buyer VAT identifier (BT-48) "XX2029876541" does not start with an ISO 3166-1 alpha-2 country code.
+CalculationRulesTest::violations/BR-CO-09 tax representative VAT identifier in lower case	BR-18	fatal	BT-62	-	The seller tax representative (BG-11) has no name (BT-62).
+CalculationRulesTest::violations/BR-CO-09 tax representative VAT identifier in lower case	BR-CO-09	fatal	BT-63	-	The seller tax representative VAT identifier (BT-63) "sk2120000006" does not start with an ISO 3166-1 alpha-2 country code.
+CalculationRulesTest::violations/BR-CO-09 Greek VAT prefix EL, which the 1.3.17 list dropped	BR-CO-09	fatal	BT-31	-	The seller VAT identifier (BT-31) "EL123456789" does not start with an ISO 3166-1 alpha-2 country code.
+CalculationRulesTest::violations/BR-CO-10 line net total missing	BR-12	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is missing.
+CalculationRulesTest::violations/BR-CO-10 line net total missing	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is missing, but the line net amounts (BT-131) add up to 295.00.
+CalculationRulesTest::violations/BR-CO-10 line net total missing	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) missing - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = ?.
+CalculationRulesTest::violations/BR-CO-11 allowance total missing while there are allowances	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 15.00.
+CalculationRulesTest::violations/BR-CO-11 allowance total missing while there are allowances	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 356.70, but total without VAT (BT-109) 305.00 + VAT (BT-110) 66.70 = 371.70.
+CalculationRulesTest::violations/BR-CO-13 uses the stated line net total	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 296.00, but the line net amounts (BT-131) add up to 295.00.
+CalculationRulesTest::violations/BR-CO-13 uses the stated line net total	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) 296.00 - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = 291.00.
+CalculationRulesTest::violations/BR-CO-15 total without VAT missing	BR-13	fatal	BT-109	-	The invoice total amount without VAT (BT-109) is missing.
+CalculationRulesTest::violations/BR-CO-15 total without VAT missing	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is missing, but line net amounts (BT-106) 295.00 - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = 290.00.
+CalculationRulesTest::violations/BR-CO-15 total without VAT missing	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 356.70, but total without VAT (BT-109) missing + VAT (BT-110) 66.70 = ?.
+CalculationRulesTest::violations/BR-CO-16 amount due missing	BR-15	fatal	BT-115	-	The amount due for payment (BT-115) is missing.
+CalculationRulesTest::violations/BR-CO-16 amount due missing	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is missing, but total with VAT (BT-112) 356.70 - paid (BT-113) 6.70 + rounding (BT-114) 0.00 does not give it.
+CalculationRulesTest::violations/BR-CO-17 VAT amount missing	BR-46	fatal	BT-117	VAT breakdown S 23%	The VAT breakdown has no VAT amount (BT-117).
+CalculationRulesTest::violations/BR-CO-17 VAT amount missing	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 66.70, but the VAT breakdown amounts (BT-117) add up to 0.00.
+CalculationRulesTest::violations/BR-CO-17 VAT amount missing	BR-CO-17	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) is missing, but taxable amount 290.00 x 23% = 66.70.
+CalculationRulesTest::violations/BR-CO-17 VAT amount missing	BR-S-09	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) for category S ("Standard rated") is missing, but taxable amount 290.00 x 23% = 66.70.
+CalculationRulesTest::violations/BR-CO-17 no rate and VAT above half a unit	BR-48	fatal	BT-119	VAT breakdown S	The VAT breakdown of category S has no VAT rate (BT-119); only category O ("not subject to VAT") may omit it.
+CalculationRulesTest::violations/BR-CO-17 no rate and VAT above half a unit	BR-CO-17	fatal	BT-117	VAT breakdown S	The VAT amount (BT-117) is 66.70, but at no VAT rate it must round to 0.
+CalculationRulesTest::violations/BR-CO-26 only a SEPA creditor identifier	BR-CO-26	fatal	BT-29	-	The seller has no identifier (BT-29), legal registration identifier (BT-30) or VAT identifier (BT-31); the buyer cannot identify them automatically.
+CalculationRulesTest::violations/BR-CO-26 only a SEPA creditor identifier	BR-S-02	fatal	BT-31	-	The invoice has an invoice line in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+CalculationRulesTest::violations/BR-CO-26 only a SEPA creditor identifier	BR-S-03	fatal	BT-31	-	The invoice has a document level allowance in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+CalculationRulesTest::violations/BR-CO-26 only a SEPA creditor identifier	BR-S-04	fatal	BT-31	-	The invoice has a document level charge in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+CalculationRulesTest::violations/BR-CO-10 line net total off by one cent	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 295.01, but the line net amounts (BT-131) add up to 295.00.
+CalculationRulesTest::violations/BR-CO-10 line net total off by one cent	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) 295.01 - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = 290.01.
+CalculationRulesTest::violations/BR-CO-11 allowance total wrong	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is 14.00, but the allowance amounts (BT-92) add up to 15.00.
+CalculationRulesTest::violations/BR-CO-11 allowance total wrong	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) 295.00 - allowances (BT-107) 14.00 + charges (BT-108) 10.00 = 291.00.
+CalculationRulesTest::violations/BR-CO-12 charge total wrong	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is 11.00, but the charge amounts (BT-99) add up to 10.00.
+CalculationRulesTest::violations/BR-CO-12 charge total wrong	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) 295.00 - allowances (BT-107) 15.00 + charges (BT-108) 11.00 = 291.00.
+CalculationRulesTest::violations/BR-CO-13 total without VAT wrong	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 291.00, but line net amounts (BT-106) 295.00 - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = 290.00.
+CalculationRulesTest::violations/BR-CO-13 total without VAT wrong	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 356.70, but total without VAT (BT-109) 291.00 + VAT (BT-110) 66.70 = 357.70.
+CalculationRulesTest::violations/BR-CO-13 allowance not subtracted	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 15.00.
+CalculationRulesTest::violations/BR-CO-13 allowance not subtracted	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) 295.00 - allowances (BT-107) 0 + charges (BT-108) 10.00 = 305.00.
+CalculationRulesTest::violations/BR-CO-14 VAT total differs from the breakdown	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 66.71, but the VAT breakdown amounts (BT-117) add up to 66.70.
+CalculationRulesTest::violations/BR-CO-14 VAT total differs from the breakdown	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 356.70, but total without VAT (BT-109) 290.00 + VAT (BT-110) 66.71 = 356.71.
+CalculationRulesTest::violations/BR-CO-15 total with VAT wrong	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is 350.00, but total with VAT (BT-112) 356.71 - paid (BT-113) 6.70 + rounding (BT-114) 0.00 does not give it.
+CalculationRulesTest::violations/BR-CO-15 total with VAT wrong	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 356.71, but total without VAT (BT-109) 290.00 + VAT (BT-110) 66.70 = 356.70.
+CalculationRulesTest::violations/BR-CO-16 amount due ignores the prepayment	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is 356.70, but total with VAT (BT-112) 356.70 - paid (BT-113) 6.70 + rounding (BT-114) 0.00 does not give it.
+CalculationRulesTest::violations/BR-CO-17 VAT one unit off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 66.70, but the VAT breakdown amounts (BT-117) add up to 67.70.
+CalculationRulesTest::violations/BR-CO-17 VAT one unit off	BR-CO-17	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) is 67.70, but taxable amount 290.00 x 23% = 66.70.
+CalculationRulesTest::violations/BR-CO-17 VAT one unit off	BR-S-09	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) for category S ("Standard rated") is 67.70, but taxable amount 290.00 x 23% = 66.70.
+CalculationRulesTest::violations/BR-CO-17 VAT on a zero rate	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.50.
+CalculationRulesTest::violations/BR-CO-17 VAT on a zero rate	BR-CO-17	fatal	BT-117	VAT breakdown Z 0%	The VAT amount (BT-117) is 0.50, but at a VAT rate of 0% it must round to 0.
+CalculationRulesTest::violations/BR-CO-17 VAT on a zero rate	BR-Z-09	fatal	BT-117	VAT breakdown Z 0%	The VAT amount (BT-117) for category Z ("Zero rated") must be 0, but is 0.50.
+CalculationRulesTest::violations/BR-CO-18 no VAT breakdown	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+CalculationRulesTest::violations/BR-CO-18 no VAT breakdown	BR-S-01	fatal	BG-23	-	Lines, allowances or charges use category S ("Standard rated"), so the VAT breakdown (BG-23) must contain a row of that category.
+CalculationRulesTest::violations/BR-CO-19 empty invoicing period	BR-CO-19	fatal	BG-14	-	The invoicing period (BG-14) has neither a start (BT-73) nor an end date (BT-74).
+CalculationRulesTest::violations/BR-CO-20 empty line period	BR-CO-20	fatal	BG-26	line 1	The invoice line period (BG-26) has neither a start (BT-134) nor an end date (BT-135).
+CalculationRulesTest::violations/BR-CO-21 allowance without reason	BR-33	fatal	BT-97	document allowance #1	The document level allowance has neither a reason nor a reason code.
+CalculationRulesTest::violations/BR-CO-21 allowance without reason	BR-CO-21	fatal	BT-97	document allowance #1	The document level allowance has neither a reason (BT-97) nor a reason code (BT-98).
+CalculationRulesTest::violations/BR-CO-22 charge without reason	BR-38	fatal	BT-104	document charge #2	The document level charge has neither a reason nor a reason code.
+CalculationRulesTest::violations/BR-CO-22 charge without reason	BR-CO-22	fatal	BT-104	document charge #2	The document level charge has neither a reason (BT-104) nor a reason code (BT-105).
+CalculationRulesTest::violations/BR-CO-23 line allowance without reason	BR-42	fatal	BT-139	line 1, allowance #1	The invoice line allowance has neither a reason (BT-139) nor a reason code (BT-140).
+CalculationRulesTest::violations/BR-CO-23 line allowance without reason	BR-CO-23	fatal	BT-139	line 1, allowance #1	The invoice line allowance has neither a reason (BT-139) nor a reason code (BT-140).
+CalculationRulesTest::violations/BR-CO-23 line allowance without reason	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 1 + charges 0.00 - allowances 1.00 = 199.00.
+CalculationRulesTest::violations/BR-CO-24 line charge without reason	BR-44	fatal	BT-144	line 1, charge #1	The invoice line charge has neither a reason (BT-144) nor a reason code (BT-145).
+CalculationRulesTest::violations/BR-CO-24 line charge without reason	BR-CO-24	fatal	BT-144	line 1, charge #1	The invoice line charge has neither a reason (BT-144) nor a reason code (BT-145).
+CalculationRulesTest::violations/BR-CO-24 line charge without reason	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 1 + charges 1.00 - allowances 0.00 = 201.00.
+CalculationRulesTest::violations/BR-CO-26 seller cannot be identified	BR-CO-26	fatal	BT-29	-	The seller has no identifier (BT-29), legal registration identifier (BT-30) or VAT identifier (BT-31); the buyer cannot identify them automatically.
+CalculationRulesTest::violations/BR-CO-26 seller cannot be identified	BR-S-02	fatal	BT-31	-	The invoice has an invoice line in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+CalculationRulesTest::violations/BR-CO-26 seller cannot be identified	BR-S-03	fatal	BT-31	-	The invoice has a document level allowance in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+CalculationRulesTest::violations/BR-CO-26 seller cannot be identified	BR-S-04	fatal	BT-31	-	The invoice has a document level charge in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+CalculationRulesTest::acceptedDifferences/VAT 99 cents above the rounded product	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 66.70, but the VAT breakdown amounts (BT-117) add up to 67.69.
+CalculationRulesTest::acceptedDifferences/VAT 99 cents below the rounded product	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 66.70, but the VAT breakdown amounts (BT-117) add up to 65.71.
+CalculationRulesTest::acceptedDifferences/negative amounts of a corrective invoice	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 23.00, but the VAT breakdown amounts (BT-117) add up to -23.00.
+CalculationRulesTest::acceptedDifferences/negative amounts of a corrective invoice	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is -100.00, but line net amounts + charges - allowances in it add up to 100.00 (a difference below 1 is accepted).
+CalculationRulesTest::acceptedDifferences/VAT of a rate that rounds to zero	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.49.
+CalculationRulesTest::acceptedDifferences/VAT of a rate that rounds to zero	BR-Z-09	fatal	BT-117	VAT breakdown Z 0.4%	The VAT amount (BT-117) for category Z ("Zero rated") must be 0, but is 0.49.
+CalculationRulesTest::acceptedDifferences/VAT of a zero rate below half a cent unit	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.49.
+CalculationRulesTest::acceptedDifferences/VAT of a zero rate below half a cent unit	BR-Z-09	fatal	BT-117	VAT breakdown Z 0%	The VAT amount (BT-117) for category Z ("Zero rated") must be 0, but is 0.49.
+VatCategoryRulesTest::violations/BR-S-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-S-01 no breakdown row	BR-S-01	fatal	BG-23	-	Lines, allowances or charges use category S ("Standard rated"), so the VAT breakdown (BG-23) must contain a row of that category.
+VatCategoryRulesTest::violations/BR-S-02 line without the identifiers	BR-S-02	fatal	BT-31	-	The invoice has an invoice line in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-S-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-S-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-S-03 allowance without the identifiers	BR-S-02	fatal	BT-31	-	The invoice has an invoice line in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-S-03 allowance without the identifiers	BR-S-03	fatal	BT-31	-	The invoice has a document level allowance in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-S-03 allowance without the identifiers	BR-S-04	fatal	BT-31	-	The invoice has a document level charge in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-S-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-S-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-S-04 charge without the identifiers	BR-S-02	fatal	BT-31	-	The invoice has an invoice line in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-S-04 charge without the identifiers	BR-S-03	fatal	BT-31	-	The invoice has a document level allowance in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-S-04 charge without the identifiers	BR-S-04	fatal	BT-31	-	The invoice has a document level charge in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-S-05 wrong line rate	BR-S-05	fatal	BT-152	line 1	In category S ("Standard rated") the invoiced item VAT rate (BT-152) must be greater than zero, but is 0%.
+VatCategoryRulesTest::violations/BR-S-05 wrong line rate	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 100.00, but line net amounts + charges - allowances in it add up to 0 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-S-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-S-06 wrong allowance rate	BR-S-06	fatal	BT-96	document allowance #1	In category S ("Standard rated") the document level allowance VAT rate (BT-96) must be greater than zero, but is 0%.
+VatCategoryRulesTest::violations/BR-S-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-S-07 wrong charge rate	BR-S-07	fatal	BT-103	document charge #1	In category S ("Standard rated") the document level charge VAT rate (BT-103) must be greater than zero, but is 0%.
+VatCategoryRulesTest::violations/BR-S-08 taxable amount off	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 99.00, but line net amounts + charges - allowances in it add up to 100.00 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-S-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 23.00, but the VAT breakdown amounts (BT-117) add up to 25.00.
+VatCategoryRulesTest::violations/BR-S-09 VAT amount off	BR-CO-17	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) is 25.00, but taxable amount 100.00 x 23% = 23.00.
+VatCategoryRulesTest::violations/BR-S-09 VAT amount off	BR-S-09	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) for category S ("Standard rated") is 25.00, but taxable amount 100.00 x 23% = 23.00.
+VatCategoryRulesTest::violations/BR-S-10 exemption reason	BR-S-10	fatal	BT-121	VAT breakdown S 23%	The VAT breakdown for category S ("Standard rated") must not have an exemption reason, but has "VATEX-EU-79-C".
+VatCategoryRulesTest::violations/BR-Z-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-Z-01 no breakdown row	BR-Z-01	fatal	BG-23	-	The invoice uses category Z ("Zero rated"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 0.
+VatCategoryRulesTest::violations/BR-Z-01 two breakdown rows	BR-Z-01	fatal	BG-23	-	The invoice uses category Z ("Zero rated"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 2.
+VatCategoryRulesTest::violations/BR-Z-02 line without the identifiers	BR-Z-02	fatal	BT-31	-	The invoice has an invoice line in category Z ("Zero rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-Z-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-Z-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-Z-03 allowance without the identifiers	BR-Z-02	fatal	BT-31	-	The invoice has an invoice line in category Z ("Zero rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-Z-03 allowance without the identifiers	BR-Z-03	fatal	BT-31	-	The invoice has a document level allowance in category Z ("Zero rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-Z-03 allowance without the identifiers	BR-Z-04	fatal	BT-31	-	The invoice has a document level charge in category Z ("Zero rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-Z-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-Z-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-Z-04 charge without the identifiers	BR-Z-02	fatal	BT-31	-	The invoice has an invoice line in category Z ("Zero rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-Z-04 charge without the identifiers	BR-Z-03	fatal	BT-31	-	The invoice has a document level allowance in category Z ("Zero rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-Z-04 charge without the identifiers	BR-Z-04	fatal	BT-31	-	The invoice has a document level charge in category Z ("Zero rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-Z-05 wrong line rate	BR-Z-05	fatal	BT-152	line 1	In category Z ("Zero rated") the invoiced item VAT rate (BT-152) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-Z-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-Z-06 wrong allowance rate	BR-Z-06	fatal	BT-96	document allowance #1	In category Z ("Zero rated") the document level allowance VAT rate (BT-96) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-Z-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-Z-07 wrong charge rate	BR-Z-07	fatal	BT-103	document charge #1	In category Z ("Zero rated") the document level charge VAT rate (BT-103) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-Z-08 taxable amount off	BR-Z-08	fatal	BT-116	VAT breakdown Z 0%	The taxable amount (BT-116) for category Z ("Zero rated") is 99.00, but line net amounts + charges - allowances in it add up to 100.00.
+VatCategoryRulesTest::violations/BR-Z-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.01.
+VatCategoryRulesTest::violations/BR-Z-09 VAT amount off	BR-Z-09	fatal	BT-117	VAT breakdown Z 0%	The VAT amount (BT-117) for category Z ("Zero rated") must be 0, but is 0.01.
+VatCategoryRulesTest::violations/BR-Z-10 exemption reason	BR-Z-10	fatal	BT-121	VAT breakdown Z 0%	The VAT breakdown for category Z ("Zero rated") must not have an exemption reason, but has "VATEX-EU-79-C".
+VatCategoryRulesTest::violations/BR-E-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-E-01 no breakdown row	BR-E-01	fatal	BG-23	-	The invoice uses category E ("Exempt from VAT"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 0.
+VatCategoryRulesTest::violations/BR-E-01 two breakdown rows	BR-E-01	fatal	BG-23	-	The invoice uses category E ("Exempt from VAT"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 2.
+VatCategoryRulesTest::violations/BR-E-02 line without the identifiers	BR-E-02	fatal	BT-31	-	The invoice has an invoice line in category E ("Exempt from VAT"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-E-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-E-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-E-03 allowance without the identifiers	BR-E-02	fatal	BT-31	-	The invoice has an invoice line in category E ("Exempt from VAT"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-E-03 allowance without the identifiers	BR-E-03	fatal	BT-31	-	The invoice has a document level allowance in category E ("Exempt from VAT"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-E-03 allowance without the identifiers	BR-E-04	fatal	BT-31	-	The invoice has a document level charge in category E ("Exempt from VAT"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-E-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-E-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-E-04 charge without the identifiers	BR-E-02	fatal	BT-31	-	The invoice has an invoice line in category E ("Exempt from VAT"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-E-04 charge without the identifiers	BR-E-03	fatal	BT-31	-	The invoice has a document level allowance in category E ("Exempt from VAT"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-E-04 charge without the identifiers	BR-E-04	fatal	BT-31	-	The invoice has a document level charge in category E ("Exempt from VAT"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-E-05 wrong line rate	BR-E-05	fatal	BT-152	line 1	In category E ("Exempt from VAT") the invoiced item VAT rate (BT-152) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-E-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-E-06 wrong allowance rate	BR-E-06	fatal	BT-96	document allowance #1	In category E ("Exempt from VAT") the document level allowance VAT rate (BT-96) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-E-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-E-07 wrong charge rate	BR-E-07	fatal	BT-103	document charge #1	In category E ("Exempt from VAT") the document level charge VAT rate (BT-103) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-E-08 taxable amount off	BR-E-08	fatal	BT-116	VAT breakdown E 0%	The taxable amount (BT-116) for category E ("Exempt from VAT") is 99.00, but line net amounts + charges - allowances in it add up to 100.00.
+VatCategoryRulesTest::violations/BR-E-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.01.
+VatCategoryRulesTest::violations/BR-E-09 VAT amount off	BR-E-09	fatal	BT-117	VAT breakdown E 0%	The VAT amount (BT-117) for category E ("Exempt from VAT") must be 0, but is 0.01.
+VatCategoryRulesTest::violations/BR-E-10 exemption reason	BR-E-10	fatal	BT-121	VAT breakdown E 0%	The VAT breakdown for category E ("Exempt from VAT") needs an exemption reason code (BT-121) or text (BT-120).
+VatCategoryRulesTest::violations/BR-AE-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-AE-01 no breakdown row	BR-AE-01	fatal	BG-23	-	The invoice uses category AE ("Reverse charge"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 0.
+VatCategoryRulesTest::violations/BR-AE-01 two breakdown rows	BR-AE-01	fatal	BG-23	-	The invoice uses category AE ("Reverse charge"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 2.
+VatCategoryRulesTest::violations/BR-AE-02 line without the identifiers	BR-AE-02	fatal	BT-31	-	The invoice has an invoice line in category AE ("Reverse charge"), so a seller identifier (BT-31, BT-32 or BT-63) and the buyer VAT identifier (BT-48) or legal registration identifier (BT-47) are required.
+VatCategoryRulesTest::violations/BR-AE-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-AE-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-AE-03 allowance without the identifiers	BR-AE-02	fatal	BT-31	-	The invoice has an invoice line in category AE ("Reverse charge"), so a seller identifier (BT-31, BT-32 or BT-63) and the buyer VAT identifier (BT-48) or legal registration identifier (BT-47) are required.
+VatCategoryRulesTest::violations/BR-AE-03 allowance without the identifiers	BR-AE-03	fatal	BT-31	-	The invoice has a document level allowance in category AE ("Reverse charge"), so a seller identifier (BT-31, BT-32 or BT-63) and the buyer VAT identifier (BT-48) or legal registration identifier (BT-47) are required.
+VatCategoryRulesTest::violations/BR-AE-03 allowance without the identifiers	BR-AE-04	fatal	BT-31	-	The invoice has a document level charge in category AE ("Reverse charge"), so a seller identifier (BT-31, BT-32 or BT-63) and the buyer VAT identifier (BT-48) or legal registration identifier (BT-47) are required.
+VatCategoryRulesTest::violations/BR-AE-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-AE-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-AE-04 charge without the identifiers	BR-AE-02	fatal	BT-31	-	The invoice has an invoice line in category AE ("Reverse charge"), so a seller identifier (BT-31, BT-32 or BT-63) and the buyer VAT identifier (BT-48) or legal registration identifier (BT-47) are required.
+VatCategoryRulesTest::violations/BR-AE-04 charge without the identifiers	BR-AE-03	fatal	BT-31	-	The invoice has a document level allowance in category AE ("Reverse charge"), so a seller identifier (BT-31, BT-32 or BT-63) and the buyer VAT identifier (BT-48) or legal registration identifier (BT-47) are required.
+VatCategoryRulesTest::violations/BR-AE-04 charge without the identifiers	BR-AE-04	fatal	BT-31	-	The invoice has a document level charge in category AE ("Reverse charge"), so a seller identifier (BT-31, BT-32 or BT-63) and the buyer VAT identifier (BT-48) or legal registration identifier (BT-47) are required.
+VatCategoryRulesTest::violations/BR-AE-05 wrong line rate	BR-AE-05	fatal	BT-152	line 1	In category AE ("Reverse charge") the invoiced item VAT rate (BT-152) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-AE-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-AE-06 wrong allowance rate	BR-AE-06	fatal	BT-96	document allowance #1	In category AE ("Reverse charge") the document level allowance VAT rate (BT-96) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-AE-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-AE-07 wrong charge rate	BR-AE-07	fatal	BT-103	document charge #1	In category AE ("Reverse charge") the document level charge VAT rate (BT-103) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-AE-08 taxable amount off	BR-AE-08	fatal	BT-116	VAT breakdown AE 0%	The taxable amount (BT-116) for category AE ("Reverse charge") is 99.00, but line net amounts + charges - allowances in it add up to 100.00.
+VatCategoryRulesTest::violations/BR-AE-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.01.
+VatCategoryRulesTest::violations/BR-AE-09 VAT amount off	BR-AE-09	fatal	BT-117	VAT breakdown AE 0%	The VAT amount (BT-117) for category AE ("Reverse charge") must be 0, but is 0.01.
+VatCategoryRulesTest::violations/BR-AE-10 exemption reason	BR-AE-10	fatal	BT-121	VAT breakdown AE 0%	The VAT breakdown for category AE ("Reverse charge") needs an exemption reason code (BT-121) or text (BT-120).
+VatCategoryRulesTest::violations/BR-IC-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-IC-01 no breakdown row	BR-IC-01	fatal	BG-23	-	The invoice uses category K ("Intra-community supply"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 0.
+VatCategoryRulesTest::violations/BR-IC-01 two breakdown rows	BR-IC-01	fatal	BG-23	-	The invoice uses category K ("Intra-community supply"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 2.
+VatCategoryRulesTest::violations/BR-IC-02 line without the identifiers	BR-IC-02	fatal	BT-31	-	The invoice has an invoice line in category K ("Intra-community supply"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63), and the buyer VAT identifier (BT-48), are required.
+VatCategoryRulesTest::violations/BR-IC-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IC-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IC-03 allowance without the identifiers	BR-IC-02	fatal	BT-31	-	The invoice has an invoice line in category K ("Intra-community supply"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63), and the buyer VAT identifier (BT-48), are required.
+VatCategoryRulesTest::violations/BR-IC-03 allowance without the identifiers	BR-IC-03	fatal	BT-31	-	The invoice has a document level allowance in category K ("Intra-community supply"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63), and the buyer VAT identifier (BT-48), are required.
+VatCategoryRulesTest::violations/BR-IC-03 allowance without the identifiers	BR-IC-04	fatal	BT-31	-	The invoice has a document level charge in category K ("Intra-community supply"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63), and the buyer VAT identifier (BT-48), are required.
+VatCategoryRulesTest::violations/BR-IC-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IC-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IC-04 charge without the identifiers	BR-IC-02	fatal	BT-31	-	The invoice has an invoice line in category K ("Intra-community supply"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63), and the buyer VAT identifier (BT-48), are required.
+VatCategoryRulesTest::violations/BR-IC-04 charge without the identifiers	BR-IC-03	fatal	BT-31	-	The invoice has a document level allowance in category K ("Intra-community supply"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63), and the buyer VAT identifier (BT-48), are required.
+VatCategoryRulesTest::violations/BR-IC-04 charge without the identifiers	BR-IC-04	fatal	BT-31	-	The invoice has a document level charge in category K ("Intra-community supply"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63), and the buyer VAT identifier (BT-48), are required.
+VatCategoryRulesTest::violations/BR-IC-05 wrong line rate	BR-IC-05	fatal	BT-152	line 1	In category K ("Intra-community supply") the invoiced item VAT rate (BT-152) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-IC-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IC-06 wrong allowance rate	BR-IC-06	fatal	BT-96	document allowance #1	In category K ("Intra-community supply") the document level allowance VAT rate (BT-96) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-IC-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IC-07 wrong charge rate	BR-IC-07	fatal	BT-103	document charge #1	In category K ("Intra-community supply") the document level charge VAT rate (BT-103) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-IC-08 taxable amount off	BR-IC-08	fatal	BT-116	VAT breakdown K 0%	The taxable amount (BT-116) for category K ("Intra-community supply") is 99.00, but line net amounts + charges - allowances in it add up to 100.00.
+VatCategoryRulesTest::violations/BR-IC-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.01.
+VatCategoryRulesTest::violations/BR-IC-09 VAT amount off	BR-IC-09	fatal	BT-117	VAT breakdown K 0%	The VAT amount (BT-117) for category K ("Intra-community supply") must be 0, but is 0.01.
+VatCategoryRulesTest::violations/BR-IC-10 exemption reason	BR-IC-10	fatal	BT-121	VAT breakdown K 0%	The VAT breakdown for category K ("Intra-community supply") needs an exemption reason code (BT-121) or text (BT-120).
+VatCategoryRulesTest::violations/BR-G-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-G-01 no breakdown row	BR-G-01	fatal	BG-23	-	The invoice uses category G ("Export outside the EU"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 0.
+VatCategoryRulesTest::violations/BR-G-01 two breakdown rows	BR-G-01	fatal	BG-23	-	The invoice uses category G ("Export outside the EU"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 2.
+VatCategoryRulesTest::violations/BR-G-02 line without the identifiers	BR-G-02	fatal	BT-31	-	The invoice has an invoice line in category G ("Export outside the EU"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-G-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-G-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-G-03 allowance without the identifiers	BR-G-02	fatal	BT-31	-	The invoice has an invoice line in category G ("Export outside the EU"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-G-03 allowance without the identifiers	BR-G-03	fatal	BT-31	-	The invoice has a document level allowance in category G ("Export outside the EU"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-G-03 allowance without the identifiers	BR-G-04	fatal	BT-31	-	The invoice has a document level charge in category G ("Export outside the EU"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-G-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-G-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-G-04 charge without the identifiers	BR-G-02	fatal	BT-31	-	The invoice has an invoice line in category G ("Export outside the EU"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-G-04 charge without the identifiers	BR-G-03	fatal	BT-31	-	The invoice has a document level allowance in category G ("Export outside the EU"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-G-04 charge without the identifiers	BR-G-04	fatal	BT-31	-	The invoice has a document level charge in category G ("Export outside the EU"), so the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-G-05 wrong line rate	BR-G-05	fatal	BT-152	line 1	In category G ("Export outside the EU") the invoiced item VAT rate (BT-152) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-G-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-G-06 wrong allowance rate	BR-G-06	fatal	BT-96	document allowance #1	In category G ("Export outside the EU") the document level allowance VAT rate (BT-96) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-G-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-G-07 wrong charge rate	BR-G-07	fatal	BT-103	document charge #1	In category G ("Export outside the EU") the document level charge VAT rate (BT-103) must be 0, but is 5%.
+VatCategoryRulesTest::violations/BR-G-08 taxable amount off	BR-G-08	fatal	BT-116	VAT breakdown G 0%	The taxable amount (BT-116) for category G ("Export outside the EU") is 99.00, but line net amounts + charges - allowances in it add up to 100.00.
+VatCategoryRulesTest::violations/BR-G-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.01.
+VatCategoryRulesTest::violations/BR-G-09 VAT amount off	BR-G-09	fatal	BT-117	VAT breakdown G 0%	The VAT amount (BT-117) for category G ("Export outside the EU") must be 0, but is 0.01.
+VatCategoryRulesTest::violations/BR-G-10 exemption reason	BR-G-10	fatal	BT-121	VAT breakdown G 0%	The VAT breakdown for category G ("Export outside the EU") needs an exemption reason code (BT-121) or text (BT-120).
+VatCategoryRulesTest::violations/BR-O-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-O-01 no breakdown row	BR-O-01	fatal	BG-23	-	The invoice uses category O ("Not subject to VAT"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 0.
+VatCategoryRulesTest::violations/BR-O-01 two breakdown rows	BR-O-01	fatal	BG-23	-	The invoice uses category O ("Not subject to VAT"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 2.
+VatCategoryRulesTest::violations/BR-O-02 line without the identifiers	BR-O-02	fatal	BT-31	-	The invoice has an invoice line in category O ("Not subject to VAT"), so the invoice must not carry a seller VAT identifier (BT-31), tax representative VAT identifier (BT-63) or buyer VAT identifier (BT-48).
+VatCategoryRulesTest::violations/BR-O-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-O-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-O-03 allowance without the identifiers	BR-O-02	fatal	BT-31	-	The invoice has an invoice line in category O ("Not subject to VAT"), so the invoice must not carry a seller VAT identifier (BT-31), tax representative VAT identifier (BT-63) or buyer VAT identifier (BT-48).
+VatCategoryRulesTest::violations/BR-O-03 allowance without the identifiers	BR-O-03	fatal	BT-31	-	The invoice has a document level allowance in category O ("Not subject to VAT"), so the invoice must not carry a seller VAT identifier (BT-31), tax representative VAT identifier (BT-63) or buyer VAT identifier (BT-48).
+VatCategoryRulesTest::violations/BR-O-03 allowance without the identifiers	BR-O-04	fatal	BT-31	-	The invoice has a document level charge in category O ("Not subject to VAT"), so the invoice must not carry a seller VAT identifier (BT-31), tax representative VAT identifier (BT-63) or buyer VAT identifier (BT-48).
+VatCategoryRulesTest::violations/BR-O-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-O-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-O-04 charge without the identifiers	BR-O-02	fatal	BT-31	-	The invoice has an invoice line in category O ("Not subject to VAT"), so the invoice must not carry a seller VAT identifier (BT-31), tax representative VAT identifier (BT-63) or buyer VAT identifier (BT-48).
+VatCategoryRulesTest::violations/BR-O-04 charge without the identifiers	BR-O-03	fatal	BT-31	-	The invoice has a document level allowance in category O ("Not subject to VAT"), so the invoice must not carry a seller VAT identifier (BT-31), tax representative VAT identifier (BT-63) or buyer VAT identifier (BT-48).
+VatCategoryRulesTest::violations/BR-O-04 charge without the identifiers	BR-O-04	fatal	BT-31	-	The invoice has a document level charge in category O ("Not subject to VAT"), so the invoice must not carry a seller VAT identifier (BT-31), tax representative VAT identifier (BT-63) or buyer VAT identifier (BT-48).
+VatCategoryRulesTest::violations/BR-O-05 wrong line rate	BR-O-05	fatal	BT-152	line 1	In category O ("Not subject to VAT") the invoiced item VAT rate (BT-152) must be absent, but is 0%.
+VatCategoryRulesTest::violations/BR-O-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-O-06 wrong allowance rate	BR-O-06	fatal	BT-96	document allowance #1	In category O ("Not subject to VAT") the document level allowance VAT rate (BT-96) must be absent, but is 0%.
+VatCategoryRulesTest::violations/BR-O-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-O-07 wrong charge rate	BR-O-07	fatal	BT-103	document charge #1	In category O ("Not subject to VAT") the document level charge VAT rate (BT-103) must be absent, but is 0%.
+VatCategoryRulesTest::violations/BR-O-08 taxable amount off	BR-O-08	fatal	BT-116	VAT breakdown O	The taxable amount (BT-116) for category O ("Not subject to VAT") is 99.00, but line net amounts + charges - allowances in it add up to 100.00.
+VatCategoryRulesTest::violations/BR-O-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 0.01.
+VatCategoryRulesTest::violations/BR-O-09 VAT amount off	BR-O-09	fatal	BT-117	VAT breakdown O	The VAT amount (BT-117) for category O ("Not subject to VAT") must be 0, but is 0.01.
+VatCategoryRulesTest::violations/BR-O-10 exemption reason	BR-O-10	fatal	BT-121	VAT breakdown O	The VAT breakdown for category O ("Not subject to VAT") needs an exemption reason code (BT-121) or text (BT-120).
+VatCategoryRulesTest::violations/BR-IG-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-IG-01 no breakdown row	BR-IG-01	fatal	BG-23	-	Lines, allowances or charges use category L ("IGIC (Canary Islands)"), so the VAT breakdown (BG-23) must contain a row of that category.
+VatCategoryRulesTest::violations/BR-IG-02 line without the identifiers	BR-IG-02	fatal	BT-31	-	The invoice has an invoice line in category L ("IGIC (Canary Islands)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IG-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IG-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IG-03 allowance without the identifiers	BR-IG-02	fatal	BT-31	-	The invoice has an invoice line in category L ("IGIC (Canary Islands)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IG-03 allowance without the identifiers	BR-IG-03	fatal	BT-31	-	The invoice has a document level allowance in category L ("IGIC (Canary Islands)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IG-03 allowance without the identifiers	BR-IG-04	fatal	BT-31	-	The invoice has a document level charge in category L ("IGIC (Canary Islands)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IG-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IG-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IG-04 charge without the identifiers	BR-IG-02	fatal	BT-31	-	The invoice has an invoice line in category L ("IGIC (Canary Islands)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IG-04 charge without the identifiers	BR-IG-03	fatal	BT-31	-	The invoice has a document level allowance in category L ("IGIC (Canary Islands)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IG-04 charge without the identifiers	BR-IG-04	fatal	BT-31	-	The invoice has a document level charge in category L ("IGIC (Canary Islands)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IG-05 wrong line rate	BR-IG-05	fatal	BT-152	line 1	In category L ("IGIC (Canary Islands)") the invoiced item VAT rate (BT-152) must be 0 or more, but is -1%.
+VatCategoryRulesTest::violations/BR-IG-05 wrong line rate	BR-IG-08	fatal	BT-116	VAT breakdown L 7%	The taxable amount (BT-116) for category L ("IGIC (Canary Islands)") at 7% is 100.00, but line net amounts + charges - allowances in it add up to 0 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-IG-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IG-06 wrong allowance rate	BR-IG-06	fatal	BT-96	document allowance #1	In category L ("IGIC (Canary Islands)") the document level allowance VAT rate (BT-96) must be 0 or more, but is -1%.
+VatCategoryRulesTest::violations/BR-IG-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IG-07 wrong charge rate	BR-IG-07	fatal	BT-103	document charge #1	In category L ("IGIC (Canary Islands)") the document level charge VAT rate (BT-103) must be 0 or more, but is -1%.
+VatCategoryRulesTest::violations/BR-IG-08 taxable amount off	BR-IG-08	fatal	BT-116	VAT breakdown L 7%	The taxable amount (BT-116) for category L ("IGIC (Canary Islands)") at 7% is 99.00, but line net amounts + charges - allowances in it add up to 100.00 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-IG-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 7.00, but the VAT breakdown amounts (BT-117) add up to 25.00.
+VatCategoryRulesTest::violations/BR-IG-09 VAT amount off	BR-CO-17	fatal	BT-117	VAT breakdown L 7%	The VAT amount (BT-117) is 25.00, but taxable amount 100.00 x 7% = 7.00.
+VatCategoryRulesTest::violations/BR-IG-09 VAT amount off	BR-IG-09	fatal	BT-117	VAT breakdown L 7%	The VAT amount (BT-117) for category L ("IGIC (Canary Islands)") is 25.00, but taxable amount 100.00 x 7% = 7.00.
+VatCategoryRulesTest::violations/BR-IG-10 exemption reason	BR-IG-10	fatal	BT-121	VAT breakdown L 7%	The VAT breakdown for category L ("IGIC (Canary Islands)") must not have an exemption reason, but has "VATEX-EU-79-C".
+VatCategoryRulesTest::violations/BR-IP-01 no breakdown row	BR-CO-18	fatal	BG-23	-	The invoice has no VAT breakdown (BG-23).
+VatCategoryRulesTest::violations/BR-IP-01 no breakdown row	BR-IP-01	fatal	BG-23	-	Lines, allowances or charges use category M ("IPSI (Ceuta and Melilla)"), so the VAT breakdown (BG-23) must contain a row of that category.
+VatCategoryRulesTest::violations/BR-IP-02 line without the identifiers	BR-IP-02	fatal	BT-31	-	The invoice has an invoice line in category M ("IPSI (Ceuta and Melilla)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IP-03 allowance without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IP-03 allowance without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IP-03 allowance without the identifiers	BR-IP-02	fatal	BT-31	-	The invoice has an invoice line in category M ("IPSI (Ceuta and Melilla)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IP-03 allowance without the identifiers	BR-IP-03	fatal	BT-31	-	The invoice has a document level allowance in category M ("IPSI (Ceuta and Melilla)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IP-03 allowance without the identifiers	BR-IP-04	fatal	BT-31	-	The invoice has a document level charge in category M ("IPSI (Ceuta and Melilla)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IP-04 charge without the identifiers	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IP-04 charge without the identifiers	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IP-04 charge without the identifiers	BR-IP-02	fatal	BT-31	-	The invoice has an invoice line in category M ("IPSI (Ceuta and Melilla)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IP-04 charge without the identifiers	BR-IP-03	fatal	BT-31	-	The invoice has a document level allowance in category M ("IPSI (Ceuta and Melilla)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IP-04 charge without the identifiers	BR-IP-04	fatal	BT-31	-	The invoice has a document level charge in category M ("IPSI (Ceuta and Melilla)"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-IP-05 wrong line rate	BR-IP-05	fatal	BT-152	line 1	In category M ("IPSI (Ceuta and Melilla)") the invoiced item VAT rate (BT-152) must be 0 or more, but is -1%.
+VatCategoryRulesTest::violations/BR-IP-05 wrong line rate	BR-IP-08	fatal	BT-116	VAT breakdown M 7%	The taxable amount (BT-116) for category M ("IPSI (Ceuta and Melilla)") at 7% is 100.00, but line net amounts + charges - allowances in it add up to 0 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-IP-06 wrong allowance rate	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IP-06 wrong allowance rate	BR-IP-06	fatal	BT-96	document allowance #1	In category M ("IPSI (Ceuta and Melilla)") the document level allowance VAT rate (BT-96) must be 0 or more, but is -1%.
+VatCategoryRulesTest::violations/BR-IP-07 wrong charge rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-IP-07 wrong charge rate	BR-IP-07	fatal	BT-103	document charge #1	In category M ("IPSI (Ceuta and Melilla)") the document level charge VAT rate (BT-103) must be 0 or more, but is -1%.
+VatCategoryRulesTest::violations/BR-IP-08 taxable amount off	BR-IP-08	fatal	BT-116	VAT breakdown M 7%	The taxable amount (BT-116) for category M ("IPSI (Ceuta and Melilla)") at 7% is 99.00, but line net amounts + charges - allowances in it add up to 100.00 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-IP-09 VAT amount off	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 7.00, but the VAT breakdown amounts (BT-117) add up to 25.00.
+VatCategoryRulesTest::violations/BR-IP-09 VAT amount off	BR-CO-17	fatal	BT-117	VAT breakdown M 7%	The VAT amount (BT-117) is 25.00, but taxable amount 100.00 x 7% = 7.00.
+VatCategoryRulesTest::violations/BR-IP-09 VAT amount off	BR-IP-09	fatal	BT-117	VAT breakdown M 7%	The VAT amount (BT-117) for category M ("IPSI (Ceuta and Melilla)") is 25.00, but taxable amount 100.00 x 7% = 7.00.
+VatCategoryRulesTest::violations/BR-IP-10 exemption reason	BR-IP-10	fatal	BT-121	VAT breakdown M 7%	The VAT breakdown for category M ("IPSI (Ceuta and Melilla)") must not have an exemption reason, but has "VATEX-EU-79-C".
+VatCategoryRulesTest::violations/BR-S-08 per rate: a second rate whose lines are missing	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 66.70, but the VAT breakdown amounts (BT-117) add up to 67.20.
+VatCategoryRulesTest::violations/BR-S-08 per rate: a second rate whose lines are missing	BR-S-08	fatal	BT-116	VAT breakdown S 5%	The taxable amount (BT-116) for category S ("Standard rated") at 5% is 10.00, but line net amounts + charges - allowances in it add up to 0 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-S-01 standard rated breakdown row without standard rated lines	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 66.70.
+VatCategoryRulesTest::violations/BR-S-01 standard rated breakdown row without standard rated lines	BR-S-01	fatal	BG-23	-	The VAT breakdown (BG-23) has a row of category S ("Standard rated"), but no line, allowance or charge uses that category.
+VatCategoryRulesTest::violations/BR-S-01 standard rated breakdown row without standard rated lines	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 0 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-Z-01 two rows though only the breakdown uses the category	BR-Z-01	fatal	BG-23	-	The invoice uses category Z ("Zero rated"), so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains 2.
+VatCategoryRulesTest::violations/BR-Z-01 two rows though only the breakdown uses the category	BR-Z-08	fatal	BT-116	VAT breakdown Z 0%	The taxable amount (BT-116) for category Z ("Zero rated") is 100.00, but line net amounts + charges - allowances in it add up to 0.
+VatCategoryRulesTest::violations/BR-Z-01 two rows though only the breakdown uses the category	BR-Z-08	fatal	BT-116	VAT breakdown Z 0%	The taxable amount (BT-116) for category Z ("Zero rated") is 100.00, but line net amounts + charges - allowances in it add up to 0.
+VatCategoryRulesTest::violations/BR-S-08 taxable amount one unit off at its rate	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 101.00, but line net amounts + charges - allowances in it add up to 100.00 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-S-09 VAT amount missing	BR-46	fatal	BT-117	VAT breakdown S 23%	The VAT breakdown has no VAT amount (BT-117).
+VatCategoryRulesTest::violations/BR-S-09 VAT amount missing	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 23.00, but the VAT breakdown amounts (BT-117) add up to 0.00.
+VatCategoryRulesTest::violations/BR-S-09 VAT amount missing	BR-CO-17	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) is missing, but taxable amount 100.00 x 23% = 23.00.
+VatCategoryRulesTest::violations/BR-S-09 VAT amount missing	BR-S-09	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) for category S ("Standard rated") is missing, but taxable amount 100.00 x 23% = 23.00.
+VatCategoryRulesTest::violations/BR-Z-09 VAT amount missing	BR-46	fatal	BT-117	VAT breakdown Z 0%	The VAT breakdown has no VAT amount (BT-117).
+VatCategoryRulesTest::violations/BR-Z-09 VAT amount missing	BR-CO-17	fatal	BT-117	VAT breakdown Z 0%	The VAT amount (BT-117) is missing, but at a VAT rate of 0% it must round to 0.
+VatCategoryRulesTest::violations/BR-Z-09 VAT amount missing	BR-Z-09	fatal	BT-117	VAT breakdown Z 0%	The VAT amount (BT-117) for category Z ("Zero rated") must be 0, but is missing.
+VatCategoryRulesTest::violations/BR-Z-08 breakdown row of an invoice without lines	BR-16	fatal	BG-25	-	The invoice has no invoice line (BG-25).
+VatCategoryRulesTest::violations/BR-Z-08 breakdown row of an invoice without lines	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 100.00, but the line net amounts (BT-131) add up to 0.00.
+VatCategoryRulesTest::violations/BR-Z-08 breakdown row of an invoice without lines	BR-Z-08	fatal	BT-116	VAT breakdown Z 0%	The taxable amount (BT-116) for category Z ("Zero rated") is 100.00, but line net amounts + charges - allowances in it add up to 0.
+VatCategoryRulesTest::violations/BR-S-05 missing line rate	BR-S-05	fatal	BT-152	line 1	In category S ("Standard rated") the invoiced item VAT rate (BT-152) must be greater than zero, but is missing.
+VatCategoryRulesTest::violations/BR-S-05 missing line rate	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 90.00 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-IC-11 no delivery date or period	BR-IC-11	fatal	BT-72	-	An intra-community supply (category K) needs the actual delivery date (BT-72) or the invoicing period (BG-14).
+VatCategoryRulesTest::violations/BR-IC-11 empty period	BR-CO-19	fatal	BG-14	-	The invoicing period (BG-14) has neither a start (BT-73) nor an end date (BT-74).
+VatCategoryRulesTest::violations/BR-IC-11 empty period	BR-IC-11	fatal	BT-72	-	An intra-community supply (category K) needs the actual delivery date (BT-72) or the invoicing period (BG-14).
+VatCategoryRulesTest::violations/BR-IC-11 empty period	BR-IC-12	fatal	BT-80	-	An intra-community supply (category K) needs the deliver-to country code (BT-80).
+VatCategoryRulesTest::violations/BR-IC-12 no deliver-to country	BR-IC-12	fatal	BT-80	-	An intra-community supply (category K) needs the deliver-to country code (BT-80).
+VatCategoryRulesTest::violations/BR-O-11 another breakdown row	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 0.00, but the VAT breakdown amounts (BT-117) add up to 23.00.
+VatCategoryRulesTest::violations/BR-O-11 another breakdown row	BR-S-01	fatal	BG-23	-	The VAT breakdown (BG-23) has a row of category S ("Standard rated"), but no line, allowance or charge uses that category.
+VatCategoryRulesTest::violations/BR-O-11 another breakdown row	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 100.00, but line net amounts + charges - allowances in it add up to 0 (a difference below 1 is accepted).
+VatCategoryRulesTest::violations/BR-O-11 another breakdown row	BR-O-11	fatal	BG-23	-	An invoice with category O ("not subject to VAT") must have no other VAT breakdown rows, but has 1.
+VatCategoryRulesTest::violations/BR-O-12 a standard rated line	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 100.00, but the line net amounts (BT-131) add up to 200.00.
+VatCategoryRulesTest::violations/BR-O-12 a standard rated line	BR-S-01	fatal	BG-23	-	Lines, allowances or charges use category S ("Standard rated"), so the VAT breakdown (BG-23) must contain a row of that category.
+VatCategoryRulesTest::violations/BR-O-12 a standard rated line	BR-S-02	fatal	BT-31	-	The invoice has an invoice line in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-O-12 a standard rated line	BR-O-12	fatal	BT-151	line 1	An invoice with category O ("not subject to VAT") must have only lines in category O, but this one is in S.
+VatCategoryRulesTest::violations/BR-O-13 a standard rated allowance	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 0.00.
+VatCategoryRulesTest::violations/BR-O-13 a standard rated allowance	BR-S-01	fatal	BG-23	-	Lines, allowances or charges use category S ("Standard rated"), so the VAT breakdown (BG-23) must contain a row of that category.
+VatCategoryRulesTest::violations/BR-O-13 a standard rated allowance	BR-S-03	fatal	BT-31	-	The invoice has a document level allowance in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-O-13 a standard rated allowance	BR-O-13	fatal	BT-95	document allowance #1	An invoice with category O ("not subject to VAT") must have only allowances and charges in category O, but this one is in S.
+VatCategoryRulesTest::violations/BR-O-14 a standard rated charge	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-O-14 a standard rated charge	BR-S-01	fatal	BG-23	-	Lines, allowances or charges use category S ("Standard rated"), so the VAT breakdown (BG-23) must contain a row of that category.
+VatCategoryRulesTest::violations/BR-O-14 a standard rated charge	BR-S-04	fatal	BT-31	-	The invoice has a document level charge in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+VatCategoryRulesTest::violations/BR-O-14 a standard rated charge	BR-O-14	fatal	BT-102	document charge #1	An invoice with category O ("not subject to VAT") must have only allowances and charges in category O, but this one is in S.
+VatCategoryRulesTest::violations/BR-B-01 split payment from a Slovak seller	BR-B-01	fatal	BT-151	-	Category B ("split payment") is only for domestic Italian invoices, but the invoice names the country SK.
+VatCategoryRulesTest::violations/BR-B-01 split payment delivered abroad	BR-B-01	fatal	BT-151	-	Category B ("split payment") is only for domestic Italian invoices, but the invoice names the country AT.
+VatCategoryRulesTest::violations/BR-B-01 split payment of goods of foreign origin	BR-B-01	fatal	BT-151	-	Category B ("split payment") is only for domestic Italian invoices, but the invoice names the country CN.
+VatCategoryRulesTest::violations/BR-B-02 split payment next to standard rate	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 0.00.
+VatCategoryRulesTest::violations/BR-B-02 split payment next to standard rate	BR-S-01	fatal	BG-23	-	Lines, allowances or charges use category S ("Standard rated"), so the VAT breakdown (BG-23) must contain a row of that category.
+VatCategoryRulesTest::violations/BR-B-02 split payment next to standard rate	BR-B-02	fatal	BT-151	-	An invoice using category B ("split payment") must not also use category S ("standard rated").
+CodeListRulesTest::violations/BR-CL-01 unknown type code	BR-CL-01	fatal	BT-3	-	The invoice type code (BT-3) "999" is not in the UNTDID 1001 codes EN 16931 accepts for an invoice.
+CodeListRulesTest::violations/BR-CL-01 unknown type code	PEPPOL-EN16931-P0100	fatal	BT-3	-	The invoice type code (BT-3) "999" is not allowed in Peppol BIS Billing.
+CodeListRulesTest::violations/BR-CL-01 credit note code on an invoice	BR-CL-01	fatal	BT-3	-	The invoice type code (BT-3) "381" is not in the UNTDID 1001 codes EN 16931 accepts for an invoice.
+CodeListRulesTest::violations/BR-CL-01 credit note code on an invoice	PEPPOL-EN16931-P0100	fatal	BT-3	-	The invoice type code (BT-3) "381" is not allowed in Peppol BIS Billing.
+CodeListRulesTest::violations/BR-CL-01 invoice code on a credit note	BR-CL-01	fatal	BT-3	-	The credit note type code (BT-3) "380" is not in the UNTDID 1001 codes EN 16931 accepts for a credit note.
+CodeListRulesTest::violations/BR-CL-01 invoice code on a credit note	PEPPOL-EN16931-P0101	fatal	BT-3	-	The credit note type code (BT-3) "380" is not allowed in Peppol BIS Billing (81, 83, 381, 396 or 532).
+CodeListRulesTest::violations/BR-CL-04 unknown currency	BR-CL-04	fatal	BT-5	-	The invoice currency code (BT-5) "EURO" is not in ISO 4217.
+CodeListRulesTest::violations/BR-CL-05 unknown VAT currency	BR-53	fatal	BT-111	-	The VAT accounting currency (BT-6) is SKK, but the VAT total in that currency (BT-111) is missing.
+CodeListRulesTest::violations/BR-CL-05 unknown VAT currency	BR-CL-05	fatal	BT-6	-	The VAT accounting currency code (BT-6) "SKK" is not in ISO 4217.
+CodeListRulesTest::violations/BR-CL-05 unknown VAT currency	PEPPOL-EN16931-R055	fatal	BT-111	-	The VAT accounting currency (BT-6) is SKK, but the VAT total in the accounting currency (BT-111) is missing, so the signs of BT-110 and BT-111 cannot be compared.
+CodeListRulesTest::violations/BR-CL-06 unknown VAT date code	BR-CL-06	fatal	BT-8	-	The VAT point date code (BT-8) "5" is not in UNTDID 2005 (3, 35 or 432).
+CodeListRulesTest::violations/BR-CL-06 unknown VAT date code	PEPPOL-EN16931-CL006	fatal	BT-8	-	The invoice period description code (BT-8) "5" is not one of 3, 35 or 432 (UNTDID 2005).
+CodeListRulesTest::violations/BR-CL-07 unknown invoiced object identifier scheme	BR-CL-07	fatal	BT-18	-	The invoiced object identifier scheme (BT-18-1) "XXA" is not in UNTDID 1153.
+CodeListRulesTest::violations/BR-CL-07 unknown line object identifier scheme	BR-CL-07	fatal	BT-128	line 1	The invoice line object identifier scheme (BT-128-1) "XXA" is not in UNTDID 1153.
+CodeListRulesTest::violations/BR-CL-07 line object scheme without the identifier	BR-CL-07	fatal	BT-128	line 2	The invoice line object identifier scheme (BT-128-1) "abt" is not in UNTDID 1153.
+CodeListRulesTest::violations/BR-CL-08 unknown note subject code	BR-CL-08	fatal	BT-21	note 1	The invoice note subject code (BT-21) "XYZ" is not in UNTDID 4451.
+CodeListRulesTest::violations/BR-CL-10 unknown seller identifier scheme	BR-CL-10	fatal	BT-29	-	The seller identifier scheme "9999" is not in ISO 6523 ICD.
+CodeListRulesTest::violations/BR-CL-10 unknown payee identifier scheme	BR-CL-10	fatal	BT-60	-	The payee identifier scheme "XYZ" is not in ISO 6523 ICD.
+CodeListRulesTest::violations/BR-CL-11 unknown legal identifier scheme	BR-CL-11	fatal	BT-47	-	The buyer legal registration identifier scheme "9950" is not in ISO 6523 ICD.
+CodeListRulesTest::violations/BR-CL-13 unknown classification scheme	BR-CL-13	fatal	BT-158	line 1	The item classification scheme (BT-158) "XX" is not in UNTDID 7143.
+CodeListRulesTest::violations/BR-CL-14 unknown seller country	BR-CL-14	fatal	BT-40	-	The seller country code (BT-40) "SVK" is not in ISO 3166-1 alpha-2.
+CodeListRulesTest::violations/BR-CL-14 unknown deliver-to country	BR-CL-14	fatal	BT-80	-	The deliver-to country code (BT-80) "EU" is not in ISO 3166-1 alpha-2.
+CodeListRulesTest::violations/BR-CL-15 unknown country of origin	BR-CL-15	fatal	BT-159	line 2	The item country of origin (BT-159) "UK" is not in ISO 3166-1 alpha-2.
+CodeListRulesTest::violations/BR-CL-16 unknown payment means	BR-CL-16	fatal	BT-81	-	The payment means type code (BT-81) "99" is not in UNTDID 4461.
+CodeListRulesTest::violations/BR-CL-17 unknown breakdown category	BR-S-01	fatal	BG-23	-	Lines, allowances or charges use category S ("Standard rated"), so the VAT breakdown (BG-23) must contain a row of that category.
+CodeListRulesTest::violations/BR-CL-17 unknown breakdown category	BR-CL-17	fatal	BT-118	VAT breakdown X 23%	The VAT category code (BT-118) "X" is not in UNTDID 5305.
+CodeListRulesTest::violations/BR-CL-18 unknown line category	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 90.00 (a difference below 1 is accepted).
+CodeListRulesTest::violations/BR-CL-18 unknown line category	BR-CL-18	fatal	BT-151	line 1	The invoiced item VAT category code (BT-151) "s" is not in UNTDID 5305.
+CodeListRulesTest::violations/BR-CL-18 unknown allowance category	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 305.00 (a difference below 1 is accepted).
+CodeListRulesTest::violations/BR-CL-18 unknown allowance category	BR-CL-18	fatal	BT-95	document allowance #1	The allowance or charge VAT category code (BT-95 / BT-102) "A" is not in UNTDID 5305.
+CodeListRulesTest::violations/BR-CL-19 unknown allowance reason code	BR-CL-19	fatal	BT-98	document allowance #1	The allowance reason code "FC" is not in UNTDID 5189.
+CodeListRulesTest::violations/BR-CL-19 unknown allowance reason code	PEPPOL-EN16931-CL002	fatal	BT-98	document allowance #1	The allowance reason code "FC" is not in the UNTDID 5189 subset.
+CodeListRulesTest::violations/BR-CL-19 unknown line allowance reason code	BR-CL-19	fatal	BT-98	line 1, allowance #1	The allowance reason code "1" is not in UNTDID 5189.
+CodeListRulesTest::violations/BR-CL-19 unknown line allowance reason code	PEPPOL-EN16931-CL002	fatal	BT-98	line 1, allowance #1	The allowance reason code "1" is not in the UNTDID 5189 subset.
+CodeListRulesTest::violations/BR-CL-20 unknown charge reason code	BR-CL-20	fatal	BT-105	document charge #2	The charge reason code "95" is not in UNTDID 7161.
+CodeListRulesTest::violations/BR-CL-20 unknown charge reason code	PEPPOL-EN16931-CL003	fatal	BT-105	document charge #2	The charge reason code "95" is not in UNTDID 7161.
+CodeListRulesTest::violations/BR-CL-21 unknown item identifier scheme	BR-CL-21	fatal	BT-157	line 2	The item standard identifier scheme (BT-157) "GTIN" is not in ISO 6523 ICD.
+CodeListRulesTest::violations/BR-CL-22 unknown exemption reason	BR-CL-22	fatal	BT-121	VAT breakdown E 0%	The VAT exemption reason code (BT-121) "VATEX-SK-1" is not in the VATEX code list.
+CodeListRulesTest::violations/BR-CL-23 unknown unit	BR-CL-23	fatal	BT-130	line 1	The unit of measure code (BT-130 / BT-150) "hours" is not in UN/ECE Recommendation 20 and 21.
+CodeListRulesTest::violations/BR-CL-23 unknown base quantity unit	BR-CL-23	fatal	BT-130	line 2	The unit of measure code (BT-130 / BT-150) "PCS" is not in UN/ECE Recommendation 20 and 21.
+CodeListRulesTest::violations/BR-CL-23 unknown base quantity unit	PEPPOL-EN16931-R130	fatal	BT-150	line 2	The unit of the price base quantity (BT-150) "PCS" differs from the unit of the invoiced quantity (BT-130) "C62".
+CodeListRulesTest::violations/BR-CL-24 unknown MIME code	BR-CL-24	fatal	BT-125	-	The attached document MIME code (BT-125) "application/zip" is not in the allowed MIME types.
+CodeListRulesTest::violations/BR-CL-24 unknown MIME code	PEPPOL-EN16931-CL001	fatal	BT-125	attachment #1	The attachment MIME code "application/zip" is not allowed; use PDF, PNG, JPEG, CSV, XLSX or ODS.
+CodeListRulesTest::violations/BR-CL-25 unknown electronic address scheme	BR-CL-25	fatal	BT-49	-	The buyer electronic address scheme "9950X" is not in the EAS code list.
+CodeListRulesTest::violations/BR-CL-25 unknown electronic address scheme	PEPPOL-EN16931-CL008	fatal	BT-49	-	The buyer electronic address scheme (BT-49) "9950X" is not in the EAS code list.
+CodeListRulesTest::violations/BR-CL-26 unknown delivery location scheme	BR-CL-26	fatal	BT-71	-	The deliver-to location identifier scheme "GLN" is not in ISO 6523 ICD.
+DecimalRulesTest::violations/BR-DEC-09 lineNetAmount	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 1.000, but the line net amounts (BT-131) add up to 295.00.
+DecimalRulesTest::violations/BR-DEC-09 lineNetAmount	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) 1.000 - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = -4.00.
+DecimalRulesTest::violations/BR-DEC-09 lineNetAmount	BR-DEC-09	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-10 allowances	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is 1.000, but the allowance amounts (BT-92) add up to 15.00.
+DecimalRulesTest::violations/BR-DEC-10 allowances	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) 295.00 - allowances (BT-107) 1.000 + charges (BT-108) 10.00 = 304.00.
+DecimalRulesTest::violations/BR-DEC-10 allowances	BR-DEC-10	fatal	BT-107	-	The sum of allowances on document level (BT-107) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-11 charges	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is 1.000, but the charge amounts (BT-99) add up to 10.00.
+DecimalRulesTest::violations/BR-DEC-11 charges	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 290.00, but line net amounts (BT-106) 295.00 - allowances (BT-107) 15.00 + charges (BT-108) 1.000 = 281.00.
+DecimalRulesTest::violations/BR-DEC-11 charges	BR-DEC-11	fatal	BT-108	-	The sum of charges on document level (BT-108) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-12 taxExclusive	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 1.000, but line net amounts (BT-106) 295.00 - allowances (BT-107) 15.00 + charges (BT-108) 10.00 = 290.00.
+DecimalRulesTest::violations/BR-DEC-12 taxExclusive	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 356.70, but total without VAT (BT-109) 1.000 + VAT (BT-110) 66.70 = 67.70.
+DecimalRulesTest::violations/BR-DEC-12 taxExclusive	BR-DEC-12	fatal	BT-109	-	The invoice total amount without VAT (BT-109) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-13 taxAmount	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 1.000, but the VAT breakdown amounts (BT-117) add up to 66.70.
+DecimalRulesTest::violations/BR-DEC-13 taxAmount	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 356.70, but total without VAT (BT-109) 290.00 + VAT (BT-110) 1.000 = 291.00.
+DecimalRulesTest::violations/BR-DEC-13 taxAmount	BR-DEC-13	fatal	BT-110	-	The invoice total VAT amount (BT-110) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-14 taxInclusive	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is 350.00, but total with VAT (BT-112) 1.000 - paid (BT-113) 6.70 + rounding (BT-114) 0.00 does not give it.
+DecimalRulesTest::violations/BR-DEC-14 taxInclusive	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 1.000, but total without VAT (BT-109) 290.00 + VAT (BT-110) 66.70 = 356.70.
+DecimalRulesTest::violations/BR-DEC-14 taxInclusive	BR-DEC-14	fatal	BT-112	-	The invoice total amount with VAT (BT-112) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-15 taxAmountInTaxCurrency	BR-DEC-15	fatal	BT-111	-	The invoice total VAT amount in accounting currency (BT-111) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-16 prepaid	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is 350.00, but total with VAT (BT-112) 356.70 - paid (BT-113) 1.000 + rounding (BT-114) 0.00 does not give it.
+DecimalRulesTest::violations/BR-DEC-16 prepaid	BR-DEC-16	fatal	BT-113	-	The paid amount (BT-113) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-17 rounding	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is 350.00, but total with VAT (BT-112) 356.70 - paid (BT-113) 6.70 + rounding (BT-114) 1.000 does not give it.
+DecimalRulesTest::violations/BR-DEC-17 rounding	BR-DEC-17	fatal	BT-114	-	The rounding amount (BT-114) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-18 payable	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is 1.000, but total with VAT (BT-112) 356.70 - paid (BT-113) 6.70 + rounding (BT-114) 0.00 does not give it.
+DecimalRulesTest::violations/BR-DEC-18 payable	BR-DEC-18	fatal	BT-115	-	The amount due for payment (BT-115) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-01 allowance amount	BR-DEC-01	fatal	BT-92	document allowance #1	The document level allowance amount (BT-92) 15.001 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-02 allowance base amount	BR-DEC-02	fatal	BT-93	document allowance #1	The document level allowance base amount (BT-93) 150.001 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-02 allowance base amount	PEPPOL-EN16931-R042	fatal	BT-94	document allowance #1	The allowance/charge has a base amount (150.001) but no percentage.
+DecimalRulesTest::violations/BR-DEC-05 charge amount	BR-DEC-05	fatal	BT-99	document charge #2	The document level charge amount (BT-99) 10.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-06 charge base amount	BR-DEC-06	fatal	BT-100	document charge #2	The document level charge base amount (BT-100) 0.125 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-06 charge base amount	PEPPOL-EN16931-R042	fatal	BT-94	document charge #2	The allowance/charge has a base amount (0.125) but no percentage.
+DecimalRulesTest::violations/BR-DEC-19 taxable amount	BR-DEC-19	fatal	BT-116	VAT breakdown S 23%	The VAT category taxable amount (BT-116) 290.004 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-20 VAT amount	BR-DEC-20	fatal	BT-117	VAT breakdown S 23%	The VAT category tax amount (BT-117) 66.700 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-23 line net amount	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 295.00, but the line net amounts (BT-131) add up to 295.01.
+DecimalRulesTest::violations/BR-DEC-23 line net amount	BR-DEC-23	fatal	BT-131	line 1	The invoice line net amount (BT-131) 200.005 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-24 line allowance amount	BR-DEC-24	fatal	BT-136	line 1, allowance #1	The invoice line allowance amount (BT-136) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-24 line allowance amount	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 1 + charges 0.00 - allowances 1.00 = 199.00.
+DecimalRulesTest::violations/BR-DEC-25 line allowance base amount	BR-DEC-25	fatal	BT-137	line 1, allowance #1	The invoice line allowance base amount (BT-137) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-25 line allowance base amount	PEPPOL-EN16931-R042	fatal	BT-94	line 1, allowance #1	The allowance/charge has a base amount (1.000) but no percentage.
+DecimalRulesTest::violations/BR-DEC-25 line allowance base amount	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 1 + charges 0.00 - allowances 1.00 = 199.00.
+DecimalRulesTest::violations/BR-DEC-27 line charge amount	BR-DEC-27	fatal	BT-141	line 1, charge #1	The invoice line charge amount (BT-141) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-27 line charge amount	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 1 + charges 1.00 - allowances 0.00 = 201.00.
+DecimalRulesTest::violations/BR-DEC-28 line charge base amount	BR-DEC-28	fatal	BT-142	line 1, charge #1	The invoice line charge base amount (BT-142) 1.000 has 3 decimals; at most 2 are allowed.
+DecimalRulesTest::violations/BR-DEC-28 line charge base amount	PEPPOL-EN16931-R042	fatal	BT-94	line 1, charge #1	The allowance/charge has a base amount (1.000) but no percentage.
+DecimalRulesTest::violations/BR-DEC-28 line charge base amount	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 1 + charges 1.00 - allowances 0.00 = 201.00.
+PeppolRulesTest::violations/R001 no business process	PEPPOL-EN16931-R001	fatal	BT-23	-	The business process type (BT-23) is missing.
+PeppolRulesTest::violations/R001 no business process	PEPPOL-EN16931-R007	fatal	BT-23	-	The business process type (BT-23) is missing and is not one Peppol BIS Billing 3.0 accepts, such as "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0".
+PeppolRulesTest::violations/R002 two notes	PEPPOL-EN16931-R002	fatal	BT-22	-	The invoice has 2 notes (BT-22); Peppol allows one unless the seller and buyer postal addresses are both in Germany.
+PeppolRulesTest::violations/R003 no buyer or order reference	PEPPOL-EN16931-R003	fatal	BT-10	-	Neither a buyer reference (BT-10) nor a purchase order reference (BT-13) is given; Peppol requires one.
+PeppolRulesTest::violations/R004 plain EN 16931 specification	PEPPOL-EN16931-R004	fatal	BT-24	-	The specification identifier (BT-24) is "urn:cen.eu:en16931:2017"; it must begin with "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0".
+PeppolRulesTest::violations/R004 double colon	PEPPOL-EN16931-R004	fatal	BT-24	-	The specification identifier (BT-24) is "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::x"; it must begin with "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0".
+PeppolRulesTest::violations/R005 VAT currency equal to invoice currency	PEPPOL-EN16931-R005	fatal	BT-6	-	The VAT accounting currency (BT-6) must differ from the invoice currency (BT-5) when given; both are EUR.
+PeppolRulesTest::violations/R007 unknown business process	PEPPOL-EN16931-R007	fatal	BT-23	-	The business process type (BT-23) "urn:fdc:peppol.eu:2017:poacc:billing:1:1.0" is not one Peppol BIS Billing 3.0 accepts, such as "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0".
+PeppolRulesTest::violations/R010 no buyer address	PEPPOL-EN16931-R010	fatal	BT-49	-	The buyer electronic address (BT-49) is missing; Peppol routes by it.
+PeppolRulesTest::violations/R020 no seller address	PEPPOL-EN16931-R020	fatal	BT-34	-	The seller electronic address (BT-34) is missing; Peppol routes by it.
+PeppolRulesTest::violations/R040 percentage does not give the amount	PEPPOL-EN16931-R040	fatal	BT-92	line 2, allowance #1	The allowance/charge amount is 5.03, but base amount 100.00 x 5% = 5.00.
+PeppolRulesTest::violations/R040 percentage does not give the amount	PEPPOL-EN16931-R120	fatal	BT-131	line 2	The line net amount (BT-131) is 95.00, but quantity 10 x price 10.00 / base quantity 1 + charges 0.00 - allowances 5.03 = 94.97.
+PeppolRulesTest::violations/R040 document level, amount missing	BR-31	fatal	BT-92	document allowance #1	The document level allowance has no amount (BT-92).
+PeppolRulesTest::violations/R040 document level, amount missing	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is 15.00, but the allowance amounts (BT-92) add up to 0.00.
+PeppolRulesTest::violations/R040 document level, amount missing	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 290.00, but line net amounts + charges - allowances in it add up to 305.00 (a difference below 1 is accepted).
+PeppolRulesTest::violations/R040 document level, amount missing	PEPPOL-EN16931-R040	fatal	BT-92	document allowance #1	The allowance/charge amount is 0, but base amount 100.00 x 15% = 15.00.
+PeppolRulesTest::violations/R041 percentage without base	PEPPOL-EN16931-R041	fatal	BT-93	document allowance #1	The allowance/charge has a percentage (5%) but no base amount.
+PeppolRulesTest::violations/R042 base without percentage	PEPPOL-EN16931-R042	fatal	BT-94	document charge #2	The allowance/charge has a base amount (100.00) but no percentage.
+PeppolRulesTest::violations/R044 charge on the price	PEPPOL-EN16931-R044	fatal	BT-147	line 2	A charge on the item price is not allowed; only a price discount is.
+PeppolRulesTest::violations/R046 net price is not gross minus discount	PEPPOL-EN16931-R046	fatal	BT-146	line 2	The item net price (BT-146) is 10.00, but gross price (BT-148) 12.00 - discount (BT-147) 1.99 = 10.01.
+PeppolRulesTest::violations/R055 VAT totals of different sign	PEPPOL-EN16931-R055	fatal	BT-111	-	The VAT total (BT-110) 66.70 and the VAT total in accounting currency (BT-111) -1600.00 have different signs.
+PeppolRulesTest::violations/R061 direct debit without mandate	PEPPOL-EN16931-R061	fatal	BT-89	payment means #1	Payment means code 59 is a direct debit, but the mandate reference (BT-89) is missing.
+PeppolRulesTest::violations/R110 line starts before the invoicing period	PEPPOL-EN16931-R110	fatal	BT-134	line 1	The line period starts (BT-134, 2026-10-31) before the invoicing period (BT-73, 2026-11-01).
+PeppolRulesTest::violations/R111 line ends after the invoicing period	PEPPOL-EN16931-R111	fatal	BT-135	line 1	The line period ends (BT-135, 2026-12-01) after the invoicing period (BT-74, 2026-11-30).
+PeppolRulesTest::violations/R120 line amount three cents off	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 295.00, but the line net amounts (BT-131) add up to 295.03.
+PeppolRulesTest::violations/R120 line amount three cents off	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.03, but quantity 2 x price 100.00 / base quantity 1 + charges 0.00 - allowances 0.00 = 200.00.
+PeppolRulesTest::violations/R120 base quantity not applied	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 2 x price 100.00 / base quantity 2 + charges 0.00 - allowances 0.00 = 100.00.
+PeppolRulesTest::violations/R121 zero base quantity	PEPPOL-EN16931-R121	fatal	BT-149	line 2	The item price base quantity (BT-149) must be above zero, but is 0.
+PeppolRulesTest::violations/R130 base quantity in another unit	PEPPOL-EN16931-R130	fatal	BT-150	line 2	The unit of the price base quantity (BT-150) "KGM" differs from the unit of the invoiced quantity (BT-130) "C62".
+PeppolRulesTest::violations/CL001 MIME type outside the subset	BR-CL-24	fatal	BT-125	-	The attached document MIME code (BT-125) "text/xml" is not in the allowed MIME types.
+PeppolRulesTest::violations/CL001 MIME type outside the subset	PEPPOL-EN16931-CL001	fatal	BT-125	attachment #1	The attachment MIME code "text/xml" is not allowed; use PDF, PNG, JPEG, CSV, XLSX or ODS.
+PeppolRulesTest::violations/CL002 allowance reason code	BR-CL-19	fatal	BT-98	document allowance #1	The allowance reason code "ZZZ" is not in UNTDID 5189.
+PeppolRulesTest::violations/CL002 allowance reason code	PEPPOL-EN16931-CL002	fatal	BT-98	document allowance #1	The allowance reason code "ZZZ" is not in the UNTDID 5189 subset.
+PeppolRulesTest::violations/CL002 price discount reason code	PEPPOL-EN16931-CL002	fatal	BT-98	line 2	The allowance reason code "X" is not in the UNTDID 5189 subset.
+PeppolRulesTest::violations/CL003 charge reason code	BR-CL-20	fatal	BT-105	document charge #2	The charge reason code "100" is not in UNTDID 7161.
+PeppolRulesTest::violations/CL003 charge reason code	PEPPOL-EN16931-CL003	fatal	BT-105	document charge #2	The charge reason code "100" is not in UNTDID 7161.
+PeppolRulesTest::violations/CL006 invoice period description code	BR-CL-06	fatal	BT-8	-	The VAT point date code (BT-8) "29" is not in UNTDID 2005 (3, 35 or 432).
+PeppolRulesTest::violations/CL006 invoice period description code	PEPPOL-EN16931-CL006	fatal	BT-8	-	The invoice period description code (BT-8) "29" is not one of 3, 35 or 432 (UNTDID 2005).
+PeppolRulesTest::violations/R007 another billing process number	PEPPOL-EN16931-R007	fatal	BT-23	-	The business process type (BT-23) "urn:fdc:peppol.eu:2017:poacc:billing:02:1.0" is not one Peppol BIS Billing 3.0 accepts, such as "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0".
+PeppolRulesTest::violations/R055 VAT accounting currency without its total	BR-53	fatal	BT-111	-	The VAT accounting currency (BT-6) is CZK, but the VAT total in that currency (BT-111) is missing.
+PeppolRulesTest::violations/R055 VAT accounting currency without its total	PEPPOL-EN16931-R055	fatal	BT-111	-	The VAT accounting currency (BT-6) is CZK, but the VAT total in the accounting currency (BT-111) is missing, so the signs of BT-110 and BT-111 cannot be compared.
+PeppolRulesTest::violations/R046 gross price without a discount amount	PEPPOL-EN16931-R046	fatal	BT-146	line 1	The item net price (BT-146) is 100.00, but gross price (BT-148) 100.00 - discount (BT-147) missing = ?.
+PeppolRulesTest::violations/R120 missing quantity counts as one	BR-22	fatal	BT-129	line 1	The invoice line has no invoiced quantity (BT-129).
+PeppolRulesTest::violations/R120 missing quantity counts as one	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 1 x price 100.00 / base quantity 1 + charges 0.00 - allowances 0.00 = 100.00.
+PeppolRulesTest::violations/P0112 German VAT numbers at Slovak addresses	PEPPOL-EN16931-P0112	fatal	BT-3	-	Invoice type code 326 is only allowed when both postal addresses are in Germany; the seller is from DE and the buyer from DE.
+PeppolRulesTest::violations/P0112 corrected invoice from a Slovak address with a foreign VAT number	PEPPOL-EN16931-P0112	fatal	BT-3	-	Invoice type code 384 is only allowed when both postal addresses are in Germany, or seller and buyer are both Slovak; the seller is from CZ and the buyer from SK.
+PeppolRulesTest::violations/R002 two notes between German VAT numbers at Slovak addresses	PEPPOL-EN16931-R002	fatal	BT-22	-	The invoice has 2 notes (BT-22); Peppol allows one unless the seller and buyer postal addresses are both in Germany.
+PeppolRulesTest::violations/CL008 electronic address scheme	BR-CL-25	fatal	BT-34	-	The seller electronic address scheme "SK:DIC" is not in the EAS code list.
+PeppolRulesTest::violations/CL008 electronic address scheme	PEPPOL-EN16931-CL008	fatal	BT-34	-	The seller electronic address scheme (BT-34) "SK:DIC" is not in the EAS code list.
+PeppolRulesTest::violations/P0100 credit note code on an invoice	BR-CL-01	fatal	BT-3	-	The invoice type code (BT-3) "381" is not in the UNTDID 1001 codes EN 16931 accepts for an invoice.
+PeppolRulesTest::violations/P0100 credit note code on an invoice	PEPPOL-EN16931-P0100	fatal	BT-3	-	The invoice type code (BT-3) "381" is not allowed in Peppol BIS Billing.
+PeppolRulesTest::violations/P0101 invoice code on a credit note	BR-CL-01	fatal	BT-3	-	The credit note type code (BT-3) "380" is not in the UNTDID 1001 codes EN 16931 accepts for a credit note.
+PeppolRulesTest::violations/P0101 invoice code on a credit note	PEPPOL-EN16931-P0101	fatal	BT-3	-	The credit note type code (BT-3) "380" is not allowed in Peppol BIS Billing (81, 83, 381, 396 or 532).
+PeppolRulesTest::violations/PEPPOL-EN16931-P0104 VATEX-EU-G in category E	PEPPOL-EN16931-P0104	fatal	BT-121	VAT breakdown E 0%	Exemption reason code VATEX-EU-G belongs to VAT category G, but the breakdown row is in category E.
+PeppolRulesTest::violations/PEPPOL-EN16931-P0105 VATEX-EU-O in category E	PEPPOL-EN16931-P0105	fatal	BT-121	VAT breakdown E 0%	Exemption reason code VATEX-EU-O belongs to VAT category O, but the breakdown row is in category E.
+PeppolRulesTest::violations/PEPPOL-EN16931-P0106 VATEX-EU-IC in category E	PEPPOL-EN16931-P0106	fatal	BT-121	VAT breakdown E 0%	Exemption reason code VATEX-EU-IC belongs to VAT category K, but the breakdown row is in category E.
+PeppolRulesTest::violations/PEPPOL-EN16931-P0107 VATEX-EU-AE in category E	PEPPOL-EN16931-P0107	fatal	BT-121	VAT breakdown E 0%	Exemption reason code VATEX-EU-AE belongs to VAT category AE, but the breakdown row is in category E.
+PeppolRulesTest::violations/PEPPOL-EN16931-P0108 VATEX-EU-D in category AE	PEPPOL-EN16931-P0108	fatal	BT-121	VAT breakdown AE 0%	Exemption reason code VATEX-EU-D belongs to VAT category E, but the breakdown row is in category AE.
+PeppolRulesTest::violations/PEPPOL-EN16931-P0109 vatex-eu-f in category AE	PEPPOL-EN16931-P0109	fatal	BT-121	VAT breakdown AE 0%	Exemption reason code VATEX-EU-F belongs to VAT category E, but the breakdown row is in category AE.
+PeppolRulesTest::violations/PEPPOL-EN16931-P0110 VATEX-EU-I in category AE	PEPPOL-EN16931-P0110	fatal	BT-121	VAT breakdown AE 0%	Exemption reason code VATEX-EU-I belongs to VAT category E, but the breakdown row is in category AE.
+PeppolRulesTest::violations/PEPPOL-EN16931-P0111 VATEX-EU-J in category AE	PEPPOL-EN16931-P0111	fatal	BT-121	VAT breakdown AE 0%	Exemption reason code VATEX-EU-J belongs to VAT category E, but the breakdown row is in category AE.
+PeppolRulesTest::violations/P0112 partial invoice between Slovak parties	PEPPOL-EN16931-P0112	fatal	BT-3	-	Invoice type code 326 is only allowed when both postal addresses are in Germany; the seller is from SK and the buyer from SK.
+PeppolRulesTest::violations/P0112 corrected invoice to a Czech buyer	PEPPOL-EN16931-P0112	fatal	BT-3	-	Invoice type code 384 is only allowed when both postal addresses are in Germany, or seller and buyer are both Slovak; the seller is from SK and the buyer from CZ.
+PeppolRulesTest::violations/PEPPOL-COMMON-R040 scheme 0088	PEPPOL-COMMON-R040	fatal	BG-7	-	The buyer identifier "4006381333932" in scheme 0088 is not a GLN (13 digits with a GS1 check digit).
+PeppolRulesTest::violations/PEPPOL-COMMON-R041 scheme 0192	PEPPOL-COMMON-R041	fatal	BG-7	-	The buyer identifier "123456784" in scheme 0192 is not a Norwegian organisation number (9 digits, modulo 11).
+PeppolRulesTest::violations/PEPPOL-COMMON-R042 scheme 0184	PEPPOL-COMMON-R042	fatal	BG-7	-	The buyer identifier "DK1234567" in scheme 0184 is not a Danish CVR number (8 digits, optionally prefixed DK).
+PeppolRulesTest::violations/PEPPOL-COMMON-R043 scheme 0208	PEPPOL-COMMON-R043	fatal	BG-7	-	The buyer identifier "0123456748" in scheme 0208 is not a Belgian enterprise number (10 digits starting 0 or 1, modulo 97).
+PeppolRulesTest::violations/PEPPOL-COMMON-R049 scheme 0007	PEPPOL-COMMON-R049	fatal	BG-7	-	The buyer identifier "1234567890" in scheme 0007 is not a Swedish organisation number (10 digits, Luhn).
+PeppolRulesTest::violations/PEPPOL-COMMON-R050 scheme 0151	PEPPOL-COMMON-R050	fatal	BG-7	-	The buyer identifier "51824753557" in scheme 0151 is not an Australian Business Number (11 digits, modulo 89).
+PeppolRulesTest::violations/PEPPOL-COMMON-R052 scheme 0096	PEPPOL-COMMON-R052	fatal	BG-7	-	The buyer identifier "123456789" in scheme 0096 is not a Danish P number (10 digits).
+PeppolRulesTest::violations/PEPPOL-COMMON-R053 scheme 0198	PEPPOL-COMMON-R053	fatal	BG-7	-	The buyer identifier "12345678" in scheme 0198 is not a Danish SE number (DK and 8 digits).
+PeppolRulesTest::violations/PEPPOL-COMMON-R054 scheme 0106	PEPPOL-COMMON-R054	fatal	BG-7	-	The buyer identifier "1234567" in scheme 0106 is not a Dutch KVK number (8 digits).
+PeppolRulesTest::violations/PEPPOL-COMMON-R055 scheme 0190	PEPPOL-COMMON-R055	fatal	BG-7	-	The buyer identifier "1234567890" in scheme 0190 is not a Dutch OIN (20 digits).
+PeppolRulesTest::violations/PEPPOL-COMMON-R056-1 scheme 9944	BR-CL-10	fatal	BT-46	-	The buyer identifier scheme "9944" is not in ISO 6523 ICD.
+PeppolRulesTest::violations/PEPPOL-COMMON-R056-1 scheme 9944	PEPPOL-COMMON-R056-1	fatal	BG-7	-	The buyer identifier "NL123456789" in scheme 9944 is not a Dutch VAT number (NL123456789B12).
+PeppolRulesTest::violations/PEPPOL-COMMON-R057 scheme 0217	PEPPOL-COMMON-R057	fatal	BG-7	-	The buyer identifier "12345678901" in scheme 0217 is not a Dutch establishment number (12 digits).
+PeppolRulesTest::violations/PEPPOL-COMMON-R044 scheme 0201	PEPPOL-COMMON-R044	warning	BG-7	-	The buyer identifier "UFY9M" in scheme 0201 is not an Italian IPA code (6 letters or digits).
+PeppolRulesTest::violations/PEPPOL-COMMON-R045 scheme 0210	PEPPOL-COMMON-R045	warning	BG-7	-	The buyer identifier "RSSMRA85T10A56S2" in scheme 0210 is not an Italian codice fiscale (16 characters, or 11 digits).
+PeppolRulesTest::violations/PEPPOL-COMMON-R047 scheme 0211	PEPPOL-COMMON-R047	warning	BG-7	-	The buyer identifier "IT01234567890" in scheme 0211 is not an Italian partita IVA (when prefixed IT: 11 digits with a valid check digit).
+PeppolRulesTest::violations/PEPPOL-COMMON-R059 scheme 0240	PEPPOL-COMMON-R059	warning	BG-7	-	The buyer identifier "19902212340" in scheme 0240 is not a Luxembourg matricule (11 digits with a valid check digit).
+PeppolRulesTest::violations/PEPPOL-COMMON-R040 as an endpoint	PEPPOL-COMMON-R040	fatal	BG-4	-	The seller identifier "400638133393" in scheme 0088 is not a GLN (13 digits with a GS1 check digit).
+PeppolRulesTest::violations/PEPPOL-COMMON-R046 codice fiscale endpoint	BR-CL-25	fatal	BT-49	-	The buyer electronic address scheme "9907" is not in the EAS code list.
+PeppolRulesTest::violations/PEPPOL-COMMON-R046 codice fiscale endpoint	PEPPOL-EN16931-CL008	fatal	BT-49	-	The buyer electronic address scheme (BT-49) "9907" is not in the EAS code list.
+PeppolRulesTest::violations/PEPPOL-COMMON-R046 codice fiscale endpoint	PEPPOL-COMMON-R046	warning	BG-7	-	The buyer identifier "RSSMRA85T10" in scheme 9907 is not an Italian codice fiscale (16 characters, or 11 digits).
+PeppolRulesTest::violations/PEPPOL-COMMON-R041 all zeros	PEPPOL-COMMON-R041	fatal	BG-7	-	The buyer identifier "000000000" in scheme 0192 is not a Norwegian organisation number (9 digits, modulo 11).
+PeppolRulesTest::violations/PEPPOL-COMMON-R059 type below 20	PEPPOL-COMMON-R059	warning	BG-7	-	The buyer identifier "19901912340" in scheme 0240 is not a Luxembourg matricule (11 digits with a valid check digit).
+PeppolRulesTest::violations/PEPPOL-COMMON-R041 as a legal identifier	PEPPOL-COMMON-R041	fatal	BG-4	-	The seller identifier "123456784" in scheme 0192 is not a Norwegian organisation number (9 digits, modulo 11).
+PeppolRulesTest::violations/PEPPOL-COMMON-R056-2 Dutch VAT number	PEPPOL-COMMON-R056-2	fatal	BT-48	-	The buyer VAT identifier "NL123456789" does not have the format NL123456789B12.
+PeppolRulesTest::violations/PEPPOL-COMMON-R058 Luxembourg VAT number	PEPPOL-COMMON-R058	warning	BT-48	-	The buyer VAT identifier "LU12345614" does not have the format LU and 8 digits with a modulo-89 check.
+PeppolRulesTest::violations/PEPPOL-COMMON-R062 Belgian VAT number	PEPPOL-COMMON-R062	warning	BT-48	-	The buyer VAT identifier "BE0123456748" does not have the format BE and a valid enterprise number.
+PeppolRulesTest::allowedVariants/corrected invoice between Slovak parties	SK-R-001	warning	BG-3	-	A corrected invoice (type code 384) between Slovak parties should reference the invoice it corrects (BG-3).
+PeppolRulesTest::allowedVariants/line amount two cents off	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 295.00, but the line net amounts (BT-131) add up to 295.02.
+PeppolRulesTest::allowedVariants/identifiers in their published formats	BR-CL-10	fatal	BT-46	-	The buyer identifier scheme "9944" is not in ISO 6523 ICD.
+SlovakRulesTest::violations/SK-R-001 corrected invoice without the corrected one	SK-R-001	warning	BG-3	-	A corrected invoice (type code 384) between Slovak parties should reference the invoice it corrects (BG-3).
+SlovakRulesTest::violations/SK-R-002 seller without street	SK-R-002	warning	BT-35	-	In a domestic Slovak invoice the seller street name (BT-35) should be given.
+SlovakRulesTest::violations/SK-R-003 seller without city	SK-R-003	warning	BT-37	-	In a domestic Slovak invoice the seller city (BT-37) should be given.
+SlovakRulesTest::violations/SK-R-004 seller without postalCode	SK-R-004	warning	BT-38	-	In a domestic Slovak invoice the seller postal code (BT-38) should be given.
+SlovakRulesTest::violations/SK-R-005 buyer without street	SK-R-005	warning	BT-50	-	In a domestic Slovak invoice the buyer street name (BT-50) should be given.
+SlovakRulesTest::violations/SK-R-006 buyer without city	SK-R-006	warning	BT-52	-	In a domestic Slovak invoice the buyer city (BT-52) should be given.
+SlovakRulesTest::violations/SK-R-007 buyer without postalCode	SK-R-007	warning	BT-53	-	In a domestic Slovak invoice the buyer postal code (BT-53) should be given.
+SlovakRulesTest::notDomestic/corrected invoice to a Czech buyer	PEPPOL-EN16931-P0112	fatal	BT-3	-	Invoice type code 384 is only allowed when both postal addresses are in Germany, or seller and buyer are both Slovak; the seller is from SK and the buyer from CZ.
+SlovakRulesTest::notDomestic/credit note of type 384 is not an invoice	BR-CL-01	fatal	BT-3	-	The credit note type code (BT-3) "384" is not in the UNTDID 1001 codes EN 16931 accepts for a credit note.
+SlovakRulesTest::notDomestic/credit note of type 384 is not an invoice	PEPPOL-EN16931-P0101	fatal	BT-3	-	The credit note type code (BT-3) "384" is not allowed in Peppol BIS Billing (81, 83, 381, 396 or 532).
+SanityRulesTest::violations/MRT-001 issued next year	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-12-14 is more than 7 days in the future.
+SanityRulesTest::violations/MRT-002 due before issued	MRT-002	warning	BT-9	-	The payment due date (BT-9) 2026-12-13 is before the issue date (BT-2) 2026-12-14.
+SanityRulesTest::violations/MRT-003 IBAN with a typo	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK3112000000198742637542" looks like an IBAN but its check digits are wrong.
+SanityRulesTest::violations/MRT-003 IBAN with spaces and a typo	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK31 1200 0000 1987 4263 7542" looks like an IBAN but its check digits are wrong.
+SanityRulesTest::violations/MRT-004 seller IČO check digit	MRT-004	warning	BT-30	-	The seller IČO "12345678" (scheme 0158) has a wrong check digit.
+SanityRulesTest::violations/MRT-005 buyer IČ DPH not divisible by 11	MRT-005	warning	BT-48	-	The buyer Slovak VAT identifier (IČ DPH) "SK2029876542" is not SK followed by ten digits divisible by 11.
+SanityRulesTest::violations/MRT-006 buyer address is not a DIČ	MRT-006	warning	BT-49	-	The buyer electronic address "SK2029876541" in scheme 0245 is not a ten-digit DIČ.
+SanityRulesTest::plausibleInvoices/no issue date at all	BR-03	fatal	BT-2	-	The invoice issue date (BT-2) is missing.
+fixture/sk-credit-note.xml	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-02-02 is more than 7 days in the future.
+fixture/sk-credit-note.xml	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+fixture/sk-invoice-cii.xml	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+fixture/sk-invoice-cii.xml	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+fixture/sk-invoice-terms-cii.xml	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-02-10 is more than 7 days in the future.
+fixture/sk-invoice-terms.xml	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-02-10 is more than 7 days in the future.
+fixture/sk-invoice.isdoc	BR-01	fatal	BT-24	-	The specification identifier (BT-24) is missing.
+fixture/sk-invoice.isdoc	BR-12	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is missing.
+fixture/sk-invoice.isdoc	BR-64	fatal	BT-157	line 2	The item standard identifier (BT-157) "9780000000002" has no scheme identifier.
+fixture/sk-invoice.isdoc	BR-47	fatal	BT-118	VAT breakdown ? 23%	The VAT breakdown has no VAT category code (BT-118).
+fixture/sk-invoice.isdoc	BR-47	fatal	BT-118	VAT breakdown ? 5%	The VAT breakdown has no VAT category code (BT-118).
+fixture/sk-invoice.isdoc	BR-49	fatal	BT-81	payment means #2	The payment instruction (BG-16) has no payment means type code (BT-81).
+fixture/sk-invoice.isdoc	BR-CO-04	fatal	BT-151	line 1	The invoice line has no VAT category code (BT-151).
+fixture/sk-invoice.isdoc	BR-CO-04	fatal	BT-151	line 2	The invoice line has no VAT category code (BT-151).
+fixture/sk-invoice.isdoc	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is missing, but the line net amounts (BT-131) add up to 780.00.
+fixture/sk-invoice.isdoc	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 780.00, but line net amounts (BT-106) missing - allowances (BT-107) 0 + charges (BT-108) 0 = ?.
+fixture/sk-invoice.isdoc	PEPPOL-EN16931-R004	fatal	BT-24	-	The specification identifier (BT-24) is missing; it must begin with "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0".
+fixture/sk-invoice.isdoc	PEPPOL-EN16931-R010	fatal	BT-49	-	The buyer electronic address (BT-49) is missing; Peppol routes by it.
+fixture/sk-invoice.isdoc	PEPPOL-EN16931-R020	fatal	BT-34	-	The seller electronic address (BT-34) is missing; Peppol routes by it.
+fixture/sk-invoice.isdoc	PEPPOL-EN16931-R001	fatal	BT-23	-	The business process type (BT-23) is missing.
+fixture/sk-invoice.isdoc	PEPPOL-EN16931-R007	fatal	BT-23	-	The business process type (BT-23) is missing and is not one Peppol BIS Billing 3.0 accepts, such as "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0".
+fixture/sk-invoice.isdoc	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+fixture/sk-invoice.xml	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+fixture/sk-invoice.xml	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/sample	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/sample	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-01-allowance-amount	BR-DEC-01	fatal	BT-92	document allowance #1	The document level allowance amount (BT-92) 50.001 has 3 decimals; at most 2 are allowed.
+variant/dec-01-allowance-amount	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-01-allowance-amount	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-02-allowance-base	BR-DEC-02	fatal	BT-93	document allowance #1	The document level allowance base amount (BT-93) 500.001 has 3 decimals; at most 2 are allowed.
+variant/dec-02-allowance-base	PEPPOL-EN16931-R042	fatal	BT-94	document allowance #1	The allowance/charge has a base amount (500.001) but no percentage.
+variant/dec-02-allowance-base	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-02-allowance-base	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-05-06-charge	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is missing, but the charge amounts (BT-99) add up to 10.00.
+variant/dec-05-06-charge	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 550.00, but line net amounts + charges - allowances in it add up to 560.001 (a difference below 1 is accepted).
+variant/dec-05-06-charge	BR-DEC-05	fatal	BT-99	document charge #2	The document level charge amount (BT-99) 10.001 has 3 decimals; at most 2 are allowed.
+variant/dec-05-06-charge	BR-DEC-06	fatal	BT-100	document charge #2	The document level charge base amount (BT-100) 100.001 has 3 decimals; at most 2 are allowed.
+variant/dec-05-06-charge	PEPPOL-EN16931-R042	fatal	BT-94	document charge #2	The allowance/charge has a base amount (100.001) but no percentage.
+variant/dec-05-06-charge	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-05-06-charge	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-09-line-total	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 780.001, but the line net amounts (BT-131) add up to 780.00.
+variant/dec-09-line-total	BR-DEC-09	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) 780.001 has 3 decimals; at most 2 are allowed.
+variant/dec-09-line-total	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-09-line-total	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-10-allowance-total	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is 50.001, but the allowance amounts (BT-92) add up to 50.00.
+variant/dec-10-allowance-total	BR-DEC-10	fatal	BT-107	-	The sum of allowances on document level (BT-107) 50.001 has 3 decimals; at most 2 are allowed.
+variant/dec-10-allowance-total	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-10-allowance-total	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-11-charge-total	BR-CO-12	fatal	BT-108	-	The sum of document level charges (BT-108) is 0.001, but the charge amounts (BT-99) add up to 0.00.
+variant/dec-11-charge-total	BR-DEC-11	fatal	BT-108	-	The sum of charges on document level (BT-108) 0.001 has 3 decimals; at most 2 are allowed.
+variant/dec-11-charge-total	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-11-charge-total	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-12-without-vat	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 730.001, but line net amounts (BT-106) 780.00 - allowances (BT-107) 50.00 + charges (BT-108) 0 = 730.00.
+variant/dec-12-without-vat	BR-DEC-12	fatal	BT-109	-	The invoice total amount without VAT (BT-109) 730.001 has 3 decimals; at most 2 are allowed.
+variant/dec-12-without-vat	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-12-without-vat	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-13-vat-total	BR-CO-14	fatal	BT-110	-	The invoice total VAT amount (BT-110) is 135.501, but the VAT breakdown amounts (BT-117) add up to 135.50.
+variant/dec-13-vat-total	BR-DEC-13	fatal	BT-110	-	The invoice total VAT amount (BT-110) 135.501 has 3 decimals; at most 2 are allowed.
+variant/dec-13-vat-total	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-13-vat-total	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-14-with-vat	BR-CO-15	fatal	BT-112	-	The invoice total with VAT (BT-112) is 865.501, but total without VAT (BT-109) 730.00 + VAT (BT-110) 135.50 = 865.50.
+variant/dec-14-with-vat	BR-DEC-14	fatal	BT-112	-	The invoice total amount with VAT (BT-112) 865.501 has 3 decimals; at most 2 are allowed.
+variant/dec-14-with-vat	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-14-with-vat	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-15-vat-in-accounting-currency	BR-DEC-15	fatal	BT-111	-	The invoice total VAT amount in accounting currency (BT-111) 3387.501 has 3 decimals; at most 2 are allowed.
+variant/dec-15-vat-in-accounting-currency	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-15-vat-in-accounting-currency	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-16-paid	BR-DEC-16	fatal	BT-113	-	The paid amount (BT-113) 100.001 has 3 decimals; at most 2 are allowed.
+variant/dec-16-paid	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-16-paid	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-17-rounding	BR-DEC-17	fatal	BT-114	-	The rounding amount (BT-114) 0.001 has 3 decimals; at most 2 are allowed.
+variant/dec-17-rounding	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-17-rounding	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-18-due	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is 765.501, but total with VAT (BT-112) 865.50 - paid (BT-113) 100.00 + rounding (BT-114) 0 does not give it.
+variant/dec-18-due	BR-DEC-18	fatal	BT-115	-	The amount due for payment (BT-115) 765.501 has 3 decimals; at most 2 are allowed.
+variant/dec-18-due	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-18-due	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-19-taxable	BR-DEC-19	fatal	BT-116	VAT breakdown S 23%	The VAT category taxable amount (BT-116) 550.001 has 3 decimals; at most 2 are allowed.
+variant/dec-19-taxable	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-19-taxable	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-20-breakdown-vat	BR-DEC-20	fatal	BT-117	VAT breakdown S 23%	The VAT category tax amount (BT-117) 126.501 has 3 decimals; at most 2 are allowed.
+variant/dec-20-breakdown-vat	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-20-breakdown-vat	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-23-line-net	BR-DEC-23	fatal	BT-131	line 1	The invoice line net amount (BT-131) 600.001 has 3 decimals; at most 2 are allowed.
+variant/dec-23-line-net	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-23-line-net	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-24-25-line-allowance	BR-DEC-24	fatal	BT-136	line 1, allowance #1	The invoice line allowance amount (BT-136) 0.001 has 3 decimals; at most 2 are allowed.
+variant/dec-24-25-line-allowance	BR-DEC-25	fatal	BT-137	line 1, allowance #1	The invoice line allowance base amount (BT-137) 600.001 has 3 decimals; at most 2 are allowed.
+variant/dec-24-25-line-allowance	PEPPOL-EN16931-R042	fatal	BT-94	line 1, allowance #1	The allowance/charge has a base amount (600.001) but no percentage.
+variant/dec-24-25-line-allowance	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-24-25-line-allowance	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/dec-27-28-line-charge	BR-DEC-27	fatal	BT-141	line 1, charge #1	The invoice line charge amount (BT-141) 0.001 has 3 decimals; at most 2 are allowed.
+variant/dec-27-28-line-charge	BR-DEC-28	fatal	BT-142	line 1, charge #1	The invoice line charge base amount (BT-142) 600.001 has 3 decimals; at most 2 are allowed.
+variant/dec-27-28-line-charge	PEPPOL-EN16931-R042	fatal	BT-94	line 1, charge #1	The allowance/charge has a base amount (600.001) but no percentage.
+variant/dec-27-28-line-charge	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/dec-27-28-line-charge	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/vat-099-above	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/vat-099-above	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/vat-one-unit-above	BR-CO-17	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) is 127.50, but taxable amount 550.00 x 23% = 126.50.
+variant/vat-one-unit-above	BR-S-09	fatal	BT-117	VAT breakdown S 23%	The VAT amount (BT-117) for category S ("Standard rated") is 127.50, but taxable amount 550.00 x 23% = 126.50.
+variant/vat-one-unit-above	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/vat-one-unit-above	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/taxable-099-off-per-rate	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/taxable-099-off-per-rate	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/taxable-one-unit-off-per-rate	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 551.00, but line net amounts + charges - allowances in it add up to 550.00 (a difference below 1 is accepted).
+variant/taxable-one-unit-off-per-rate	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/taxable-one-unit-off-per-rate	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/line-sum-half-cent	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 730.00, but line net amounts (BT-106) 780.01 - allowances (BT-107) 50.00 + charges (BT-108) 0 = 730.01.
+variant/line-sum-half-cent	BR-DEC-23	fatal	BT-131	line 1	The invoice line net amount (BT-131) 600.005 has 3 decimals; at most 2 are allowed.
+variant/line-sum-half-cent	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/line-sum-half-cent	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/line-sum-negative-half-cent	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 730.00, but line net amounts (BT-106) 0.00 - allowances (BT-107) 50.00 + charges (BT-108) 0 = -50.00.
+variant/line-sum-negative-half-cent	BR-S-08	fatal	BT-116	VAT breakdown S 23%	The taxable amount (BT-116) for category S ("Standard rated") at 23% is 550.00, but line net amounts + charges - allowances in it add up to -50.005 (a difference below 1 is accepted).
+variant/line-sum-negative-half-cent	BR-S-08	fatal	BT-116	VAT breakdown S 5%	The taxable amount (BT-116) for category S ("Standard rated") at 5% is 180.00, but line net amounts + charges - allowances in it add up to 0.00 (a difference below 1 is accepted).
+variant/line-sum-negative-half-cent	BR-DEC-23	fatal	BT-131	line 1	The invoice line net amount (BT-131) -0.005 has 3 decimals; at most 2 are allowed.
+variant/line-sum-negative-half-cent	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/line-sum-negative-half-cent	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/rounding-amount	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/rounding-amount	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/totals-missing-due	BR-15	fatal	BT-115	-	The amount due for payment (BT-115) is missing.
+variant/totals-missing-due	BR-CO-16	fatal	BT-115	-	The amount due for payment (BT-115) is missing, but total with VAT (BT-112) 865.50 - paid (BT-113) 100.00 + rounding (BT-114) 0 does not give it.
+variant/totals-missing-due	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/totals-missing-due	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/totals-missing-allowance-total	BR-CO-11	fatal	BT-107	-	The sum of document level allowances (BT-107) is missing, but the allowance amounts (BT-92) add up to 50.00.
+variant/totals-missing-allowance-total	BR-CO-13	fatal	BT-109	-	The invoice total without VAT (BT-109) is 730.00, but line net amounts (BT-106) 780.00 - allowances (BT-107) 0 + charges (BT-108) 0 = 780.00.
+variant/totals-missing-allowance-total	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/totals-missing-allowance-total	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/line-net-quantity-missing	BR-22	fatal	BT-129	line 2	The invoice line has no invoiced quantity (BT-129).
+variant/line-net-quantity-missing	BR-23	fatal	BT-130	line 2	The invoiced quantity has no unit of measure code (BT-130).
+variant/line-net-quantity-missing	PEPPOL-EN16931-R120	fatal	BT-131	line 2	The line net amount (BT-131) is 180.00, but quantity 1 x price 20.00 / base quantity 1 + charges 0.00 - allowances 0.00 = 20.00.
+variant/line-net-quantity-missing	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/line-net-quantity-missing	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/line-net-base-quantity-zero	PEPPOL-EN16931-R121	fatal	BT-149	line 1	The item price base quantity (BT-149) must be above zero, but is 0.
+variant/line-net-base-quantity-zero	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/line-net-base-quantity-zero	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-01-invoice-type-471	PEPPOL-EN16931-P0100	fatal	BT-3	-	The invoice type code (BT-3) "471" is not allowed in Peppol BIS Billing.
+variant/cl-01-invoice-type-471	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-01-invoice-type-471	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-01-credit-note-code-on-an-invoice	BR-CL-01	fatal	BT-3	-	The invoice type code (BT-3) "381" is not in the UNTDID 1001 codes EN 16931 accepts for an invoice.
+variant/cl-01-credit-note-code-on-an-invoice	PEPPOL-EN16931-P0100	fatal	BT-3	-	The invoice type code (BT-3) "381" is not allowed in Peppol BIS Billing.
+variant/cl-01-credit-note-code-on-an-invoice	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-01-credit-note-code-on-an-invoice	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-22-unknown-exemption-code	BR-S-10	fatal	BT-121	VAT breakdown S 5%	The VAT breakdown for category S ("Standard rated") must not have an exemption reason, but has "VATEX-XX-1".
+variant/cl-22-unknown-exemption-code	BR-CL-22	fatal	BT-121	VAT breakdown S 5%	The VAT exemption reason code (BT-121) "VATEX-XX-1" is not in the VATEX code list.
+variant/cl-22-unknown-exemption-code	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-22-unknown-exemption-code	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-22-lower-case-exemption-code	BR-S-10	fatal	BT-121	VAT breakdown S 5%	The VAT breakdown for category S ("Standard rated") must not have an exemption reason, but has "vatex-eu-ae".
+variant/cl-22-lower-case-exemption-code	PEPPOL-EN16931-P0107	fatal	BT-121	VAT breakdown S 5%	Exemption reason code VATEX-EU-AE belongs to VAT category AE, but the breakdown row is in category S.
+variant/cl-22-lower-case-exemption-code	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-22-lower-case-exemption-code	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-24-spreadsheet-attachment	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-24-spreadsheet-attachment	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-08-unknown-note-subject	BR-CL-08	fatal	BT-21	note 1	The invoice note subject code (BT-21) "XYZ" is not in UNTDID 4451.
+variant/cl-08-unknown-note-subject	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-08-unknown-note-subject	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-08-known-note-subject	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-08-known-note-subject	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-07-unknown-line-object-scheme	BR-CL-07	fatal	BT-128	line 1	The invoice line object identifier scheme (BT-128-1) "XXA" is not in UNTDID 1153.
+variant/cl-07-unknown-line-object-scheme	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-07-unknown-line-object-scheme	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-07-known-line-object-scheme	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-07-known-line-object-scheme	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-25-unknown-address-scheme	BR-CL-25	fatal	BT-49	-	The buyer electronic address scheme "0000" is not in the EAS code list.
+variant/cl-25-unknown-address-scheme	PEPPOL-EN16931-CL008	fatal	BT-49	-	The buyer electronic address scheme (BT-49) "0000" is not in the EAS code list.
+variant/cl-25-unknown-address-scheme	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-25-unknown-address-scheme	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-25-scheme-only-en16931-knows	PEPPOL-EN16931-CL008	fatal	BT-49	-	The buyer electronic address scheme (BT-49) "EM" is not in the EAS code list.
+variant/cl-25-scheme-only-en16931-knows	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-25-scheme-only-en16931-knows	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/cl-26-unknown-location-scheme	BR-CL-26	fatal	BT-71	-	The deliver-to location identifier scheme "LOC" is not in ISO 6523 ICD.
+variant/cl-26-unknown-location-scheme	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/cl-26-unknown-location-scheme	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/co-09-greek-el-prefix	BR-CO-09	fatal	BT-48	-	The buyer VAT identifier (BT-48) "EL123456789" does not start with an ISO 3166-1 alpha-2 country code.
+variant/co-09-greek-el-prefix	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/co-09-greek-el-prefix	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/ic-10-without-exemption-reason	BR-IC-10	fatal	BT-121	VAT breakdown K 0%	The VAT breakdown for category K ("Intra-community supply") needs an exemption reason code (BT-121) or text (BT-120).
+variant/ic-10-without-exemption-reason	BR-IC-12	fatal	BT-80	-	An intra-community supply (category K) needs the deliver-to country code (BT-80).
+variant/ic-10-without-exemption-reason	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/ic-10-without-exemption-reason	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/b-01-split-payment-in-slovakia	BR-B-01	fatal	BT-151	-	Category B ("split payment") is only for domestic Italian invoices, but the invoice names the country SK.
+variant/b-01-split-payment-in-slovakia	BR-B-02	fatal	BT-151	-	An invoice using category B ("split payment") must not also use category S ("standard rated").
+variant/b-01-split-payment-in-slovakia	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/b-01-split-payment-in-slovakia	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/b-01-split-payment-in-italy	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/b-01-split-payment-in-italy	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/german-addresses-with-slovak-vat-two-notes	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/german-addresses-with-slovak-vat-two-notes	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/german-vat-with-slovak-addresses-two-notes	PEPPOL-EN16931-R002	fatal	BT-22	-	The invoice has 2 notes (BT-22); Peppol allows one unless the seller and buyer postal addresses are both in Germany.
+variant/german-vat-with-slovak-addresses-two-notes	PEPPOL-EN16931-P0112	fatal	BT-3	-	Invoice type code 326 is only allowed when both postal addresses are in Germany; the seller is from DE and the buyer from DE.
+variant/german-vat-with-slovak-addresses-two-notes	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/german-vat-with-slovak-addresses-two-notes	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/corrected-invoice-slovak-vat-at-german-addresses	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/corrected-invoice-slovak-vat-at-german-addresses	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/profile-france-regulated	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/profile-france-regulated	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/profile-billing-02	PEPPOL-EN16931-R007	fatal	BT-23	-	The business process type (BT-23) "urn:fdc:peppol.eu:2017:poacc:billing:02:1.0" is not one Peppol BIS Billing 3.0 accepts, such as "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0".
+variant/profile-billing-02	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/profile-billing-02	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/italian-and-luxembourg-identifiers-valid	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/italian-and-luxembourg-identifiers-valid	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/ipa-code-too-short	PEPPOL-COMMON-R044	warning	BG-7	-	The buyer identifier "UFY9M" in scheme 0201 is not an Italian IPA code (6 letters or digits).
+variant/ipa-code-too-short	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/ipa-code-too-short	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/codice-fiscale-malformed	PEPPOL-COMMON-R045	warning	BG-7	-	The buyer identifier "RSSMRA8XT10A562S" in scheme 0210 is not an Italian codice fiscale (16 characters, or 11 digits).
+variant/codice-fiscale-malformed	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/codice-fiscale-malformed	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/partita-iva-check-digit	PEPPOL-COMMON-R047	warning	BG-7	-	The buyer identifier "IT01234567890" in scheme 0211 is not an Italian partita IVA (when prefixed IT: 11 digits with a valid check digit).
+variant/partita-iva-check-digit	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/partita-iva-check-digit	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/matricule-check-digit	PEPPOL-COMMON-R059	warning	BG-7	-	The buyer identifier "19902212340" in scheme 0240 is not a Luxembourg matricule (11 digits with a valid check digit).
+variant/matricule-check-digit	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/matricule-check-digit	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/codice-fiscale-endpoint	BR-CL-25	fatal	BT-49	-	The buyer electronic address scheme "9907" is not in the EAS code list.
+variant/codice-fiscale-endpoint	PEPPOL-EN16931-CL008	fatal	BT-49	-	The buyer electronic address scheme (BT-49) "9907" is not in the EAS code list.
+variant/codice-fiscale-endpoint	PEPPOL-COMMON-R046	warning	BG-7	-	The buyer identifier "2029876541" in scheme 9907 is not an Italian codice fiscale (16 characters, or 11 digits).
+variant/codice-fiscale-endpoint	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/codice-fiscale-endpoint	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/gross-price-without-discount	PEPPOL-EN16931-R046	fatal	BT-146	line 1	The item net price (BT-146) is 50.00, but gross price (BT-148) 55.00 - discount (BT-147) missing = ?.
+variant/gross-price-without-discount	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/gross-price-without-discount	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/payee-named-as-the-seller	BR-17	fatal	BT-59	-	The payee (BG-10) has the seller's name "Vzorový dodávateľ"; a payee is a party other than the seller.
+variant/payee-named-as-the-seller	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/payee-named-as-the-seller	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/tax-representative-with-registration-name-only	BR-18	fatal	BT-62	-	The seller tax representative (BG-11) has no name (BT-62).
+variant/tax-representative-with-registration-name-only	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/tax-representative-with-registration-name-only	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/masked-card-number	BR-51	warning	BT-87	payment means #1	The payment card number (BT-87) is longer than 10 characters, so it shows more than the first six and last four digits; card security standards forbid that.
+variant/masked-card-number	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/period-with-vat-date-code-only	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/period-with-vat-date-code-only	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/seller-with-sepa-identifier-only	BR-CO-26	fatal	BT-29	-	The seller has no identifier (BT-29), legal registration identifier (BT-30) or VAT identifier (BT-31); the buyer cannot identify them automatically.
+variant/seller-with-sepa-identifier-only	BR-S-02	fatal	BT-31	-	The invoice has an invoice line in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+variant/seller-with-sepa-identifier-only	BR-S-03	fatal	BT-31	-	The invoice has a document level allowance in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
+variant/seller-with-sepa-identifier-only	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/seller-with-sepa-identifier-only	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
