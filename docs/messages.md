@@ -54,7 +54,7 @@ The built-in catalogue (`Catalogue::builtIn()`) is read from:
 | Directory | Holds |
 |---|---|
 | `src/Validation/Messages/translations/` | EN 16931, Peppol, `MRT-` checks, the shared words (`missing`, `none`, `unknown-country`, `role.*`) and the location templates (`location.*`) |
-| `src/Country/<Xx>/translations/` | the rules of each built-in country profile, e.g. `src/Country/Sk/translations/` for SK-R-001 to SK-R-007 |
+| `src/Country/<Xx>/translations/` | the rules of each built-in country profile, e.g. `src/Country/Sk/translations/` for SK-R-001 to SK-R-007; `src/Country/Dk/translations/` has Danish (`da`) besides English and Slovak, for the DK-R rules only (the core rules and shared words stay English in `da`) |
 
 Lower-case keys are not rules: `missing`, `none`, `unknown-country` and `role.*` are words used inside other messages, and `location.*` are the templates of `Finding::$location`. `MessageTranslator` reads a location back with the English `location.*` templates and renders it with the locale's: `line #2, charge #1` becomes `2. položka, 1. príplatok`. A location it does not recognise stays as it is.
 

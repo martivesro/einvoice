@@ -22,6 +22,7 @@ Country rules are plug-in profiles. No Java, no framework.
 |---|---|
 | 🇸🇰 Slovakia (eFaktúra, mandatory from 1 January 2027) | Reading, identifier helpers and the Peppol Slovak rules SK-R-001 to SK-R-007 |
 | 🇧🇪 Belgium (Peppol BIS Billing 3.0, mandatory B2B since 1 January 2026) | Reading, identifier and structured-communication helpers, Peppol lookup by enterprise number. No national rules exist beyond Peppol's ([docs/countries/be.md](docs/countries/be.md)) |
+| 🇩🇰 Denmark (Peppol BIS Billing 3.0 via Nemhandel; no B2B mandate) | Reading, the Danish Peppol rules DK-R-002 to DK-R-017, helpers for CVR / SE / P numbers, GLN (EAN), FIK and giro payment slips, UNSPSC and non-VAT taxes. No OIOUBL ([docs/countries/dk.md](docs/countries/dk.md)) |
 | Any other EN 16931 / Peppol country | Reading and EN 16931 / Peppol validation work; country rules and helpers are added on request |
 
 Need your country? Open an issue with the country, the rule set you must follow and a sample invoice. That is how the order gets decided.
@@ -158,6 +159,7 @@ This is **our own implementation** of the published rules, written in PHP from t
 | EN 16931 BR-DEC (decimals) | all |
 | Peppol PEPPOL-EN16931-R/-CL/-P and PEPPOL-COMMON identifier formats | the syntax-independent ones |
 | Slovakia SK-R-001 to SK-R-007 (warnings until May 2027) | all |
+| Denmark DK-R-002 to DK-R-017 | all 14 |
 
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
@@ -319,6 +321,22 @@ BelgianPayment::bankTransfer('BE78 7350 0000 0186', $ogm);
 ```
 
 Sources, the Peppol lookup by enterprise number and what is not covered: [docs/countries/be.md](docs/countries/be.md).
+## Denmark
+
+```php
+use Martive\EInvoice\Country\Dk\{Cvr, DanishParty, DanishPayment, ParticipantId, PaymentSlip};
+
+$seller = DanishParty::seller('Eksempel Leverandør ApS', cvr: '12345674', vatNumber: 'DK12345674', address: $address);
+// legal identifier 12345674 in scheme 0184, electronic address 0184:12345674, VAT identifier DK12345674
+
+$fik = PaymentSlip::fromString('+71<026840149965328+87654321<')->paymentMeans(); // code 93, "71#026840149965328"
+$bank = DanishPayment::bankTransfer('1234', '0001234567');                      // code 42, reg. no. as BT-86
+
+(string) ParticipantId::fromGln('5790000000005'); // "0088:5790000000005", a public buyer's EAN number
+Cvr::hasModulus11CheckDigit('12345674');
+```
+
+The Danish rules (DK-R-*) run for a Danish seller. What is covered, the sources, and what is not (OIOUBL, Nemhandel access): [docs/countries/dk.md](docs/countries/dk.md).
 
 ## Fetch received invoices (SAPI-SK)
 

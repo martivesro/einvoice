@@ -8,6 +8,7 @@ use Martive\EInvoice\Country\Be\BelgianRules;
 use Martive\EInvoice\Country\CountryProfile;
 use Martive\EInvoice\Country\CountryProfiles;
 use Martive\EInvoice\Country\CountryRuleSet;
+use Martive\EInvoice\Country\Dk\DanishRules;
 use Martive\EInvoice\Country\Sk\SlovakProfile;
 use Martive\EInvoice\Country\Sk\SlovakRules;
 use Martive\EInvoice\Model\Address;
@@ -33,7 +34,7 @@ final class CountryProfilesTest extends TestCase
 
         $profiles = CountryProfiles::builtIn()->withAll([$czech, $austrian]);
 
-        self::assertSame(['SK', 'BE', 'CZ', 'AT'], $profiles->countryCodes());
+        self::assertSame([...CountryProfiles::builtIn()->countryCodes(), 'CZ', 'AT'], $profiles->countryCodes());
         self::assertSame($czech, $profiles->for('CZ'));
         self::assertSame($austrian, $profiles->for('AT'));
         self::assertInstanceOf(SlovakProfile::class, $profiles->for('SK'));
@@ -65,9 +66,10 @@ final class CountryProfilesTest extends TestCase
 
         $profiles = $original->withAll($generator);
 
-        self::assertSame(['SK', 'BE', 'CZ', 'HU'], $profiles->countryCodes());
-        self::assertSame(['SK', 'BE'], $original->countryCodes());
-        self::assertSame(['SK', 'BE'], $original->withAll([])->countryCodes());
+        self::assertSame([...$original->countryCodes(), 'CZ', 'HU'], $profiles->countryCodes());
+        self::assertContains('SK', $original->countryCodes());
+        self::assertNotContains('CZ', $original->countryCodes());
+        self::assertSame($original->countryCodes(), $original->withAll([])->countryCodes());
     }
 
     public function testAProfileAddedWithAllRunsForItsCountry(): void
@@ -87,6 +89,7 @@ final class CountryProfilesTest extends TestCase
     {
         yield 'the Slovak rules' => [new SlovakRules(), true];
         yield 'the Belgian rules' => [new BelgianRules(), true];
+        yield 'the Danish rules' => [new DanishRules(), true];
         yield 'a contributed country rule set' => [self::countryRules(), true];
         yield 'EN 16931 core rules' => [new CoreRules(), false];
         yield 'Peppol rules' => [new PeppolRules(), false];

@@ -21,6 +21,16 @@ what to do about them.
   or 9925). Belgian fixtures, builder scenarios and oracle variants agree
   with the official Peppol BIS Billing 3.0 release 3.1.0 Schematron.
   `validate --country=BE` now exists.
+- Denmark: a country profile (`Country\Dk\DanishProfile`, built in) with the
+  Danish rules of Peppol BIS Billing 3.0, DK-R-002 to DK-R-017 (14 rules, all
+  fatal), compared with the official Schematron 3.1.0 and its Danish unit
+  tests. They run for invoices whose seller is in Denmark, so a Danish seller
+  now gets findings it did not get before (for example DK-R-002 without a CVR
+  number, DK-R-005 for payment means code 30 to a Danish buyer). Helpers:
+  `Cvr`, `SeNumber`, `PNumber`, `Gln`, `ParticipantId` (schemes 0184, 0088,
+  0198, 0096), `DanishParty`, `DanishPayment`, `PaymentSlip` (FIK and giro
+  payment lines with the FI check digit), `Unspsc`, `NonVatTax`. Messages in
+  English, Danish and Slovak. OIOUBL is not supported (docs/countries/dk.md).
 
 - A command-line tool, installed by Composer as `vendor/bin/einvoice`,
   without dependencies of its own: `inspect` (format, container, key fields;

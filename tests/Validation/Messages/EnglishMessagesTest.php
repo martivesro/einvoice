@@ -7,6 +7,7 @@ namespace Martive\EInvoice\Tests\Validation\Messages;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Reader\InvoiceReader;
 use Martive\EInvoice\Tests\Builder\BuiltInvoices;
+use Martive\EInvoice\Tests\Country\Dk\DanishRulesTest;
 use Martive\EInvoice\Tests\Country\Sk\SlovakRulesTest;
 use Martive\EInvoice\Tests\Validation\En16931\CalculationRulesTest;
 use Martive\EInvoice\Tests\Validation\En16931\CodeListRulesTest;
@@ -95,6 +96,8 @@ final class EnglishMessagesTest extends TestCase
             'PeppolRulesTest::allowedVariants' => PeppolRulesTest::allowedVariants(),
             'SlovakRulesTest::violations' => SlovakRulesTest::violations(),
             'SlovakRulesTest::notDomestic' => SlovakRulesTest::notDomestic(),
+            'DanishRulesTest::violations' => DanishRulesTest::violations(),
+            'DanishRulesTest::notApplicable' => DanishRulesTest::notApplicable(),
             'SanityRulesTest::violations' => SanityRulesTest::violations(),
             'SanityRulesTest::plausibleInvoices' => SanityRulesTest::plausibleInvoices(),
         ];
