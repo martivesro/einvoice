@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Martive\EInvoice\Tests\Validation;
 
+use Martive\EInvoice\Tests\Country\Dk\DanishRulesTest;
 use Martive\EInvoice\Tests\Country\Sk\SlovakRulesTest;
 use Martive\EInvoice\Tests\Validation\En16931\CalculationRulesTest;
 use Martive\EInvoice\Tests\Validation\En16931\CodeListRulesTest;
@@ -31,6 +32,7 @@ final class RuleCoverageTest extends TestCase
         DecimalRulesTest::class,
         PeppolRulesTest::class,
         SlovakRulesTest::class,
+        DanishRulesTest::class,
         SanityRulesTest::class,
     ];
 
@@ -63,7 +65,7 @@ final class RuleCoverageTest extends TestCase
             }
         }
 
-        self::assertSame(8, $checked);
+        self::assertSame(9, $checked);
     }
 
     /** @return array<string, string> rule ID => severity */

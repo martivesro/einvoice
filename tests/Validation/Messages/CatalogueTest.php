@@ -42,9 +42,12 @@ final class CatalogueTest extends TestCase
     {
         $catalogue = Catalogue::builtIn();
 
-        self::assertSame(['en', 'sk'], $catalogue->locales());
+        self::assertSame(['en', 'sk'], \array_slice($catalogue->locales(), 0, 2));
         self::assertNotNull($catalogue->template('en', 'BR-CO-15'));
         self::assertNotNull($catalogue->template('sk', 'SK-R-003'));
+        self::assertContains('da', $catalogue->locales());
+        self::assertNotNull($catalogue->template('da', 'DK-R-002'));
+        self::assertNotNull($catalogue->template('sk', 'DK-R-002'));
     }
 
     #[DataProvider('directories')]

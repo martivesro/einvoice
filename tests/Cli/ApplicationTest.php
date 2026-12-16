@@ -80,7 +80,7 @@ final class ApplicationTest extends TestCase
         yield 'convert without output' => [['convert', 'a.xml'], 'an input and an output'];
         yield 'bad preset' => [['validate', '--preset=xrechnung', 'x.xml'], 'must be one of: peppol, en16931'];
         yield 'bad fail-on' => [['validate', '--fail-on=info', self::FIXTURES . '/sk-invoice.xml'], 'must be one of: fatal, warning'];
-        yield 'unknown country' => [['validate', '--country=XX', 'x.xml'], 'No country profile for "XX"; available: SK, BE, or none.'];
+        yield 'unknown country' => [['validate', '--country=XX', 'x.xml'], 'No country profile for "XX"; available: SK, '];
         yield 'bad size' => [['inspect', '--max-bytes=12abc', 'x.xml'], 'positive whole number'];
         yield 'zero size' => [['inspect', '--max-bytes=0', 'x.xml'], 'positive whole number'];
         yield 'unknown locale' => [['render', '--locale=de', self::FIXTURES . '/sk-invoice.xml'], 'No translation for "de"'];

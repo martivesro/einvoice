@@ -14,6 +14,7 @@ use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\InvoiceLine;
 use Martive\EInvoice\Tests\Country\Be\BelgianInvoices;
+use Martive\EInvoice\Tests\Country\Dk\DanishInvoices;
 
 /**
  * Invoices made with the builder, one per situation the builder must get
@@ -42,6 +43,7 @@ final class BuiltInvoices
             'tax currency' => self::taxCurrency(),
             'document references and a line object' => self::references(),
             ...BelgianInvoices::all(),
+            ...DanishInvoices::all(),
         ];
     }
 

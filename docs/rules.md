@@ -335,6 +335,28 @@ Every rule this library checks, and the official rules it does not. This is our 
 ## Belgium
 
 `Country\Be\BelgianRules`, chosen when the seller country (BT-40) is BE, has no rules: Belgium has no national CIUS and Peppol BIS Billing 3.0 release 3.1.0 no Belgian national rules. The Belgian checks are Peppol rules for every seller and are listed above: `PEPPOL-COMMON-R043` (enterprise number in scheme 0208) and `PEPPOL-COMMON-R062` (Belgian VAT identifier). See [countries/be.md](countries/be.md).
+## Denmark
+
+`Country\Dk\DanishRules`, chosen when the seller country (BT-40) is DK: 14 rules.
+
+DK-R-002, -014 and -016 apply when the seller's postal country is DK, the others when the buyer's (BT-55) is too; DK-R-005 to -011 only to invoices, not credit notes. See [countries/dk.md](countries/dk.md).
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `DK-R-002` | fatal | BT-30 | Seller legal registration identifier (the CVR number) present |
+| `DK-R-003` | fatal | BT-158 | A line classified in UNSPSC (TST) has a classification in version 19.05.01 or 26.08.01 (also written 19.0501, 26.0801) |
+| `DK-R-004` | fatal | BT-97 | Allowance or charge with reason code ZZZ (non-VAT tax): reason is a 4-digit number from 0 to 9999, or contains "#" not as its first or last character |
+| `DK-R-005` | fatal | BT-81 | Payment means code is 1, 10, 31, 42, 48, 49, 50, 58, 59, 93 or 97 |
+| `DK-R-006` | fatal | BT-86 | Codes 31 and 42: account number (BT-84) and bank registration number (BT-86) present |
+| `DK-R-007` | fatal | BT-89 | Code 49: mandate reference (BT-89) and debited account (BT-91) present |
+| `DK-R-008` | fatal | BT-83 | Code 50 (giro): payment ID starts with 01#, 04# or 15#, account of 7 or 8 digits |
+| `DK-R-009` | fatal | BT-83 | Code 50: a payment ID starting with 04# or 15# is 19 characters long |
+| `DK-R-010` | fatal | BT-83 | Code 93 (FIK): payment ID starts with 71#, 73# or 75#, creditor number (BT-84) of 8 characters |
+| `DK-R-011` | fatal | BT-83 | Code 93: a payment ID starting with 71# or 75# is 18 or 19 characters long |
+| `DK-R-013` | fatal | BT-29 | Seller and buyer identifiers (BT-29, BT-46) have a scheme |
+| `DK-R-014` | fatal | BT-30 | Seller legal registration identifier in scheme 0184 |
+| `DK-R-016` | fatal | BT-115 | A credit note to a Danish buyer has no negative amount due |
+| `DK-R-017` | fatal | BT-47 | Buyer legal registration identifier, when given, in scheme 0184 |
 
 ## Our own checks (not in the default validator)
 
@@ -360,7 +382,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `PEPPOL-EN16931-R008`, `-R043`, `-R051`, `-CL007`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, the `currencyID` attributes of the amounts, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read; BR-CL-04 / BR-CL-05 check the currency codes BT-5 and BT-6 themselves. |
 | `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references: syntax-level. The model holds one line object identifier (BT-128), read only from a line document reference with type code 130, so a second reference (R100) or one with another type code (R101) is not in the model; R080 counts the document references with type code 50. |
 | `PEPPOL-EN16931-R141` to `-R276` | Cardinality of UBL elements: syntax-level. |
-| `DE-R-*`, `DK-R-*`, `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
+| `DE-R-*`, `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
 | `BR-SBDH-*` | Envelope rules: the reader unwraps the SBDH, it does not validate it. |
 
 ## Assumptions a reviewer should know
