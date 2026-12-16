@@ -226,6 +226,19 @@ validator, which would run a country's rules on every invoice;
 their profile. `CountryProfilesTest` checks that every built-in profile's rules
 carry the marker.
 
+**A national specification** (a CIUS with its own specification identifier,
+BT-24, like Germany's XRechnung) is chosen by that identifier, not by the
+seller's country. Its profile implements `Country\SpecificationProfile`
+instead of `CountryProfile`, which adds one method:
+`specificationRules(string $specificationId): ?RuleSet`. It returns the rule
+set for an identifier the profile owns, and null for any other identifier.
+`Validator::default()` then runs those rules whatever the seller's country,
+and leaves out the Peppol BIS Billing 3.0 rules (pass the profiles to
+`new PeppolRules($profiles)` to get the same when you build a validator
+yourself). Put the Peppol rules the specification adopts into its own rule
+set, with the specification's severities. `src/Country/De` is the worked
+example; see [docs/countries/de.md](docs/countries/de.md#how-the-rules-are-triggered).
+
 The validator picks the profile when the seller's country (BT-40) matches. Use
 the country's official rule IDs and severities; use a prefix of your own only
 for checks no official source defines, and keep those out of the profile (they
@@ -270,7 +283,8 @@ invalid identifiers. Add the test class to `RuleCoverageTest::TESTS`.
 
 **5. Document it.** Add a section to [docs/rules.md](docs/rules.md) with the
 rule table (`RuleCoverageTest` checks the table against the tests), a row to
-the Countries table in the README, and an entry in CHANGELOG.md.
+the Countries table in the README, a page `docs/countries/xx.md` with the
+sources and what is not implemented, and an entry in CHANGELOG.md.
 
 ### Add or fix a validation rule
 

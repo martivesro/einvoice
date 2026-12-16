@@ -119,8 +119,42 @@ what to do about them.
   severity as an argument. `Finding::$message` is unchanged, character for
   character, for every finding (pinned by a test).
 
+- Germany (`Country\De`), a built-in profile:
+  - `XRechnungRules`: the XRechnung 3.0 rules of the KoSIT Schematron 2.6.0
+    (BR-DE, BR-TMP-2, the CVD and Extension rules, and the Peppol rules
+    XRechnung adopts). They run for every document whose specification
+    identifier (BT-24) claims XRechnung, whatever the countries.
+  - `GermanRules`: the German national rules of Peppol BIS Billing 3.0
+    (DE-R-001 to DE-R-031, DE-R-T02). They run for a German seller and report
+    only when the seller's and the buyer's postal country are both `DE`.
+  - Helpers: `UstIdNr`, `LeitwegId`, `Steuernummer`, `ParticipantId`
+    (schemes 0204, 9930, 0246), `GermanParty`, and `XRechnung` (the
+    specification identifiers).
+  - Messages in English, German and Slovak.
+  - Fixtures: XRechnung invoice (UBL and CII) and credit note.
+  - Checked with `bin/oracle` against the KoSIT Schematron, its unit tests
+    and test suite (docs/countries/de.md).
+- `Country\SpecificationProfile`: a profile that owns a national
+  specification, chosen by BT-24 (`CountryProfiles::forSpecification()`,
+  `CountryRules::claimsNationalSpecification()`).
+- `PeppolRules` takes an optional `CountryProfiles`. With it, documents that
+  claim a national specification are left alone; `Validator::default()`
+  passes it.
+- `bin/oracle`: opt-in stylesheets, a merge step before compiling a
+  Schematron, xml-mutate unit tests, and the XRechnung corpora.
+
 ### Changed
 
+- `Validator::default()` no longer runs the Peppol BIS Billing 3.0 rules on
+  a document that claims XRechnung; the XRechnung rules (which include the
+  Peppol rules XRechnung adopts) run instead.
+- The UBL and CII readers keep a line break at the end of the payment terms
+  (BT-20), as one `\n`, so the XRechnung Skonto lines survive a round trip.
+- The CII writer took a SEPA creditor identifier only from the payee; it now
+  takes it from the seller when the payee has none, and writes it as the
+  creditor reference (BT-90), not as a party identifier.
+- `bin/oracle` runs a stylesheet only on documents of its syntax, and counts
+  an empty report as a failed stylesheet.
 - A UBL note that starts with a subject code in the form `#AAI#text` is now
   read as the code (BT-21) and the text after it; before, the code was part of
   the note text. Other notes are read as before.

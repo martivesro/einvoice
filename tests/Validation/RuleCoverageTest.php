@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Tests\Validation;
 
 use Martive\EInvoice\Tests\Country\Dk\DanishRulesTest;
+use Martive\EInvoice\Tests\Country\De\GermanRulesTest;
+use Martive\EInvoice\Tests\Country\De\XRechnungRulesTest;
 use Martive\EInvoice\Tests\Country\Sk\SlovakRulesTest;
 use Martive\EInvoice\Tests\Validation\En16931\CalculationRulesTest;
 use Martive\EInvoice\Tests\Validation\En16931\CodeListRulesTest;
@@ -33,6 +35,8 @@ final class RuleCoverageTest extends TestCase
         PeppolRulesTest::class,
         SlovakRulesTest::class,
         DanishRulesTest::class,
+        GermanRulesTest::class,
+        XRechnungRulesTest::class,
         SanityRulesTest::class,
     ];
 
@@ -60,18 +64,18 @@ final class RuleCoverageTest extends TestCase
         foreach ($sections === false ? [] : $sections as $section) {
             if (\preg_match('/: (\d+) rules\.$/m', $section, $count) === 1) {
                 $title = \explode("\n", $section, 2)[0];
-                self::assertSame((int) $count[1], \preg_match_all('/^\| `[A-Z0-9-]+` \|/m', $section), $title);
+                self::assertSame((int) $count[1], \preg_match_all('/^\| `[A-Za-z0-9-]+` \|/m', $section), $title);
                 ++$checked;
             }
         }
 
-        self::assertSame(9, $checked);
+        self::assertSame(11, $checked);
     }
 
     /** @return array<string, string> rule ID => severity */
     private static function documented(): array
     {
-        \preg_match_all('/^\| `([A-Z0-9-]+)` \| (fatal|warning) \|/m', self::markdown(), $matches, \PREG_SET_ORDER);
+        \preg_match_all('/^\| `([A-Za-z0-9-]+)` \| (fatal|warning) \|/m', self::markdown(), $matches, \PREG_SET_ORDER);
         $rules = [];
         foreach ($matches as [, $ruleId, $severity]) {
             self::assertArrayNotHasKey($ruleId, $rules, \sprintf('%s is listed twice.', $ruleId));

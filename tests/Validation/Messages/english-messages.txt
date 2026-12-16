@@ -627,6 +627,8 @@ PeppolRulesTest::violations/PEPPOL-COMMON-R041 as a legal identifier	PEPPOL-COMM
 PeppolRulesTest::violations/PEPPOL-COMMON-R056-2 Dutch VAT number	PEPPOL-COMMON-R056-2	fatal	BT-48	-	The buyer VAT identifier "NL123456789" does not have the format NL123456789B12.
 PeppolRulesTest::violations/PEPPOL-COMMON-R058 Luxembourg VAT number	PEPPOL-COMMON-R058	warning	BT-48	-	The buyer VAT identifier "LU12345614" does not have the format LU and 8 digits with a modulo-89 check.
 PeppolRulesTest::violations/PEPPOL-COMMON-R062 Belgian VAT number	PEPPOL-COMMON-R062	warning	BT-48	-	The buyer VAT identifier "BE0123456748" does not have the format BE and a valid enterprise number.
+PeppolRulesTest::allowedVariants/two notes between German parties	DE-R-002	fatal	BG-6	-	Between German parties, the seller contact (BG-6) must be given.
+PeppolRulesTest::allowedVariants/partial invoice between German parties	DE-R-002	fatal	BG-6	-	Between German parties, the seller contact (BG-6) must be given.
 PeppolRulesTest::allowedVariants/corrected invoice between Slovak parties	SK-R-001	warning	BG-3	-	A corrected invoice (type code 384) between Slovak parties should reference the invoice it corrects (BG-3).
 PeppolRulesTest::allowedVariants/line amount two cents off	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is 295.00, but the line net amounts (BT-131) add up to 295.02.
 PeppolRulesTest::allowedVariants/identifiers in their published formats	BR-CL-10	fatal	BT-46	-	The buyer identifier scheme "9944" is not in ISO 6523 ICD.
