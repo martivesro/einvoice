@@ -17,9 +17,13 @@ on:
       - 'src/Model/**'
       - 'src/Writer/**'
       - 'src/Builder/**'
+      # Country rules are validation too, and their builder scenarios are
+      # written and checked by the oracle (written-built corpora).
+      - 'src/Country/**'
       - 'tools/oracle/**'
       - 'docs/rules.md'
       - 'tests/Builder/BuiltInvoices.php'
+      - 'tests/Country/*/*Invoices.php'
       - 'tests/fixtures/**'
 
 permissions:
