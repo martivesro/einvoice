@@ -107,7 +107,8 @@ final class Support
         if ($country === null) {
             $validator = $preset === 'peppol' ? Validator::default($profiles) : Validator::en16931();
         } else {
-            $validator = $preset === 'peppol' ? Validator::en16931()->with(new PeppolRules()) : Validator::en16931();
+            // PeppolRules with the profiles steps aside for a document that claims a national specification.
+            $validator = $preset === 'peppol' ? Validator::en16931()->with(new PeppolRules($profiles)) : Validator::en16931();
             if (\strtolower($country) !== 'none') {
                 $profile = $profiles->for($country);
                 if ($profile === null) {
@@ -117,7 +118,7 @@ final class Support
                         \implode(', ', $profiles->countryCodes()),
                     ));
                 }
-                $validator = $validator->with($profile->rules());
+                $validator = $validator->with($preset === 'peppol' ? new ForcedCountryRules($profiles, $profile) : $profile->rules());
             }
         }
 

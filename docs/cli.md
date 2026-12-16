@@ -84,7 +84,7 @@ invoices/b.xml: invalid (1 fatal, 0 warnings)
 |---|---|
 | `--preset=peppol` | Default: `Validator::default()`. EN 16931, then for a document that claims a national specification (XRechnung) that specification's rules, else Peppol BIS Billing 3.0 and the rules of the seller's country (BT-40) when the library has a profile for it |
 | `--preset=en16931` | EN 16931 only (`Validator::en16931()`) |
-| `--country=SK` | Run this country's rules (BE, DE, DK or SK) whatever the seller's country (they still apply only where their own conditions hold); `--country=none` runs none. With `--country`, the choice by specification identifier is off: the Peppol rules always run, and `--country=DE` runs the German Peppol rules (DE-R-*), not the XRechnung rules. Validate XRechnung without `--country` |
+| `--country=SK` | Run this country's rules (BE, DE, DK or SK) whatever the seller's country (they still apply only where their own conditions hold); `--country=none` runs none. A document that claims a national specification (XRechnung) still gets that specification's rules instead of the Peppol and country rules, as without the option; with `--country=none` such a document gets the EN 16931 rules only |
 | `--sanity` | Add the library's own plausibility checks (`MRT-`, warnings) |
 | `--fail-on=fatal` | Default: a file fails on a fatal finding |
 | `--fail-on=warning` | A file fails on any finding |

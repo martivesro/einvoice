@@ -48,6 +48,9 @@ jobs:
         with:
           dependency-versions: ${{ matrix.dependencies }}
       - run: bin/fetch-official-fixtures
+      # qpdf rewrites the sample PDFs (object streams, linearised, encrypted) and
+      # checks the PDFs this library writes; without it those tests are skipped.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq qpdf
       - run: bin/fetch-format-fixtures
       - run: bin/fetch-ubl-schemas
       - run: bin/fetch-cii-schemas
