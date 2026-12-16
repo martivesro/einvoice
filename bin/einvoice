@@ -1,0 +1,39 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * einvoice: read, validate, convert and view e-invoices from the command line.
+ * Installed by Composer as vendor/bin/einvoice. "einvoice --help" lists the commands.
+ */
+
+use Martive\EInvoice\Cli\Application;
+use Martive\EInvoice\Cli\Console;
+
+if (\PHP_SAPI !== 'cli' && \PHP_SAPI !== 'phpdbg') {
+    echo 'einvoice must be run from the command line.' . \PHP_EOL;
+    exit(2);
+}
+
+(static function (): void {
+    // Composer 2.2+ tells a bin proxy where the autoloader is; otherwise look
+    // for it as a dependency (vendor/martive/einvoice/bin) or in this repository.
+    $candidates = [
+        $GLOBALS['_composer_autoload_path'] ?? null,
+        __DIR__ . '/../../../autoload.php',
+        __DIR__ . '/../vendor/autoload.php',
+    ];
+    foreach ($candidates as $candidate) {
+        if (is_string($candidate) && is_file($candidate)) {
+            require $candidate;
+
+            return;
+        }
+    }
+    fwrite(\STDERR, 'einvoice: cannot find the Composer autoloader; run "composer install".' . \PHP_EOL);
+    exit(2);
+})();
+
+/** @var list<string> $argv */
+exit((new Application())->run($argv, Console::standard()));

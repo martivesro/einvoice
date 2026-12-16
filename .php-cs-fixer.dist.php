@@ -22,6 +22,6 @@ return (new PhpCsFixer\Config())
     ->setFinder(
         (new PhpCsFixer\Finder())
             ->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/tools/oracle'])
-            ->append([__DIR__ . '/bin/oracle'])
+            ->append([__DIR__ . '/bin/oracle', __DIR__ . '/bin/einvoice'])
             ->append([__FILE__]),
     );

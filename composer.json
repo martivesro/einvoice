@@ -47,6 +47,9 @@
             "Martive\\EInvoice\\Tools\\Oracle\\": "tools/oracle/src/"
         }
     },
+    "bin": [
+        "bin/einvoice"
+    ],
     "minimum-stability": "stable",
     "require-dev": {
         "phpunit/phpunit": "^11.5",

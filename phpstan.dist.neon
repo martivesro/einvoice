@@ -10,6 +10,7 @@ parameters:
         - tests
         - tools/oracle
         - bin/oracle
+        - bin/einvoice
     phpVersion:
         min: 80200
         max: 80599
