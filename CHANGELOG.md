@@ -29,6 +29,26 @@ what to do about them.
   the page's own style sheet. Labels through `Render\Locale`, in English and
   Slovak, one PHP file per language; numbers and dates are formatted without
   ext-intl.
+- Writing UN/CEFACT CII D16B in the EN 16931 CII syntax: `InvoiceWriter::write($invoice,
+  Format::Cii)`, for invoices and credit notes (told by the type code). The
+  specification identifier (BT-24) is the invoice's own, else EN 16931
+  (`Writer\Cii\CiiGuideline::EN16931`); a new optional constructor argument
+  `InvoiceWriter(ciiGuidelineId: ...)` states another, for a CIUS or profile. What
+  CII cannot carry throws `UnwritableInvoiceException` (docs/formats.md). The
+  UBL default and every existing signature are unchanged.
+- `Writer\Pdf\FacturXWriter` (experimental): turns a PDF/A-1, -2 or -3 into a
+  Factur-X 1.0 / ZUGFeRD 2.x hybrid that claims PDF/A-3, with the invoice
+  embedded as `factur-x.xml`, by an incremental update in our own PHP (no new
+  dependency). EN 16931 from the model (`fromInvoice()`), any Factur-X profile
+  from ready CII XML (`fromXml()`). Encrypted, signed and non-PDF/A input is
+  refused with the new `Exception\UnsupportedPdfException`, the last unless
+  `allowNonPdfA` is set, which writes a hybrid that is not a conformant
+  Factur-X file. `bin/check-facturx` checks the output with veraPDF and the
+  Mustang validator in Docker; it is not part of the test run.
+- `bin/fetch-cii-schemas` downloads the CII D16B schemas (pinned by SHA-256) for
+  the schema test of the written CII.
+- `bin/oracle` also writes CII from the builder scenarios and from every
+  document it reads, and checks it with the official CEN CII Schematron.
 - The last EN 16931 business terms the model had no place for, read from UBL
   and CII and written to UBL:
   - receiving advice reference (BT-15), despatch advice reference (BT-16) and

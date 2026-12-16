@@ -23,6 +23,26 @@ final class WrittenTest extends TestCase
         }
     }
 
+    public function testWritesEveryBuilderScenarioAsCiiWhenAsked(): void
+    {
+        foreach (Written::built(Document::CII) as $slug => $written) {
+            self::assertNull($written['error'], $slug);
+            self::assertNotNull($written['xml'], $slug);
+            self::assertSame(Document::CII, Document::syntaxOf($written['xml']), $slug);
+        }
+    }
+
+    public function testRewritesAsCii(): void
+    {
+        $bytes = \file_get_contents(\dirname(__DIR__) . '/fixtures/sk-invoice.xml');
+        self::assertIsString($bytes);
+        $written = Written::rewrite($bytes, Document::CII);
+
+        self::assertNotNull($written);
+        self::assertNotNull($written['xml']);
+        self::assertSame(Document::CII, Document::syntaxOf($written['xml']));
+    }
+
     public function testRewritesWhatTheReaderReadsAndSkipsWhatItRefuses(): void
     {
         $fixtures = \dirname(__DIR__) . '/fixtures/';

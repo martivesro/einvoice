@@ -107,6 +107,18 @@ final class ComparisonTest extends TestCase
         );
     }
 
+    public function testABuiltCiiInvoiceIsJudgedOnlyByTheStylesheetsForCii(): void
+    {
+        $document = new Document('written-cii-built/x', 'written-cii-built', Corpus::BUILT, 'x.xml', null, [], Document::CII);
+        // R-9 comes from a UBL stylesheet, which matches nothing meaningful in CII; R-1 is also checked by the CII one.
+        $comparison = Comparison::run([new Result($document, ['R-1' => 'fatal', 'R-9' => 'fatal'], null, ['R-1' => 'fatal'], null)], self::IMPLEMENTED, [], self::OWNERS, self::SYNTAXES);
+
+        self::assertSame(
+            [['R-1', Mismatch::WRITTEN_FATAL]],
+            \array_map(static fn(Mismatch $m): array => [$m->rule, $m->kind], $comparison->unexplained),
+        );
+    }
+
     public function testARewrittenDocumentKeepsTheVerdictsOfItsSource(): void
     {
         $source = self::documentResult('source', ['R-1' => 'fatal', 'R-SYNTAX' => 'fatal'], ['R-1' => 'fatal']);

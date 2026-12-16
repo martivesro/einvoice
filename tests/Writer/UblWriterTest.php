@@ -26,7 +26,6 @@ final class UblWriterTest extends TestCase
     /** @return iterable<string, array{Format}> */
     public static function formatsThatCanOnlyBeRead(): iterable
     {
-        yield 'CII' => [Format::Cii];
         yield 'ISDOC' => [Format::Isdoc];
     }
 

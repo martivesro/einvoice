@@ -9,7 +9,7 @@ Read, validate and build European e-invoices (EN 16931 / Peppol BIS Billing 3.0)
 
 - **Read** UBL, CII, Factur-X / ZUGFeRD PDFs and ISDOC into one typed invoice model.
 - **Validate** against the EN 16931 and Peppol BIS Billing 3.0 rules, plus the rules of the seller's country.
-- **Build** an invoice with totals and VAT calculated, and **write** it as Peppol UBL.
+- **Build** an invoice with totals and VAT calculated, and **write** it as Peppol UBL or EN 16931 CII, or embed it in a PDF/A as Factur-X / ZUGFeRD (experimental).
 - **Slovakia first:** the Slovak Peppol rules, identifier helpers and a client for SAPI-SK, the API of Slovak Peppol providers. Other countries are added on request.
 
 Country rules are plug-in profiles. No Java, no framework.
@@ -66,12 +66,12 @@ $invoice->attachments[0]->content(); // the embedded PDF, if the sender included
 
 Pass the bytes of the file as received; the reader tells the format by itself:
 
-| Format | Status |
-|---|---|
-| UBL 2.1 `Invoice` / `CreditNote` (Peppol BIS Billing 3.0 and other EN 16931 UBL variants), bare or inside an SBDH envelope | Reads every term of the model |
-| UN/CEFACT CII D16B (`CrossIndustryInvoice`, EN 16931 CII, XRechnung CII) | Reads every term of the model, into the same model as the equivalent UBL; the mapping is in [docs/formats.md](docs/formats.md#uncefact-cii-d16b) |
-| Factur-X / ZUGFeRD 2.x PDF, XRechnung in PDF | Takes the embedded XML out of the PDF and reads it as CII or UBL; needs `ext-zlib`. Encrypted PDFs are refused. ZUGFeRD 1.0 is not read |
-| ISDOC 6.x (`.isdoc`), ISDOCX archive, ISDOC.PDF | Reads what corresponds to EN 16931 (not an EN 16931 syntax; see [docs/formats.md](docs/formats.md)) |
+| Format | Status | Written by `InvoiceWriter` |
+|---|---|---|
+| UBL 2.1 `Invoice` / `CreditNote` (Peppol BIS Billing 3.0 and other EN 16931 UBL variants), bare or inside an SBDH envelope | Reads every term of the model | Yes, the default |
+| UN/CEFACT CII D16B (`CrossIndustryInvoice`, EN 16931 CII, XRechnung CII) | Reads every term of the model, into the same model as the equivalent UBL; the mapping is in [docs/formats.md](docs/formats.md#uncefact-cii-d16b) | Yes, `Format::Cii` ([Write CII](#write-cii)) |
+| Factur-X / ZUGFeRD 2.x PDF, XRechnung in PDF | Takes the embedded XML out of the PDF and reads it as CII or UBL; needs `ext-zlib`. Encrypted PDFs are refused. ZUGFeRD 1.0 is not read | Experimental: `FacturXWriter` embeds EN 16931 CII into a PDF/A ([Write a Factur-X / ZUGFeRD PDF](#write-a-factur-x--zugferd-pdf)) |
+| ISDOC 6.x (`.isdoc`), ISDOCX archive, ISDOC.PDF | Reads what corresponds to EN 16931 (not an EN 16931 syntax; see [docs/formats.md](docs/formats.md)) | No |
 
 `$result->format` says which syntax was read, `$result->container` whether the XML came out of a PDF or an ISDOCX archive. Property names follow EN 16931; the business term number (BT-…) is in each property's doc comment.
 
@@ -160,7 +160,7 @@ This is **our own implementation** of the published rules, written in PHP from t
 
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
-Checked against the official Schematron (CEN validation artefacts 1.3.17 and Peppol BIS Billing 3.1.0) on 2,149 documents on 2026-12-16: the official UBL and CII examples and unit tests, our fixtures, 63 variants of our own and 158 documents this library wrote. Every rule we implement agrees on 2,090 of them; the other 59 differ in ways that are explained and listed (mostly empty or misplaced XML elements, which the model does not see). `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
+Checked against the official Schematron (CEN validation artefacts 1.3.17 and Peppol BIS Billing 3.1.0) on 2,307 documents on 2026-12-16: the official UBL and CII examples and unit tests, our fixtures, 63 variants of our own and 316 documents this library wrote (UBL and CII). Every rule we implement agrees on 2,230 of them; the other 77 differ in ways that are explained and listed (mostly empty or misplaced XML elements, which the model does not see, and places where the official UBL and CII rules differ). `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
 
 ## View an invoice as HTML
 
@@ -239,7 +239,47 @@ $result = $sapi->send($xml, new SendMetadata(
 $result->isAccepted();
 ```
 
-> **Status of the output.** Written documents are checked by this library's own validator and, in the test suite, against the OASIS UBL 2.1 XSD. `bin/oracle` also runs the official EN 16931 and Peppol Schematron on the UBL written from every builder scenario in the tests (no fatal finding) and from every official example and fixture it reads (the same official verdicts as the source). That check needs Docker and is not part of the normal test run. Nothing has been sent through a real provider yet. Reports from real use are welcome.
+### Write CII
+
+The same invoice as a UN/CEFACT CrossIndustryInvoice D16B in the EN 16931 CII syntax, the XML of Factur-X, ZUGFeRD 2.x and XRechnung CII:
+
+```php
+use Martive\EInvoice\Format;
+use Martive\EInvoice\Writer\Cii\CiiGuideline;
+
+$cii = (new InvoiceWriter())->write($invoice, Format::Cii); // invoice or credit note, told by the type code (BT-3)
+
+// The specification identifier (BT-24) is the invoice's own; without one, EN 16931 itself
+// (CiiGuideline::EN16931). State another, e.g. one a country profile or a Factur-X level brings:
+$cii = (new InvoiceWriter(ciiGuidelineId: 'urn:cen.eu:en16931:2017#compliant#urn:example:cius'))->write($invoice, Format::Cii);
+```
+
+Element order follows the D16B schema; amounts and dates are written as held (dates as `CCYYMMDD`, format 102). Where the syntaxes differ, the writer converts the way EN 16931 defines it and the reader reads it back: the VAT point date code (BT-8) to UNTDID 2475, a `SEPA` party identifier to the creditor identifier (BT-90), and the remittance information, mandate and due date of the payment means to the one place CII has for each. The card network is not an EN 16931 term and CII has no element for it, so it is not written. What CII cannot carry throws `UnwritableInvoiceException` instead of being dropped: two preceding invoices (D16B has one), payment means with different remittance information, a credit note without a credit note type code, among others ([docs/formats.md](docs/formats.md#writing-cii)). Read → write → read gives the same model for our fixtures, every CEN CII example and every Factur-X / ZUGFeRD sample we test with.
+
+### Write a Factur-X / ZUGFeRD PDF
+
+> **Experimental.** The API may change in a minor release.
+
+```php
+use Martive\EInvoice\Writer\Pdf\FacturXWriter;
+
+$result = (new FacturXWriter())->fromInvoice(file_get_contents('invoice-pdfa.pdf'), $invoice);
+file_put_contents('invoice-facturx.pdf', $result->bytes);
+$result->pdfA;    // "3B": the PDF/A level the file now claims
+$result->profile; // FacturXProfile::En16931
+
+// Ready CII XML of any Factur-X profile (MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED, XRECHNUNG),
+// told by its guideline identifier (BT-24):
+$result = (new FacturXWriter())->fromXml($pdf, $ciiXml);
+```
+
+`FacturXWriter` embeds the invoice as `factur-x.xml` (Factur-X 1.0 / ZUGFeRD 2.x), associates it with the document (`/AF`, `/AFRelationship`, MIME `text/xml`) and adds the Factur-X XMP metadata with its PDF/A extension schema, by an incremental update that keeps the original bytes. From an `Invoice` it writes the profile EN 16931. It is our own PHP, with no new dependency.
+
+A Factur-X file must be PDF/A-3, and this library does not convert PDFs to PDF/A (fonts, colour profiles). So the input must already be PDF/A-1, -2 or -3 (as its XMP metadata says), and the result claims PDF/A-3 with the same conformance letter. Any other PDF is refused with `UnsupportedPdfException`, unless you pass `new FacturXWriter(allowNonPdfA: true)`: that writes a hybrid that is **not** a valid Factur-X file, and `$result->pdfA` is null. Encrypted and signed PDFs, PDFs that already embed an invoice and structures the writer does not update are refused too ([docs/formats.md](docs/formats.md#writing-factur-x--zugferd)).
+
+Checked with veraPDF 1.30.4 and the Mustang validator 2.27.0, in Docker, on PDF/A inputs this library generates itself (`bin/check-facturx [--mustang]`, not part of the test run): every output passes veraPDF as PDF/A-3b or 3u with no failed rule, and Mustang reports every one valid. Promoting a PDF/A-1 or -2 input to PDF/A-3 passed in those checks but is not guaranteed for every file: check yours with a PDF/A validator. Not tried with real-world PDFs or receivers yet.
+
+> **Status of the output.** Written documents are checked by this library's own validator and, in the test suite, against the OASIS UBL 2.1 XSD and the UN/CEFACT CII D16B XSD. `bin/oracle` also runs the official EN 16931 and Peppol Schematron on the UBL, and the official EN 16931 CII Schematron on the CII, written from every builder scenario in the tests (no fatal finding) and from every official example and fixture it reads (the same official verdicts as the source, apart from listed places where the official UBL and CII rules themselves differ). That check needs Docker and is not part of the normal test run. Nothing has been sent through a real provider yet. Reports from real use are welcome.
 
 ## Slovakia
 
@@ -352,7 +392,8 @@ Not registered is `null` or `false`; DNS, transport, malformed answers and bad s
 | **Done, unreleased** | Command-line tool and HTML view | `vendor/bin/einvoice` (inspect, validate, convert, render, extract) and `Render\HtmlRenderer`, in English and Slovak |
 | **Done, unreleased** | The last EN 16931 terms | BT-15 (receiving advice), BT-16 (despatch advice), BT-17 (tender or lot reference), BT-21 (note subject code), BT-128 (line object identifier) and BT-158-2 (the list version of an item classification): the model now has every business term of EN 16931, read from UBL and CII and written to UBL |
 | Next | UBL details outside EN 16931 | The scheme of a non-VAT tax registration (written as "TAX"), a second VAT identifier or tax registration on a party |
-| Next | CII writer | Today only UBL is written |
+| **Done, unreleased** | CII writer | EN 16931 CII D16B from the same model, checked by the D16B XSD and the official CEN CII Schematron ([docs/oracle.md](docs/oracle.md)) |
+| **Experimental, unreleased** | Factur-X / ZUGFeRD PDF writing | Embeds EN 16931 CII into a PDF that is already PDF/A; checked with veraPDF and Mustang on our own generated PDFs, not yet with real-world files |
 | Later / on request | More syntaxes | ZUGFeRD 1.0, ISDOC before 6.0 |
 | Later / on request | Countries with their own domestic format | For example Poland (KSeF) or Italy (FatturaPA): a new reader and writer each, not a profile |
 | Out of scope | Peppol Access Point (AS4 transport, SMP publishing) | Use a certified provider for transport, for example through the SAPI-SK client |
@@ -422,9 +463,11 @@ composer install
 bin/fetch-official-fixtures   # official Peppol examples, not committed
 bin/fetch-format-fixtures     # CEN CII examples and Factur-X / ZUGFeRD samples, not committed
 bin/fetch-ubl-schemas         # optional: OASIS UBL 2.1 XSDs for the schema tests, not committed
+bin/fetch-cii-schemas         # optional: UN/CEFACT CII D16B XSDs for the schema tests, pinned, not committed
 bin/fetch-sapi-openapi        # optional: SAPI-SK OpenAPI document for the SAPI HTTP tests, not committed
 composer check                # code style, PHPStan (max + strict rules), PHPUnit
 bin/oracle                    # optional: compare with the official Schematron (needs Docker)
+bin/check-facturx --mustang   # optional: check written Factur-X PDFs with veraPDF and Mustang (needs Docker)
 ```
 
 Design decisions are recorded in [docs/decisions.md](docs/decisions.md).

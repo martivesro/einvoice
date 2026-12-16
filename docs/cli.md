@@ -106,10 +106,14 @@ calculated, so validate the result before you send it. `--pretty` indents the
 XML. When the invoice holds something UBL has no place for, the command exits
 with 1 and says what.
 
-`--to=cii` and `--to=facturx` are refused with exit code 2 and a message
-saying the library does not write them yet; they will be accepted once it
-does (the targets are listed in `Cli\ConvertTargets`). Any other value is an
-unknown target.
+`--to=cii` writes a UN/CEFACT CrossIndustryInvoice D16B with the same rules:
+the invoice is written as it was read, including its specification identifier
+(BT-24), and the command exits with 1 when the invoice holds something CII has
+no place for.
+
+`--to=facturx` is refused with exit code 2: a Factur-X / ZUGFeRD file needs a
+PDF to embed the invoice in, which this command does not take. Use
+`Writer\Pdf\FacturXWriter` from PHP. Any other value is an unknown target.
 
 ## render
 

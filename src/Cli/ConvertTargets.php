@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Cli;
 
 use Martive\EInvoice\Exception\UnwritableInvoiceException;
+use Martive\EInvoice\Format;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Writer\InvoiceWriter;
 
@@ -22,12 +23,12 @@ final class ConvertTargets
     /** @var array<string, string> name => description */
     public const WRITABLE = [
         'ubl' => 'UBL 2.1 Invoice or CreditNote (Peppol BIS Billing 3.0 syntax)',
+        'cii' => 'UN/CEFACT CrossIndustryInvoice D16B (EN 16931 CII syntax)',
     ];
 
     /** @var array<string, string> name => why it cannot be written yet */
     public const PLANNED = [
-        'cii' => 'writing UN/CEFACT CII is not supported by this version of the library',
-        'facturx' => 'writing Factur-X / ZUGFeRD PDFs is not supported by this version of the library',
+        'facturx' => 'a Factur-X / ZUGFeRD file needs a PDF to embed the invoice in, which this command does not take; use Writer\\Pdf\\FacturXWriter',
     ];
 
     private function __construct() {}
@@ -50,6 +51,7 @@ final class ConvertTargets
         try {
             return match ($target) {
                 'ubl' => (new InvoiceWriter($pretty))->write($invoice),
+                'cii' => (new InvoiceWriter($pretty))->write($invoice, Format::Cii),
                 default => throw CliException::usage(self::refusal($target)),
             };
         } catch (UnwritableInvoiceException $e) {

@@ -2,15 +2,15 @@
 
 What `InvoiceReader` reads from each syntax, what it leaves out, and how terms are mapped. Every reader is lenient: a term that is missing in the document is `null` (or an empty list), and nothing is computed or guessed.
 
-| Format | `ReadResult::$format` | `ReadResult::$container` |
-|---|---|---|
-| UBL 2.1 Invoice | `Format::UblInvoice` | `null` |
-| UBL 2.1 CreditNote | `Format::UblCreditNote` | `null` |
-| UN/CEFACT CII D16B | `Format::Cii` | `null` |
-| Factur-X / ZUGFeRD 2.x / XRechnung in a PDF | `Cii` or `UblInvoice` (the embedded XML) | `Container::Pdf` |
-| ISDOC 6.x | `Format::Isdoc` | `null` |
-| ISDOC.PDF | `Format::Isdoc` | `Container::Pdf` |
-| ISDOCX archive | `Format::Isdoc` | `Container::Isdocx` |
+| Format | `ReadResult::$format` | `ReadResult::$container` | Writing |
+|---|---|---|---|
+| UBL 2.1 Invoice | `Format::UblInvoice` | `null` | `InvoiceWriter::write()`, the default for an invoice |
+| UBL 2.1 CreditNote | `Format::UblCreditNote` | `null` | `InvoiceWriter::write()`, the default for a credit note |
+| UN/CEFACT CII D16B | `Format::Cii` | `null` | `InvoiceWriter::write($invoice, Format::Cii)`, see [Writing CII](#writing-cii) |
+| Factur-X / ZUGFeRD 2.x / XRechnung in a PDF | `Cii` or `UblInvoice` (the embedded XML) | `Container::Pdf` | Experimental: `Writer\Pdf\FacturXWriter`, see [Writing Factur-X / ZUGFeRD](#writing-factur-x--zugferd) |
+| ISDOC 6.x | `Format::Isdoc` | `null` | No |
+| ISDOC.PDF | `Format::Isdoc` | `Container::Pdf` | No |
+| ISDOCX archive | `Format::Isdoc` | `Container::Isdocx` | No |
 
 `ReadResult::$containerEntry` names the file the XML was taken from (`factur-x.xml`, `invoice.isdoc`, ...).
 
@@ -57,6 +57,45 @@ Every business term of EN 16931 has a place in the model. Not read: a gross pric
 
 ZUGFeRD 1.0 (`urn:ferd:CrossIndustryDocument:invoice:1p0`) is a different, older schema and is refused as unsupported.
 
+## Writing CII
+
+`InvoiceWriter::write($invoice, Format::Cii)` writes the model as a `rsm:CrossIndustryInvoice` (D16B, EN 16931-3-3), the mirror image of the reader above: every term goes where the reader reads it from, in the element order of the D16B schema (the SCRDM subset EN 16931 uses). Read → write → read gives the same model; the tests show it for our fixtures, the CEN CII examples and the Factur-X / ZUGFeRD samples, and that the output is valid against the D16B XSD (`bin/fetch-cii-schemas`). `bin/oracle` runs the official CEN CII Schematron on what it writes ([oracle.md](oracle.md)).
+
+Like the UBL writer, it writes what the model holds and nothing else: null and blank terms are left out and no empty element is written, except the containers the schema requires (`ExchangedDocumentContext`, `ExchangedDocument`, the three header trade groups, a line's document and settlement). Amounts are written as held, with no `currencyID` except on the VAT totals (BT-110 in the invoice currency, BT-111 in the VAT accounting currency), as EN 16931 CII has it. Dates are `CCYYMMDD` with format `102`.
+
+Values the syntax wraps around a term:
+
+- **Specification identifier** (BT-24): the one the caller states (`new InvoiceWriter(ciiGuidelineId: ...)`), else the invoice's own (`Invoice::$customizationId`), else `urn:cen.eu:en16931:2017` (`CiiGuideline::EN16931`). The option exists for profiles: a Factur-X level or, later, a country profile (XRechnung CII) passes its identifier. It does not affect UBL.
+- `VAT` as the type code of every tax; `916` as the type code of a supporting document, `130` of an object identifier (BT-18, BT-128), `50` of the tender or lot reference (BT-17).
+- `Project reference` as `SpecifiedProcuringProject/Name`, which the schema requires next to the project reference (BT-11) and EN 16931 has no term for; it is the text the CEN CII examples use.
+
+Conversions, by the equivalences EN 16931 defines and the reader reads back:
+
+- **VAT point date code** (BT-8): UNTDID 2005 to 2475 (`3` → `5`, `35` → `29`, `432` → `72`; other values as held). It and the **VAT point date** (BT-7) are written once, on the first VAT breakdown row: the CII rules allow one `TaxPointDate` (CII-SR-461). Without a VAT breakdown row they cannot be written.
+- **Creditor identifier** (BT-90): the first party identifier with scheme `SEPA` of the payee, else of the seller, becomes `CreditorReferenceID`, and is not repeated as a party identifier. The reader appends it to that party's identifiers again, so it comes back last.
+- **Party identifiers** (BT-29, BT-46, BT-60): without a scheme as `ram:ID`, with one as `ram:GlobalID`; the schema puts every `ram:ID` first. The location identifier of a delivery (BT-71) likewise.
+- **Remittance information** (BT-83), **mandate reference** (BT-89) and a **due date on a payment means** (how UBL credit notes carry BT-9): CII has one place per document for each (`PaymentReference`, `SpecifiedTradePaymentTerms`). The one value is written there and read back onto every payment means, the due date onto the document.
+- **Account** (BT-84): `IBANID` when it has the shape of an IBAN (spaces ignored), else `ProprietaryID`. The debited account (BT-91) is `IBANID`.
+- **Payee and tax representative**: their name (BT-59, BT-62) is `ram:Name`, which the model holds, as for UBL, in `Party::$tradingName`.
+- **Gross price and price discount** (BT-148, BT-147): `GrossPriceProductTradePrice/ChargeAmount` and its `AppliedTradeAllowanceCharge`. The price base quantity (BT-149) is written on the net price only, where the reader reads it.
+- **Card network**: not an EN 16931 term and not in CII; not written.
+
+Refused with `UnwritableInvoiceException`, because CII has no place for it or would read it back as something else:
+
+| Model | Why |
+|---|---|
+| More than one preceding invoice (BG-3) | D16B has one `InvoiceReferencedDocument` |
+| `isCreditNote` true with a type code that is not a credit note code, or false with one | CII has one root; only the type code tells them apart |
+| Payment means with different remittance information, mandates or due dates, or a document due date and another on a payment means | One per document in CII |
+| A payee or tax representative with `Party::$name` | They are named only by `ram:Name`, which is `Party::$tradingName` |
+| More than one extra address line (`Address::$lines`) | CII has `LineThree` only |
+| A document reference with a type code other than 916 or 130, or a scheme on a supporting document | Not read back as an attachment or object identifier |
+| A price discount with a percentage, reason or VAT category | CII has only the gross price and the discount amount |
+| BT-111 without a VAT accounting currency (BT-6) or in the invoice currency | The two VAT totals are told apart by currency |
+| BT-7 or BT-8 without a VAT breakdown row; BT-8 on a line period | They live on the header VAT breakdown |
+| A note subject code (BT-21) without its note | Written with its note |
+| Text XML 1.0 cannot carry | As for UBL |
+
 ## Factur-X, ZUGFeRD 2.x, XRechnung in PDF, ISDOC.PDF
 
 `InvoiceReader::read()` treats input that has `%PDF-` within its first 1024 bytes (and does not start with `<`) as a PDF. `Pdf\EmbeddedXmlExtractor` finds the embedded invoice, and the XML is read like any other, through the same safe loader and size limit.
@@ -75,6 +114,25 @@ What the extractor understands, and its limits:
 | `/EF` given as an indirect object, file names as UTF-16 text strings | Yes |
 
 Limits (constructor arguments of `EmbeddedXmlExtractor`; `InvoiceReader` passes its own `maxContainerBytes` and `maxBytes`): PDF size 50 MB, embedded file 20 MB decompressed, 100 000 objects, 1 000 000 parsed values, 100 MB decompressed in total. Nesting is capped at 32 levels and the scan never moves backwards, so time is linear in the file size. A limit exceeded throws `UnsafeXmlException`.
+
+## Writing Factur-X / ZUGFeRD
+
+> **Experimental.** `Writer\Pdf\FacturXWriter` may change in a minor release.
+
+`fromInvoice($pdf, $invoice)` writes the invoice as CII with the guideline identifier of the Factur-X profile EN 16931 (`urn:cen.eu:en16931:2017`, in place of the invoice's own) and embeds it; `fromXml($pdf, $ciiXml, ?$profile)` embeds ready CII byte for byte, its profile being the one its BT-24 names (MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED, XRECHNUNG; the ZUGFeRD 2.0 identifiers `urn:zugferd.de:2p0:...` are not accepted). The result, `FacturXPdf`, holds the bytes, the profile, the relationship and the PDF/A level claimed.
+
+**Incremental update.** The original bytes stay as they are; appended are the embedded file stream (`/Type /EmbeddedFile`, `/Subtype /text#2Fxml`, `/Params` with `/ModDate`, `/Size` and `/CheckSum`, FlateDecode when ext-zlib is there), its file specification (`/F` and `/UF` `factur-x.xml`, `/Desc`, `/AFRelationship`, `/EF`), a flat `EmbeddedFiles` name tree with the existing entries kept and sorted, new uncompressed XMP metadata, the catalog with all its entries plus `/AF` (existing entries kept), `/Names` and `/Metadata`, and a cross-reference section with `/Prev`: a classic table when the file ends with one, an xref stream when it ends with one. The first part of the trailer `/ID` is kept, the second is new.
+
+**Relationship.** `/AFRelationship` is `Data` for MINIMUM and BASIC WL, `Alternative` for the other profiles (what the Mustang library writes); `new FacturXWriter(relationship: AfRelationship::...)` sets another.
+
+**XMP.** `fx:DocumentType` `INVOICE`, `fx:DocumentFileName` `factur-x.xml`, `fx:Version` `1.0`, `fx:ConformanceLevel` from the profile (`EN 16931`, ...), in namespace `urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#`, with the PDF/A extension schema that describes them. `pdfaid:part` becomes 3 and the conformance letter is kept; `pdfaid:amd` and `pdfaid:corr` are removed.
+
+**PDF/A.** The input must claim PDF/A-1, -2 or -3 in its XMP. This writer cannot make a PDF conform: it adds an attachment and metadata, nothing else. PDF/A-3 allows what PDF/A-2 allows plus attachments of any kind, so a PDF/A-2 input stays conformant; a PDF/A-1 file is usually PDF/A-2 conformant but not always. A-level (accessible) input keeps its letter, but only B and U were checked. Without PDF/A, the PDF is refused unless `allowNonPdfA: true`; the hybrid then gets the Factur-X XMP but no `pdfaid`, and `FacturXPdf::$pdfA` is null.
+
+**Refused** with `UnsupportedPdfException`: input that does not start with `%PDF-`; encrypted PDFs; signed PDFs (any `/ByteRange`) and a catalog with `/Perms`; a PDF that already embeds an invoice (`factur-x.xml`, `zugferd-invoice.xml`, `xrechnung.xml`, `*.isdoc`) or already has Factur-X XMP properties, since nothing is replaced; PDF/A-4; unreadable XMP or XMP with a DOCTYPE (it goes through `SafeXml`, 4 MB at most); objects with a generation number other than 0; an `EmbeddedFiles` tree with `/Kids`; a final `startxref` that is missing or points nowhere; in PDF/A mode, existing embedded files without `/AFRelationship`. A limit exceeded throws `UnsafeXmlException`; the limits are the extractor's above, as constructor arguments.
+
+**Checked** by the tests (our reader gets the same XML bytes back; the original bytes are a prefix; every offset of the new cross-reference section points at its object; `qpdf --check` when qpdf is installed; the structure above; each refusal) and by `bin/check-facturx`, which generates PDF/A-1b, -2b, -2u, -3b inputs and one with an xref stream (written by the tests' own generator, no third-party file), turns our fixtures and the builder scenarios into Factur-X and runs veraPDF (pinned image) and, with `--mustang`, the Mustang validator (pinned jar, in the oracle's JRE image), both without network. On 2026-12-16: veraPDF 1.30.4 passed all 5 inputs and all 20 outputs (PDF/A-3b, 3u), no failed rule; Mustang 2.27.0 reported all 20 valid (PDF and XML), with notices only from XRechnung rules (BR-DE-*) and PEPPOL-EN16931-R008 on the empty `ApplicableHeaderTradeDelivery` the CII schema requires.
+
 
 ## ISDOC 6.x
 

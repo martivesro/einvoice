@@ -145,6 +145,23 @@
         "own-fixtures",
         "own-variants"
       ]
+    },
+    "written-cii-built": {
+      "kind": "built",
+      "write": "cii"
+    },
+    "written-cii-rewritten": {
+      "kind": "rewritten",
+      "write": "cii",
+      "from": [
+        "peppol-examples",
+        "peppol-national-examples",
+        "cen-examples",
+        "cen-testfiles",
+        "cen-cii-examples",
+        "own-fixtures",
+        "own-variants"
+      ]
     }
   }
 }

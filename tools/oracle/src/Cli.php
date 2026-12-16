@@ -175,7 +175,7 @@ final readonly class Cli
             $out[] = '  no longer broken after writing (XML details or terms outside the model): ' . self::wrap(self::pairs($normalised));
         }
         foreach ($c->writtenUnchecked as $document => $rules) {
-            $out[] = \sprintf('  %s: no official rules for its source; written UBL breaks %s', $document, $rules === [] ? 'no fatal rule' : \implode(', ', $rules));
+            $out[] = \sprintf('  %s: no official rules for its source; the written document breaks %s', $document, $rules === [] ? 'no fatal rule' : \implode(', ', $rules));
         }
 
         $out[] = '';
