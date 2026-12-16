@@ -176,3 +176,14 @@ The rounding and country paragraphs of the validation entry above described the 
 **ISDOC:** the first `DeliveryNoteReferences/DeliveryNoteReference/ID` is the despatch advice reference (BT-16): a delivery note is what EN 16931 calls a despatch advice. ISDOC has no counterpart for the other new terms.
 
 **Rules.** BR-CL-07 (UNTDID 1153 for BT-18-1 and BT-128-1, only on object identifiers, as the official contexts are) and BR-CL-08 (UNTDID 4451 for BT-21) are implemented. The two code lists come from the EN 16931 code lists the European Commission publishes (version 2026-11-15, the one validation artefacts 1.3.17 use) and equal, code for code, the lists in the official rules. PEPPOL-EN16931-R080, -R100 and -R101 stay out: they count or type document references, which the model keeps only when they are what EN 16931 means. `bin/oracle` passes with no allow-list change; four new variants exercise BR-CL-07 and BR-CL-08 on a whole document, since no official document fires BR-CL-08.
+
+## 2026-12-16: Peppol participant lookup
+
+**NAPTR only, in the OpenPeppol zones.** The Peppol CNAME to NAPTR migration made the U-NAPTR lookup mandatory and the CNAME lookup forbidden from 1 November 2025, and OpenPeppol moved the SML zones to `participant.sml.{prod,test}.tech.peppol.org` in 2026; the European Commission zones the specifications still use in their examples answered NXDOMAIN on 16 December 2026. So the library queries NAPTR in the new zones and has no CNAME fallback. A zone of one's own stays possible through `LookupOptions::$smlZone`.
+
+**Signature verification of our own, limited to the shape SMP 1.4.0 prescribes.** No XML-DSig library is added: ext-dom's C14N and ext-openssl are enough for one enveloped signature over the whole document, and refusing every other shape (references by ID, XPath transforms, SHA-1) avoids the half-checks that make signature wrapping possible. The data is read from the DOM that was verified, and the answer must name the participant and document type that were asked for. Checked against `xmlsec1` and live SMPs (docs/peppol-lookup.md). A failed check always throws; what cannot be checked (no trust anchors, no ext-openssl) is reported as a status, never as success, and `requireTrustedSignature` turns those into exceptions as well.
+
+**No Peppol certificates in the repository.** OpenPeppol does not publish the PKI certificates under a licence that clearly allows redistribution, and trust anchors are a decision of the user. The caller passes them (`TrustAnchors`); the live test downloads them at run time and pins their hashes.
+
+**ext-openssl is suggested, not required.** Reading invoices does not need it; the lookup works without it and says `SignatureStatus::NotVerified`.
+

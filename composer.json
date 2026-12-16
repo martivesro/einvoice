@@ -34,7 +34,8 @@
         "psr/http-message": "^1.1 || ^2.0"
     },
     "suggest": {
-        "ext-zlib": "Needed to read Factur-X / ZUGFeRD / ISDOC.PDF hybrid PDFs and compressed ISDOCX archives"
+        "ext-zlib": "Needed to read Factur-X / ZUGFeRD / ISDOC.PDF hybrid PDFs and compressed ISDOCX archives",
+        "ext-openssl": "Needed to check the signatures of Peppol SMP answers in the participant lookup"
     },
     "autoload": {
         "psr-4": {
@@ -64,6 +65,10 @@
     "scripts": {
         "test": "phpunit",
         "test-sapi-http": "phpunit --group sapi-http",
+        "test-peppol-live": [
+            "@putenv EINVOICE_PEPPOL_LIVE=1",
+            "phpunit --group peppol-live"
+        ],
         "stan": "phpstan analyse",
         "cs": "php-cs-fixer check --diff",
         "cs-fix": "php-cs-fixer fix",
