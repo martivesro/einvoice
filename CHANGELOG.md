@@ -8,6 +8,41 @@ what to do about them.
 
 ## [Unreleased]
 
+### Added
+
+- The last EN 16931 business terms the model had no place for, read from UBL
+  and CII and written to UBL:
+  - receiving advice reference (BT-15), despatch advice reference (BT-16) and
+    tender or lot reference (BT-17): `Invoice::$receivingAdviceReference`,
+    `$despatchAdviceReference`, `$tenderOrLotReference`;
+  - note subject code (BT-21): `Invoice::$noteSubjectCodes`, keyed by the
+    index of the note in `$notes`, and `Invoice::noteSubjectCode()`. UBL
+    carries it in front of the note text as `#CODE#text`, CII as `SubjectCode`;
+  - invoice line object identifier and its scheme (BT-128, BT-128-1):
+    `InvoiceLine::$objectId`, `$objectIdScheme`;
+  - version of an item classification list (BT-158-2):
+    `Identifier::$schemeVersion`.
+  Every new constructor parameter is optional and last, so existing calls,
+  positional or named, are unaffected. The model now holds every business
+  term of EN 16931 (docs/decisions.md).
+- ISDOC: the first delivery note reference is read as the despatch advice
+  reference (BT-16).
+- `InvoiceBuilder::receivingAdviceReference()`, `despatchAdviceReference()`,
+  `tenderOrLotReference()`, and an optional `subjectCode` for `note()`.
+- Rules BR-CL-07 (object identifier schemes BT-18-1 and BT-128-1 in UNTDID
+  1153) and BR-CL-08 (note subject codes in UNTDID 4451), with the code lists
+  `CodeList::ObjectIdScheme` and `CodeList::TextSubject`.
+
+### Changed
+
+- A UBL note that starts with a subject code in the form `#AAI#text` is now
+  read as the code (BT-21) and the text after it; before, the code was part of
+  the note text. Other notes are read as before.
+- The CII reader reads an additional referenced document with type code 50 as
+  the tender or lot reference (BT-17); it was skipped before. A gross price
+  `BasisQuantity` is still not read: EN 16931 has one price base quantity
+  (BT-149), which is the net price's (docs/formats.md).
+
 ## [0.1.0] - 2026-12-16
 
 The first public release. Slovakia is the first country with its own profile;
