@@ -81,13 +81,24 @@ final readonly class DanishRules implements CountryRuleSet
      * Danish tax category such as "0010"), or a text with "#" that neither
      * starts nor ends with it.
      */
+    /**
+     * The number of characters, as XPath string-length() counts them, without
+     * needing ext-mbstring. Bytes when the text is not valid UTF-8.
+     */
+    private static function length(string $text): int
+    {
+        $count = \preg_match_all('/./su', $text);
+
+        return $count === false ? \strlen($text) : $count;
+    }
+
     public static function isNonVatTaxReason(?string $reason): bool
     {
         if ($reason === null) {
             return false;
         }
         $normalized = \preg_replace('/\s+/u', ' ', \trim($reason)) ?? '';
-        if (\mb_strlen($normalized) === 4) {
+        if (self::length($normalized) === 4) {
             $number = self::number($reason);
             if ($number !== null && $number >= 0 && $number <= 9999) {
                 return true;
@@ -153,17 +164,17 @@ final readonly class DanishRules implements CountryRuleSet
                 if (!\in_array($prefix, ['01#', '04#', '15#'], true) || $account === null || \preg_match('/^[0-9]{7,8}$/', $account) !== 1) {
                     yield Finding::fatal('DK-R-008', Message::of('DK-R-008', ['id' => $paymentId, 'account' => $account]), 'BT-83', $location);
                 }
-                if (\in_array($prefix, ['04#', '15#'], true) && \mb_strlen($paymentId) !== 19) {
+                if (\in_array($prefix, ['04#', '15#'], true) && self::length($paymentId) !== 19) {
                     yield Finding::fatal('DK-R-009', Message::of('DK-R-009', ['id' => $paymentId]), 'BT-83', $location);
                 }
 
                 break;
 
             case '93':
-                if (!\in_array($prefix, ['71#', '73#', '75#'], true) || $account === null || \mb_strlen($account) !== 8) {
+                if (!\in_array($prefix, ['71#', '73#', '75#'], true) || $account === null || self::length($account) !== 8) {
                     yield Finding::fatal('DK-R-010', Message::of('DK-R-010', ['id' => $paymentId, 'account' => $account]), 'BT-83', $location);
                 }
-                if (\in_array($prefix, ['71#', '75#'], true) && !\in_array(\mb_strlen($paymentId), [18, 19], true)) {
+                if (\in_array($prefix, ['71#', '75#'], true) && !\in_array(self::length($paymentId), [18, 19], true)) {
                     yield Finding::fatal('DK-R-011', Message::of('DK-R-011', ['id' => $paymentId]), 'BT-83', $location);
                 }
 

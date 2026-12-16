@@ -348,6 +348,18 @@ final class ApplicationTest extends TestCase
         self::assertCount(\count($original->lines), $written->invoice->lines);
     }
 
+    public function testACountryOptionKeepsTheRulesOfTheSpecificationTheDocumentClaims(): void
+    {
+        // An XRechnung is not a Peppol BIS document: with --country=DE it must
+        // get the XRechnung rules, as without the option, not the Peppol ones.
+        [$exit, $out] = self::cli(['validate', '--json', '--country=DE', self::FIXTURES . '/de-xrechnung.xml']);
+        self::assertSame(0, $exit, $out);
+        self::assertStringNotContainsString('PEPPOL-EN16931-R004', $out);
+
+        [$exit, $forced] = self::cli(['validate', '--json', '--country=SK', self::FIXTURES . '/de-xrechnung.xml']);
+        self::assertSame(0, $exit, $forced);
+    }
+
     #[DataProvider('targets')]
     public function testRefusesTargetsItCannotWrite(string $target, string $message): void
     {
