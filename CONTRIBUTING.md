@@ -42,9 +42,10 @@ There is no contributor licence agreement and no sign-off line to add.
 
 ## Setup
 
-You need PHP 8.2 or newer with `ext-dom`, `ext-libxml` and `ext-zlib`.
-`ext-zip` is optional: some tests use it to build archives and are skipped
-without it; the library itself does not need it.
+You need PHP 8.2 or newer with `ext-dom`, `ext-libxml` and `ext-zlib`, and
+for the tests `ext-openssl` (the Peppol lookup tests sign their own SMP
+answers) and `ext-mbstring`. `ext-zip` is optional: some tests use it to build
+archives and are skipped without it; the library itself does not need it.
 
 ```bash
 git clone https://github.com/martivesro/einvoice.git
@@ -64,8 +65,13 @@ and `build/`, both git-ignored. They need `curl` and network access.
 `bin/fetch-format-fixtures` also generates extra PDF layouts when `qpdf` is
 installed. `bin/fetch-sapi-openapi` and `bin/fetch-cii-schemas` check their download
 against a pinned SHA-256 and fail if it has changed. Tests that need these
-files are skipped or run on fewer samples without them; CI always fetches
-them, so run the scripts before you push. The SAPI HTTP tests (group
+files are skipped or run on fewer samples without them; CI runs every fetch
+script, so run them before you push. CI does not install `qpdf`, so the
+qpdf-generated PDF layouts and the `qpdf --check` test of written Factur-X
+files run only where qpdf is installed. Skipped on purpose everywhere unless
+you ask for them: the live Peppol lookups (group `peppol-live`,
+`composer test-peppol-live`) and the test that installs the package into a
+scratch project (`EINVOICE_TEST_COMPOSER_INSTALL=1`). The SAPI HTTP tests (group
 `sapi-http`, `composer test-sapi-http`) start PHP's built-in web server on a
 free local port; see [docs/sapi-testing.md](docs/sapi-testing.md).
 
@@ -86,6 +92,12 @@ with.
 If PHPStan runs out of memory, use `vendor/bin/phpstan analyse --memory-limit=1G`.
 
 CI also runs `composer validate --strict` and `composer audit`.
+
+`bin/oracle` (needs Docker) compares the validator and the written documents
+with the official Schematron; see [docs/oracle.md](docs/oracle.md). It runs in
+its own workflow, "Official Schematron", on pull requests that touch rules,
+readers, writers or the model. It is not part of the required `CI passed`
+check, but it must be green before such a pull request is merged.
 
 ### Several PHP versions
 
@@ -217,6 +229,7 @@ country with the ISO code `XX`:
 | Identifier and tax-ID helpers, builder conveniences (like `Ico`, `IcDph`, `SlovakParty`) | `src/Country/Xx/` |
 | Registration as a built-in profile | `Country\CountryProfiles::builtIn()` |
 | The messages: `en.php` and, if you can, `sk.php` and the country's language | `src/Country/Xx/translations/` (see step 3) |
+| Builder scenarios: `XxInvoices::all()`, invented invoices the builder makes with the helpers, added to `Tests\Builder\BuiltInvoices::all()` | `tests/Country/Xx/XxInvoices.php` (see step 5) |
 
 The rules implement `Country\CountryRuleSet`, not `RuleSet` directly. It is a
 `RuleSet` with no extra method; it marks the rules as belonging to the profile.
@@ -237,9 +250,9 @@ and leaves out the Peppol BIS Billing 3.0 rules (pass the profiles to
 `new PeppolRules($profiles)` to get the same when you build a validator
 yourself). Put the Peppol rules the specification adopts into its own rule
 set, with the specification's severities. `src/Country/De` is the worked
-example; see [docs/countries/de.md](docs/countries/de.md#how-the-rules-are-triggered).
+example; see [docs/countries/de.md](docs/countries/de.md#when-the-rules-apply).
 
-The validator picks the profile when the seller's country (BT-40) matches. Use
+Otherwise the validator picks the profile when the seller's country (BT-40) matches. Use
 the country's official rule IDs and severities; use a prefix of your own only
 for checks no official source defines, and keep those out of the profile (they
 belong with the opt-in checks in `Validation\Extra`).
@@ -281,10 +294,39 @@ that breaks it. Add a provider of invoices the rules must leave alone (foreign
 parties, other document types). Helpers get their own tests with valid and
 invalid identifiers. Add the test class to `RuleCoverageTest::TESTS`.
 
-**5. Document it.** Add a section to [docs/rules.md](docs/rules.md) with the
-rule table (`RuleCoverageTest` checks the table against the tests), a row to
-the Countries table in the README, a page `docs/countries/xx.md` with the
-sources and what is not implemented, and an entry in CHANGELOG.md.
+**5. Compare it with the official rules.** If the country's rules are
+published as Schematron, `bin/oracle` must agree with them
+([docs/oracle.md](docs/oracle.md)):
+
+- invented fixtures `tests/fixtures/xx-invoice.xml` (and a credit note), added
+  to the `own-fixtures` corpus in `tools/oracle/manifest.json`;
+- variants of your own at the edges of each rule,
+  `tools/oracle/corpus/xx-variants.php`, as a corpus of kind `variants`;
+- the builder scenarios of step 2, which the oracle writes as UBL and CII
+  (`written-built`, `written-cii-built`);
+- the official unit tests, if the rules come with some: the Peppol national
+  rules are already in the `peppol-unit` corpus; a national specification
+  with its own Schematron needs its artefacts pinned in the manifest (see the
+  XRechnung entries) and opt-in stylesheets;
+- `bin/oracle` must end in `PASS` with 0 unexplained differences. Add an
+  allow-list entry only for a difference you can explain (a syntax detail the
+  model does not see, a known difference between the official UBL and CII
+  rules), never to hide a bug.
+
+**6. Document it.**
+
+- [docs/rules.md](docs/rules.md): a section with the rule set, its number of
+  rules (`…: N rules.`) and the rule table (`RuleCoverageTest` checks both
+  against the tests), in alphabetical order with the other countries; remove
+  the country from the "Not implemented" list.
+- `docs/countries/xx.md` with the same sections as the other country pages:
+  In short, The law, Sources, What this library covers, When the rules apply,
+  Identifiers, Payments, Build an invoice, Verification, Not covered.
+- The README: a row in the Countries table, a short example under "Country
+  helpers", a row in the coverage table and, for its messages, in the
+  messages table; the same table in [docs/messages.md](docs/messages.md).
+- An entry in CHANGELOG.md under `Added`, and one under `Changed` saying that
+  sellers of that country now get the country's rules by default.
 
 ### Add or fix a validation rule
 
@@ -298,7 +340,7 @@ Rules live in one rule set per family:
 | Code lists (BR-CL), values in `Validation\CodeList` | `Validation\En16931\CodeListRules` |
 | Decimals (BR-DEC) | `Validation\En16931\DecimalRules` |
 | Peppol BIS Billing 3.0 | `Validation\Peppol\PeppolRules` |
-| A country's rules | `Country\<Xx>\<Xx>Rules` |
+| A country's rules | `Country\<Xx>\<Xx>Rules` (Germany: `GermanRules` and `XRechnungRules`) |
 | Our own plausibility checks (`MRT-`, opt-in) | `Validation\Extra\SanityRules` |
 
 Steps:
@@ -336,8 +378,10 @@ Steps:
 6. Add a CHANGELOG.md entry. A rule that now fires where it did not before is a
    user-visible change.
 
-Validation changes are also compared with the official rules in a separate CI
-workflow.
+7. Run `bin/oracle` (Docker): it must end in `PASS` with 0 unexplained
+   differences. The same comparison runs in the "Official Schematron"
+   workflow on the pull request; it is not part of `CI passed`, but a rule
+   change is merged only when it is green.
 
 ### Add an input format
 
@@ -352,7 +396,7 @@ A new syntax is read into **the same model**; there is no second model.
 2. **Format and dispatch.** Add a case to the `Format` enum, a branch for the
    root element in `InvoiceReader`, and detection in `FormatSniffer::sniff()`
    (or `container()` for a new container type). PHPStan will point at
-   `UblWriter::toDocument()`, whose `match` over `Format` is exhaustive on
+   `InvoiceWriter::write()`, whose `match` over `Format` is exhaustive on
    purpose: a format that cannot be written must say so there.
 3. **Containers.** A format inside a PDF or an archive reuses the bounded
    readers (`Reader\Pdf\EmbeddedXmlExtractor`, `Reader\Inflate`,
@@ -399,7 +443,10 @@ not reported in issues; see [SECURITY.md](SECURITY.md).
   message on `main`: write it as a short summary of the change.
 - **CI must be green.** The required check is `CI passed`; it succeeds only
   when the tests on every PHP version and the code style and static analysis
-  job succeed. Documentation-only pull requests run CI too.
+  job succeed. Documentation-only pull requests run CI too. A pull request
+  that changes rules, readers, writers, the builder or the model also starts
+  the "Official Schematron" job (`bin/oracle`); it is not required by branch
+  protection, so check yourself that it is green before merging.
 - **CHANGELOG.md:** every user-visible change (new feature, changed behaviour,
   bug fix, new or changed rule, dropped PHP version) gets a line under
   `## [Unreleased]`, in the matching group (`Added`, `Changed`, `Fixed`,

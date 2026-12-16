@@ -21,6 +21,8 @@ Every term of the model, as described in the README. Two terms have no element o
 - **Note subject code** (BT-21) goes in front of the note text, as `#AAI#text`: the form the EN 16931 rules for UBL check (BR-CL-08), and the one XRechnung and the German rules in Peppol use. A note that starts with three capital letters between two `#` and has text after them is read as that code (`Invoice::$noteSubjectCodes`, keyed by the index of the note) and the text after it (`Invoice::$notes`); any other note is kept as written. The writer writes the code back the same way and refuses a code that is not three capital letters, which would not read back.
 - **Line object identifier** (BT-128) is the line's `cac:DocumentReference` with `cbc:DocumentTypeCode` 130, the only one the official rules treat as such (BR-CL-07, PEPPOL-EN16931-R101); its `schemeID` is BT-128-1. A line document reference with another type code, or with none (as in some CEN examples), is not read. The writer writes type code 130.
 
+**Payment terms** (BT-20) are trimmed like every text, except that a line break at the end is kept, as one `\n`: XRechnung requires one after each Skonto line (BR-DE-18). The writers write it back. The CII reader does the same with `SpecifiedTradePaymentTerms/Description`.
+
 The receiving advice (BT-15), despatch advice (BT-16) and tender or lot reference (BT-17) are `cac:ReceiptDocumentReference`, `cac:DespatchDocumentReference` and `cac:OriginatorDocumentReference`; a CreditNote has them too, the last one after its additional document references. The version of an item classification list (BT-158-2) is the `listVersionID` of `cbc:ItemClassificationCode`.
 
 ## UN/CEFACT CII (D16B)

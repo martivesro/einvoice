@@ -10,38 +10,132 @@ what to do about them.
 
 ### Added
 
-- Belgium (`Country\Be`, docs/countries/be.md): a built-in profile for
-  sellers in BE whose rule set is empty, because Belgium has no national
-  rules beyond Peppol's (PEPPOL-COMMON-R043 and -R062 already run for every
-  invoice); `EnterpriseNumber`, `VatNumber`, `EstablishmentUnitNumber` and
-  `ParticipantId` (0208 and 9925) with check digits, formatting and
-  conversion; `StructuredCommunication` (OGM / VCS: generate, check, read
-  from BT-83); `BelgianParty` and `BelgianPayment` for the builder;
-  `BelgianLookup` (can an enterprise number receive over Peppol, under 0208
-  or 9925). Belgian fixtures, builder scenarios and oracle variants agree
-  with the official Peppol BIS Billing 3.0 release 3.1.0 Schematron.
-  `validate --country=BE` now exists.
-- Denmark: a country profile (`Country\Dk\DanishProfile`, built in) with the
-  Danish rules of Peppol BIS Billing 3.0, DK-R-002 to DK-R-017 (14 rules, all
-  fatal), compared with the official Schematron 3.1.0 and its Danish unit
-  tests. They run for invoices whose seller is in Denmark, so a Danish seller
-  now gets findings it did not get before (for example DK-R-002 without a CVR
-  number, DK-R-005 for payment means code 30 to a Danish buyer). Helpers:
-  `Cvr`, `SeNumber`, `PNumber`, `Gln`, `ParticipantId` (schemes 0184, 0088,
-  0198, 0096), `DanishParty`, `DanishPayment`, `PaymentSlip` (FIK and giro
-  payment lines with the FI check digit), `Unspsc`, `NonVatTax`. Messages in
-  English, Danish and Slovak. OIOUBL is not supported (docs/countries/dk.md).
+#### Reading
 
-- A command-line tool, installed by Composer as `vendor/bin/einvoice`,
-  without dependencies of its own: `inspect` (format, container, key fields;
-  `--json` with the keys of the Symfony bridge's `einvoice:inspect`),
+- The last EN 16931 business terms the model had no place for, read from UBL
+  and CII and written to both: receiving advice, despatch advice and tender or
+  lot reference (BT-15, BT-16, BT-17: `Invoice::$receivingAdviceReference`,
+  `$despatchAdviceReference`, `$tenderOrLotReference`); note subject code
+  (BT-21: `Invoice::$noteSubjectCodes`, keyed by the index of the note in
+  `$notes`, and `Invoice::noteSubjectCode()`; UBL carries it in front of the
+  note text as `#CODE#text`, CII as `SubjectCode`); line object identifier and
+  its scheme (BT-128, BT-128-1: `InvoiceLine::$objectId`, `$objectIdScheme`);
+  version of an item classification list (BT-158-2:
+  `Identifier::$schemeVersion`). The model now holds every business term of
+  EN 16931. Every new constructor parameter is optional and last, so existing
+  calls, positional or named, are unaffected (docs/decisions.md).
+- ISDOC: the first delivery note reference is read as the despatch advice
+  reference (BT-16).
+
+#### Validation
+
+- Validation messages in other languages (docs/messages.md). Every finding of
+  the library's rules carries its message as data next to the English text:
+  `Finding::$messageKey` (the rule ID, with a suffix where a rule has several
+  messages) and `Finding::$parameters`. New `Validation\Messages\MessageTranslator`
+  (`translate()`, `translateLocation()`, `describe()`),
+  `ValidationReport::messages($locale)` and `describe($locale)`. Catalogues
+  are plain PHP arrays per locale (`Messages\Catalogue`): the EN 16931, Peppol
+  and `MRT-` messages in English and Slovak, the country rules also in Danish
+  and German (see Countries). Applications and third-party profiles add their
+  own with `Catalogue::fromDirectory()` and `MessageTranslator::with()`; a
+  missing translation falls back to English. `Finding::fatal()` /
+  `warning()` accept a `Messages\Message` as well as a string; the new
+  `Finding::of()` takes the severity as an argument. `Finding::$message` is
+  unchanged, character for character, for every finding (pinned by a test).
+- Rules BR-CL-07 (object identifier schemes BT-18-1 and BT-128-1 in UNTDID
+  1153) and BR-CL-08 (note subject codes in UNTDID 4451), with the code lists
+  `CodeList::ObjectIdScheme` and `CodeList::TextSubject`.
+- `Country\SpecificationProfile`: a profile that owns a national
+  specification, chosen by the specification identifier (BT-24) instead of the
+  seller's country (`CountryProfiles::forSpecification()`,
+  `CountryRules::claimsNationalSpecification()`). `PeppolRules` takes an
+  optional `CountryProfiles`; with it, documents that claim such a
+  specification are left to that specification's rules. `Validator::default()`
+  passes it.
+
+#### Writing
+
+- Writing UN/CEFACT CII D16B in the EN 16931 CII syntax:
+  `InvoiceWriter::write($invoice, Format::Cii)`, for invoices and credit notes
+  (told by the type code). The specification identifier (BT-24) is the
+  invoice's own, else EN 16931 (`Writer\Cii\CiiGuideline::EN16931`); a new
+  optional constructor argument `InvoiceWriter(ciiGuidelineId: ...)` states
+  another, for a CIUS or profile. The SEPA creditor identifier (BT-90) is
+  taken from the payee, else the seller. What CII cannot carry throws
+  `UnwritableInvoiceException` (docs/formats.md). The UBL default and every
+  existing signature are unchanged.
+- `Writer\Pdf\FacturXWriter` (experimental): turns a PDF/A-1, -2 or -3 into a
+  Factur-X 1.0 / ZUGFeRD 2.x hybrid that claims PDF/A-3, with the invoice
+  embedded as `factur-x.xml`, by an incremental update in our own PHP (no new
+  dependency). EN 16931 from the model (`fromInvoice()`), any Factur-X profile
+  from ready CII XML (`fromXml()`), XRECHNUNG included. Encrypted, signed and
+  non-PDF/A input is refused with the new `Exception\UnsupportedPdfException`,
+  the last unless `allowNonPdfA` is set, which writes a hybrid that is not a
+  conformant Factur-X file.
+- `InvoiceBuilder::receivingAdviceReference()`, `despatchAdviceReference()`,
+  `tenderOrLotReference()`, and an optional `subjectCode` for `note()`.
+
+#### Countries
+
+- Belgium (`Country\Be`, built in; docs/countries/be.md): a profile whose rule
+  set is empty, because Belgium has no national rules beyond Peppol's
+  (PEPPOL-COMMON-R043 and -R062 already run for every invoice);
+  `EnterpriseNumber`, `VatNumber`, `EstablishmentUnitNumber` and
+  `ParticipantId` (0208 and 9925) with check digits, formatting and
+  conversion; `StructuredCommunication` (OGM / VCS: generate, check, read from
+  BT-83); `BelgianParty` and `BelgianPayment` for the builder; `BelgianLookup`
+  (can an enterprise number receive over Peppol, under 0208 or 9925).
+- Denmark (`Country\Dk`, built in; docs/countries/dk.md): the Danish rules of
+  Peppol BIS Billing 3.0, DK-R-002 to DK-R-017 (14 rules, all fatal), for a
+  Danish seller. Helpers: `Cvr`, `SeNumber`, `PNumber`, `Gln`, `ParticipantId`
+  (schemes 0184, 0088, 0198, 0096), `DanishParty`, `DanishPayment`,
+  `PaymentSlip` (FIK and giro payment lines with the FI check digit),
+  `Unspsc`, `NonVatTax`. Messages in English, Danish and Slovak. OIOUBL is not
+  supported.
+- Germany (`Country\De`, built in; docs/countries/de.md):
+  - `XRechnungRules`: the XRechnung 3.0 rules of the KoSIT Schematron 2.6.0
+    (BR-DE, BR-TMP-2, the CVD and Extension rules, and the Peppol rules
+    XRechnung adopts), in UBL and CII. They run for every document whose
+    specification identifier (BT-24) claims XRechnung, whatever the countries
+    (`GermanProfile` is a `SpecificationProfile`).
+  - `GermanRules`: the German national rules of Peppol BIS Billing 3.0
+    (DE-R-001 to DE-R-031, DE-R-T02). They run for a German seller and report
+    only when the seller's and the buyer's postal country are both `DE`.
+  - Helpers: `UstIdNr`, `LeitwegId`, `Steuernummer`, `ParticipantId`
+    (schemes 0204, 9930, 0246), `GermanParty`, and `XRechnung` (the
+    specification identifiers).
+  - Messages in English, German and Slovak.
+- Every new country's rules are compared with the official Schematron by
+  `bin/oracle`, on the official unit tests and on our own fixtures and
+  variants (docs/oracle.md).
+
+#### Peppol lookup
+
+- `Peppol\Lookup\ParticipantLookup` (docs/peppol-lookup.md): whether a
+  participant is registered, which document types it lists, whether it can
+  receive a document type (default: BIS Billing 3.0 invoice) and through which
+  access point, as a sending access point finds out: SML U-NAPTR lookup in the
+  2026 zones `participant.sml.{prod,test}.tech.peppol.org`, then the SMP over
+  PSR-18, with the SMP's XML signature checked (and its signer checked against
+  trust anchors you give). Accepts `0245:…`, `iso6523-actorid-upis::…` and
+  `Country\Sk\ParticipantId`; scheme codes are checked against the Peppol
+  code list 9.8. DNS through `dns_get_record()` or DNS over HTTPS, an optional
+  `LookupCache`, and an optional Peppol Directory search client. Signature
+  checks need ext-openssl. An opt-in live test: `composer test-peppol-live`.
+
+#### Tools
+
+- A command-line tool, installed by Composer as `vendor/bin/einvoice`, without
+  dependencies of its own (docs/cli.md): `inspect` (format, container, key
+  fields; `--json` with the keys of the Symfony bridge's `einvoice:inspect`),
   `validate` (several files, `--preset=peppol|en16931`, `--country`,
-  `--sanity`, `--fail-on=fatal|warning`, `--json`), `convert` (`--to=ubl`;
-  `cii` and `facturx` are refused until the library writes them), `render`
-  and `extract` (the XML inside a PDF or ISDOCX). Exit codes: 0 valid,
-  1 invalid, 2 usage error or unreadable file. Paths must be local files,
-  sizes are capped, and text from documents cannot send escape sequences to
-  the terminal (docs/cli.md).
+  `--sanity`, `--fail-on=fatal|warning`, `--json`), `convert` (`--to=ubl` or
+  `--to=cii`; `facturx` is refused, since it needs a PDF), `render` and
+  `extract` (the XML inside a PDF or ISDOCX). Exit codes: 0 valid, 1 invalid,
+  2 usage error or unreadable file. Paths must be local files, sizes are
+  capped, and text from documents cannot send escape sequences to the
+  terminal.
 - `Render\HtmlRenderer`: an invoice as a self-contained, human-readable HTML
   page (inline CSS, no JavaScript, no external resources, light and dark,
   phone and A4 print), or as a fragment to embed, optionally with the
@@ -51,117 +145,51 @@ what to do about them.
   the page's own style sheet. Labels through `Render\Locale`, in English and
   Slovak, one PHP file per language; numbers and dates are formatted without
   ext-intl.
-- Writing UN/CEFACT CII D16B in the EN 16931 CII syntax: `InvoiceWriter::write($invoice,
-  Format::Cii)`, for invoices and credit notes (told by the type code). The
-  specification identifier (BT-24) is the invoice's own, else EN 16931
-  (`Writer\Cii\CiiGuideline::EN16931`); a new optional constructor argument
-  `InvoiceWriter(ciiGuidelineId: ...)` states another, for a CIUS or profile. What
-  CII cannot carry throws `UnwritableInvoiceException` (docs/formats.md). The
-  UBL default and every existing signature are unchanged.
-- `Writer\Pdf\FacturXWriter` (experimental): turns a PDF/A-1, -2 or -3 into a
-  Factur-X 1.0 / ZUGFeRD 2.x hybrid that claims PDF/A-3, with the invoice
-  embedded as `factur-x.xml`, by an incremental update in our own PHP (no new
-  dependency). EN 16931 from the model (`fromInvoice()`), any Factur-X profile
-  from ready CII XML (`fromXml()`). Encrypted, signed and non-PDF/A input is
-  refused with the new `Exception\UnsupportedPdfException`, the last unless
-  `allowNonPdfA` is set, which writes a hybrid that is not a conformant
-  Factur-X file. `bin/check-facturx` checks the output with veraPDF and the
-  Mustang validator in Docker; it is not part of the test run.
-- `bin/fetch-cii-schemas` downloads the CII D16B schemas (pinned by SHA-256) for
-  the schema test of the written CII.
-- `bin/oracle` also writes CII from the builder scenarios and from every
-  document it reads, and checks it with the official CEN CII Schematron.
-- The last EN 16931 business terms the model had no place for, read from UBL
-  and CII and written to UBL:
-  - receiving advice reference (BT-15), despatch advice reference (BT-16) and
-    tender or lot reference (BT-17): `Invoice::$receivingAdviceReference`,
-    `$despatchAdviceReference`, `$tenderOrLotReference`;
-  - note subject code (BT-21): `Invoice::$noteSubjectCodes`, keyed by the
-    index of the note in `$notes`, and `Invoice::noteSubjectCode()`. UBL
-    carries it in front of the note text as `#CODE#text`, CII as `SubjectCode`;
-  - invoice line object identifier and its scheme (BT-128, BT-128-1):
-    `InvoiceLine::$objectId`, `$objectIdScheme`;
-  - version of an item classification list (BT-158-2):
-    `Identifier::$schemeVersion`.
-  Every new constructor parameter is optional and last, so existing calls,
-  positional or named, are unaffected. The model now holds every business
-  term of EN 16931 (docs/decisions.md).
-- ISDOC: the first delivery note reference is read as the despatch advice
-  reference (BT-16).
-- `InvoiceBuilder::receivingAdviceReference()`, `despatchAdviceReference()`,
-  `tenderOrLotReference()`, and an optional `subjectCode` for `note()`.
-- Rules BR-CL-07 (object identifier schemes BT-18-1 and BT-128-1 in UNTDID
-  1153) and BR-CL-08 (note subject codes in UNTDID 4451), with the code lists
-  `CodeList::ObjectIdScheme` and `CodeList::TextSubject`.
-- Peppol participant lookup, `Peppol\Lookup\ParticipantLookup`: whether a
-  participant is registered, which document types it lists, whether it can
-  receive a document type (default: BIS Billing 3.0 invoice) and through
-  which access point, as a sending access point finds out: SML U-NAPTR lookup
-  in the 2026 zones `participant.sml.{prod,test}.tech.peppol.org`, then the
-  SMP over PSR-18, with the SMP's XML signature checked (and its signer
-  checked against trust anchors you give). Accepts `0245:…`,
-  `iso6523-actorid-upis::…` and `Country\Sk\ParticipantId`; scheme codes are
-  checked against the Peppol code list 9.8. DNS through `dns_get_record()` or
-  DNS over HTTPS, an optional `LookupCache`, and an optional Peppol Directory
-  search client. Signature checks need ext-openssl (now in `suggest`).
-  See docs/peppol-lookup.md.
-- Validation messages in other languages, Slovak first (docs/messages.md).
-  Every finding of the library's rules carries its message as data next to
-  the English text: `Finding::$messageKey` (the rule ID, with a suffix where a
-  rule has several messages) and `Finding::$parameters`. New
-  `Validation\Messages\MessageTranslator` (`translate()`, `translateLocation()`,
-  `describe()`), `ValidationReport::messages($locale)` and `describe($locale)`.
-  Catalogues are plain PHP arrays per locale (`Messages\Catalogue`); English
-  and Slovak are built in, and country profiles and applications add their own
-  with `Catalogue::fromDirectory()` and `MessageTranslator::with()`. A missing
-  translation falls back to English. `Finding::fatal()` / `warning()` accept a
-  `Messages\Message` as well as a string; the new `Finding::of()` takes the
-  severity as an argument. `Finding::$message` is unchanged, character for
-  character, for every finding (pinned by a test).
-
-- Germany (`Country\De`), a built-in profile:
-  - `XRechnungRules`: the XRechnung 3.0 rules of the KoSIT Schematron 2.6.0
-    (BR-DE, BR-TMP-2, the CVD and Extension rules, and the Peppol rules
-    XRechnung adopts). They run for every document whose specification
-    identifier (BT-24) claims XRechnung, whatever the countries.
-  - `GermanRules`: the German national rules of Peppol BIS Billing 3.0
-    (DE-R-001 to DE-R-031, DE-R-T02). They run for a German seller and report
-    only when the seller's and the buyer's postal country are both `DE`.
-  - Helpers: `UstIdNr`, `LeitwegId`, `Steuernummer`, `ParticipantId`
-    (schemes 0204, 9930, 0246), `GermanParty`, and `XRechnung` (the
-    specification identifiers).
-  - Messages in English, German and Slovak.
-  - Fixtures: XRechnung invoice (UBL and CII) and credit note.
-  - Checked with `bin/oracle` against the KoSIT Schematron, its unit tests
-    and test suite (docs/countries/de.md).
-- `Country\SpecificationProfile`: a profile that owns a national
-  specification, chosen by BT-24 (`CountryProfiles::forSpecification()`,
-  `CountryRules::claimsNationalSpecification()`).
-- `PeppolRules` takes an optional `CountryProfiles`. With it, documents that
-  claim a national specification are left alone; `Validator::default()`
-  passes it.
-- `bin/oracle`: opt-in stylesheets, a merge step before compiling a
-  Schematron, xml-mutate unit tests, and the XRechnung corpora.
+- Development: `bin/fetch-cii-schemas` downloads the CII D16B schemas (pinned
+  by SHA-256) for the schema test of the written CII; `bin/check-facturx`
+  checks written Factur-X PDFs with veraPDF and the Mustang validator in
+  Docker. `bin/oracle` also writes CII from the builder scenarios and from
+  every document it reads and checks it with the official CEN CII Schematron,
+  runs the KoSIT XRechnung Schematron on its xml-mutate unit tests and test
+  suite (opt-in stylesheets, a merge step before compiling a Schematron), runs
+  a stylesheet only on documents of its syntax, and counts an empty report as
+  a failed stylesheet.
 
 ### Changed
 
-- `Validator::default()` no longer runs the Peppol BIS Billing 3.0 rules on
-  a document that claims XRechnung; the XRechnung rules (which include the
-  Peppol rules XRechnung adopts) run instead.
-- The UBL and CII readers keep a line break at the end of the payment terms
-  (BT-20), as one `\n`, so the XRechnung Skonto lines survive a round trip.
-- The CII writer took a SEPA creditor identifier only from the payee; it now
-  takes it from the seller when the payee has none, and writes it as the
-  creditor reference (BT-90), not as a party identifier.
-- `bin/oracle` runs a stylesheet only on documents of its syntax, and counts
-  an empty report as a failed stylesheet.
+- Invoices from Danish and German sellers now get the country's rules by
+  default, as Slovak ones already did: a Danish seller gets DK-R-* findings it
+  did not get before (for example DK-R-002 without a CVR number, DK-R-005 for
+  payment means code 30 to a Danish buyer), and a German seller billing a
+  German buyer gets DE-R-* findings. Belgian sellers get no new finding. To
+  do: nothing, unless you want the previous behaviour; then pass the profiles
+  you want, e.g. `Validator::default(new CountryProfiles(new SlovakProfile()))`.
+- `Validator::default()` no longer runs the Peppol BIS Billing 3.0 rules on a
+  document that claims XRechnung in BT-24; the XRechnung rules (which include
+  the Peppol rules XRechnung adopts, with XRechnung's severities) run instead,
+  whatever the seller's country. To do: nothing for Peppol documents. If you
+  build your own validator with `new PeppolRules()`, pass the profiles
+  (`new PeppolRules(CountryProfiles::builtIn())`) to get the same routing.
 - A UBL note that starts with a subject code in the form `#AAI#text` is now
-  read as the code (BT-21) and the text after it; before, the code was part of
-  the note text. Other notes are read as before.
+  read as the code (BT-21, `Invoice::$noteSubjectCodes`) and the text after
+  it; before, the code was part of the note text. Other notes are read as
+  before. To do: if you parsed the code out of `$notes` yourself, read
+  `Invoice::noteSubjectCode($index)` instead.
+- The UBL and CII readers keep a line break at the end of the payment terms
+  (BT-20), as one `\n`, so XRechnung Skonto lines survive a round trip.
+  To do: trim `Invoice::$paymentTerms` if you display it and do not want the
+  trailing line break.
 - The CII reader reads an additional referenced document with type code 50 as
   the tender or lot reference (BT-17); it was skipped before. A gross price
   `BasisQuantity` is still not read: EN 16931 has one price base quantity
-  (BT-149), which is the net price's (docs/formats.md).
+  (BT-149), which is the net price's (docs/formats.md). To do: nothing.
+
+### Dependencies
+
+- No new runtime dependency. `ext-openssl` is suggested, for the signature
+  check of the Peppol lookup; without it the lookup reports the signature as
+  not verified.
+- The package declares `bin/einvoice` as a Composer binary.
 
 ## [0.1.0] - 2026-12-16
 

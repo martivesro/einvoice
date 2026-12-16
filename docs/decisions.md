@@ -1,8 +1,8 @@
 # Decisions
 
-Why the project is shaped the way it is. Add to the bottom; do not rewrite history.
+Why the project is shaped the way it is. Entries are in the order they were made; add to the bottom and do not rewrite history. A later entry that changes an earlier one says so.
 
-## 2026-12-14
+## 2026-12-14: foundations
 
 **Licence: MIT.** Adoption matters more than protection against closed forks. Rejected: EUPL-1.2 and LGPL (many companies' legal teams refuse copyleft dependencies), Apache-2.0 (no real advantage for a PHP library).
 
@@ -27,7 +27,7 @@ Why the project is shaped the way it is. Add to the bottom; do not rewrite histo
 
 **Money is `Brick\Math\BigDecimal`, never float.**
 
-## Release plan
+## 2026-12-14: release plan
 
 | Version | Content |
 |---|---|
@@ -153,7 +153,7 @@ It scans the file for objects instead of following the cross-reference table. Th
 - **VAT total missing in CII.** CII may leave out BT-110 when no VAT is due. The UBL writer then wrote a `TaxTotal` without its amount (BR-CO-14, BR-CO-15). It now writes the sum of the breakdown, which is what BR-CO-14 defines.
 - **Elements written for their attributes alone.** A file name without the file (an ISDOC supplement known only by name), a unit without a quantity, or a payment means name without its code gave an empty element (PEPPOL-EN16931-R008). The writer now writes no element without a value.
 
-The rounding and country paragraphs of the validation entry above described the earlier behaviour; docs/rules.md has the current one.
+The rounding and country paragraphs of the validation entry above described the earlier behaviour; [rules.md](rules.md) has the current one.
 
 ## 2026-12-16: CII reader completeness, country rule sets
 
@@ -186,6 +186,7 @@ The rounding and country paragraphs of the validation entry above described the 
 **No Peppol certificates in the repository.** OpenPeppol does not publish the PKI certificates under a licence that clearly allows redistribution, and trust anchors are a decision of the user. The caller passes them (`TrustAnchors`); the live test downloads them at run time and pins their hashes.
 
 **ext-openssl is suggested, not required.** Reading invoices does not need it; the lookup works without it and says `SignatureStatus::NotVerified`.
+
 ## 2026-12-16: messages in other languages
 
 **The English sentence is rendered from the catalogue, not written in the rule.** A rule passes a key (the rule ID, with a suffix after a dot where one rule has several messages) and named parameters; `Finding::$message` is rendered from `en.php`. With English inline and a key beside it, nothing would notice an English text changed in the rule but not in the catalogue the translators work from. With one source, the English users see is the template translators translate. `Message::of()` throws on an unknown key or on parameters that do not match the template's placeholders, which the rule tests reach for every rule; a catalogue test checks every locale has the keys and placeholders of `en.php`.
@@ -217,3 +218,11 @@ The rounding and country paragraphs of the validation entry above described the 
 **Profiles.** From the model only EN 16931 is written: the CII writer writes EN 16931 content, which is not valid MINIMUM or BASIC. Ready XML of any Factur-X profile is accepted and its profile taken from BT-24. `/AFRelationship` defaults to `Data` for MINIMUM and BASIC WL (not complete invoices) and `Alternative` for the rest, as the Mustang library writes it; the Factur-X specification text itself was not available to check this against, so the value can be overridden.
 
 **Verified with independent validators, on our own inputs.** No third-party PDF is committed or needed: the tests build minimal font-free PDF/A-1b, -2b, -2u and -3b files (and one with an xref stream), and `bin/check-facturx` turns our fixtures and the builder scenarios into Factur-X and runs veraPDF (official image, pinned by digest) and Mustang (jar pinned by SHA-256) in Docker without network. All outputs pass both. The API is marked experimental until it has met real PDFs and receivers.
+
+## 2026-12-16: Belgium, Denmark and Germany
+
+**Belgium: a profile with an empty rule set.** Belgium has no national CIUS and Peppol BIS Billing 3.1.0 has no Belgian national rules; the two Belgian checks (PEPPOL-COMMON-R043 and -R062) are Peppol rules that run for every seller. The profile exists for its helpers and so that Belgian rules have a place when they come; checks discussed in the Belgian Peppol forum but not adopted are not implemented ([countries/be.md](countries/be.md)).
+
+**Denmark: Peppol BIS only, no OIOUBL.** OIOUBL 2.1 is a national syntax profile with its own code lists and rules, not an EN 16931 CIUS, and OIOUBL 3.0 was cancelled; Denmark plans to move to Peppol BIS 4 with Danish additions. The CVR modulus-11 check digit is a separate plausibility helper, not part of `Cvr::isValid()`, because neither the Peppol code list nor PEPPOL-COMMON-R042 uses it ([countries/dk.md](countries/dk.md)).
+
+**Germany: a national specification is chosen by BT-24, not by the seller's country.** XRechnung applies to whoever claims it, so `Country\SpecificationProfile` extends `CountryProfile` with `specificationRules()`, and `PeppolRules` takes the profile registry to leave such documents alone: XRechnung is not a Peppol BIS document, and the Peppol rules it adopts run inside `XRechnungRules` with XRechnung's severities. Existing profiles, `CountryRuleSet` and the bridges are unchanged. The German Peppol rules (DE-R-*) stay a seller-country rule set, as in Peppol ([countries/de.md](countries/de.md#when-the-rules-apply)).

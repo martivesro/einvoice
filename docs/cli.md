@@ -13,7 +13,7 @@ $ vendor/bin/einvoice <command> --help
 |---|---|
 | `inspect <file>` | Format, container and key fields of an invoice |
 | `validate <file>...` | Validates one or more files and lists the findings |
-| `convert <in> <out>` | Writes an invoice in another syntax (today: UBL) |
+| `convert <in> <out>` | Writes an invoice as UBL or CII |
 | `render <file> [out.html]` | Writes the HTML view of an invoice |
 | `extract <pdf-or-isdocx> [out.xml]` | Writes the invoice XML embedded in a PDF or an ISDOCX archive |
 
@@ -82,9 +82,9 @@ invoices/b.xml: invalid (1 fatal, 0 warnings)
 
 | Option | Meaning |
 |---|---|
-| `--preset=peppol` | Default: EN 16931, Peppol BIS Billing 3.0, and the rules of the seller's country (BT-40) when the library has a profile for it (`Validator::default()`) |
+| `--preset=peppol` | Default: `Validator::default()`. EN 16931, then for a document that claims a national specification (XRechnung) that specification's rules, else Peppol BIS Billing 3.0 and the rules of the seller's country (BT-40) when the library has a profile for it |
 | `--preset=en16931` | EN 16931 only (`Validator::en16931()`) |
-| `--country=SK` | Run this country's rules whatever the seller's country (they still apply only where their own conditions hold); `--country=none` runs none |
+| `--country=SK` | Run this country's rules (BE, DE, DK or SK) whatever the seller's country (they still apply only where their own conditions hold); `--country=none` runs none. With `--country`, the choice by specification identifier is off: the Peppol rules always run, and `--country=DE` runs the German Peppol rules (DE-R-*), not the XRechnung rules. Validate XRechnung without `--country` |
 | `--sanity` | Add the library's own plausibility checks (`MRT-`, warnings) |
 | `--fail-on=fatal` | Default: a file fails on a fatal finding |
 | `--fail-on=warning` | A file fails on any finding |
