@@ -9,6 +9,8 @@ use Martive\EInvoice\Country\Sk\IcDph;
 use Martive\EInvoice\Country\Sk\Ico;
 use Martive\EInvoice\Country\Sk\ParticipantId;
 use Martive\EInvoice\Country\Sk\TaxIds;
+use Martive\EInvoice\Exception\EInvoiceException;
+use Martive\EInvoice\Exception\InvalidValueException;
 use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Party;
 use Martive\EInvoice\Reader\InvoiceReader;
@@ -61,6 +63,55 @@ final class IdentifiersTest extends TestCase
         self::assertNull(ParticipantId::parse('9950:SK2021234567'), 'IČ DPH is not a Slovak routing address.');
         self::assertNull(ParticipantId::parse('0245:123'));
         self::assertNull(ParticipantId::fromDic('abc'));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function participantForms(): iterable
+    {
+        yield 'scheme and DIČ' => ['0245:2021234567'];
+        yield 'full Peppol form' => ['iso6523-actorid-upis::0245:2021234567'];
+        yield 'bare DIČ' => ['2021234567'];
+        yield 'bare DIČ with spaces' => ['2021 234 567'];
+        yield 'surrounding whitespace' => [" 0245:2021234567\n"];
+    }
+
+    #[DataProvider('participantForms')]
+    public function testReadsAParticipantIdFromEveryAcceptedForm(string $value): void
+    {
+        self::assertSame('0245:2021234567', (string) ParticipantId::fromString($value));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function notParticipants(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'IČ DPH scheme' => ['9950:SK2021234567'];
+        yield 'IČ DPH alone' => ['SK2021234567'];
+        yield 'another scheme' => ['0088:2021234567'];
+        yield 'short DIČ' => ['0245:123'];
+        yield 'letters' => ['abc'];
+        yield 'scheme only' => ['0245:'];
+    }
+
+    #[DataProvider('notParticipants')]
+    public function testRefusesAnythingElseWithALibraryException(string $value): void
+    {
+        try {
+            ParticipantId::fromString($value);
+            self::fail('Expected an exception.');
+        } catch (EInvoiceException $e) {
+            self::assertInstanceOf(InvalidValueException::class, $e);
+            self::assertStringContainsString('"' . \trim($value) . '', $e->getMessage());
+        }
+        self::assertNull(\str_contains($value, ':') ? ParticipantId::parse($value) : ParticipantId::fromDic($value), 'parse() and fromDic() keep returning null.');
+    }
+
+    public function testKeepsALongInvalidParticipantOutOfTheMessage(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        $this->expectExceptionMessageMatches('/^"x{64}…" is not a Slovak Peppol participant/');
+
+        ParticipantId::fromString(\str_repeat('x', 10_000));
     }
 
     public function testFindsAllThreeIdentifiersOnAPeppolParty(): void

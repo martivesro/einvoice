@@ -53,15 +53,20 @@ composer install
 bin/fetch-official-fixtures   # official Peppol BIS Billing 3.0 examples
 bin/fetch-format-fixtures     # CEN CII examples and Factur-X / ZUGFeRD samples
 bin/fetch-ubl-schemas         # OASIS UBL 2.1 XSDs for the schema tests
+bin/fetch-sapi-openapi        # SAPI-SK OpenAPI document for the SAPI HTTP tests
 composer check
 ```
 
-The three fetch scripts download third-party files that cannot be committed
+The four fetch scripts download third-party files that cannot be committed
 (see [Licensing](#licensing-read-this-first)) into `tests/fixtures/official/`
 and `build/`, both git-ignored. They need `curl` and network access.
 `bin/fetch-format-fixtures` also generates extra PDF layouts when `qpdf` is
-installed. Tests that need these files are skipped or run on fewer samples
-without them; CI always fetches them, so run the scripts before you push.
+installed. `bin/fetch-sapi-openapi` checks the document against a pinned
+SHA-256 and fails if the published spec has changed. Tests that need these
+files are skipped or run on fewer samples without them; CI always fetches
+them, so run the scripts before you push. The SAPI HTTP tests (group
+`sapi-http`, `composer test-sapi-http`) start PHP's built-in web server on a
+free local port; see [docs/sapi-testing.md](docs/sapi-testing.md).
 
 `composer.lock` is not committed, because this is a library: `composer install`
 resolves the newest versions allowed by `composer.json` for the PHP you run it

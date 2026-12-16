@@ -50,6 +50,9 @@ jobs:
       - run: bin/fetch-official-fixtures
       - run: bin/fetch-format-fixtures
       - run: bin/fetch-ubl-schemas
+      # Pinned by hash: fails when the published SAPI-SK spec changes, so the
+      # SAPI HTTP tests (group sapi-http) never run against an unread spec.
+      - run: bin/fetch-sapi-openapi
       - run: vendor/bin/phpunit
 
   quality:

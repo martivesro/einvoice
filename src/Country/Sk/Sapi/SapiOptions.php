@@ -18,6 +18,9 @@ final readonly class SapiOptions
     /** The SAPI-SK 1.0.0 token operation, relative to the base URL. */
     public const DEFAULT_TOKEN_ENDPOINT = '/auth/token';
 
+    /** Default of $maxDocumentBytes: the XML reader's default input limit (20 MiB). */
+    public const DEFAULT_MAX_DOCUMENT_BYTES = SafeXml::DEFAULT_MAX_BYTES;
+
     public const DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
 
     /**
@@ -39,7 +42,7 @@ final readonly class SapiOptions
         /** Refresh the token this many seconds before it expires, so a call never starts with a dying token. */
         public int $tokenRefreshMarginSeconds = 60,
         /** Largest received document payload accepted, in bytes. Matches the XML reader's default limit. */
-        public int $maxDocumentBytes = SafeXml::DEFAULT_MAX_BYTES,
+        public int $maxDocumentBytes = self::DEFAULT_MAX_DOCUMENT_BYTES,
         /**
          * Largest response body read, in bytes. Larger than $maxDocumentBytes
          * because the payload arrives JSON-escaped inside a JSON object.

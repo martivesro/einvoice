@@ -102,8 +102,18 @@ reading and EN 16931 / Peppol validation work for invoices from any country.
   PSR-17 interfaces; bring your own HTTP client.
 - Reading never acknowledges; `acknowledge()` is a separate call.
 - Typed exceptions for every error class of the specification.
-- Caveat: built from the public OpenAPI document and tested only against a fake
-  HTTP client. It has not been run against a real provider.
+- `send()` requires the idempotency key to be a UUID, as the specification
+  does (`format: uuid`), and refuses anything else before sending.
+- `SapiClientFactory` builds clients from run-time values (base URL,
+  credentials, participant) with a shared HTTP client, clock, token store and
+  default options; framework bridges can wrap it.
+- `ParticipantId::fromString()` reads `0245:<DIČ>`, the full Peppol form or a
+  bare DIČ and throws `InvalidValueException` on anything else.
+- `SapiOptions::DEFAULT_MAX_DOCUMENT_BYTES`, the default received-document limit.
+- Caveat: built from the public OpenAPI document. Tested with in-process fakes
+  and over real HTTP against our own fake provider, with every request and
+  response checked against the OpenAPI document (docs/sapi-testing.md). It has
+  not been run against a real provider.
 
 ### Safety
 

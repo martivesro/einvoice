@@ -63,6 +63,9 @@ final readonly class SapiClient
 
     public const IDEMPOTENCY_HEADER = 'Idempotency-Key';
 
+    /** The spec's "uuid" format for the Idempotency-Key header: any version, either case. */
+    private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
+
     /** Spec bounds of the list "limit" parameter. */
     public const MAX_PAGE_SIZE = 100;
 
@@ -257,9 +260,9 @@ final readonly class SapiClient
     /**
      * Submits a UBL document for Peppol delivery.
      *
-     * The idempotency key must be unique per document and reused for every
-     * retry of the same document (the spec expects a UUID; keys expire after
-     * 24 hours). Retrying with a new key after a timeout can send the invoice
+     * The idempotency key must be a UUID, unique per document and reused for
+     * every retry of the same document (keys expire after 24 hours at the
+     * provider). Retrying with a new key after a timeout can send the invoice
      * twice. A SHA-256 checksum of the payload is always included.
      *
      * A REJECTED status is returned, not thrown; HTTP errors are thrown.
@@ -271,8 +274,8 @@ final readonly class SapiClient
         if ($ublXml === '') {
             throw new InvalidArgumentException('The document to send is empty.');
         }
-        if ($idempotencyKey === '' || \strlen($idempotencyKey) > 255 || \preg_match('/[\x00-\x20\x7F]/', $idempotencyKey) === 1) {
-            throw new InvalidArgumentException('The idempotency key must be 1 to 255 visible characters; a UUID is expected.');
+        if (\preg_match(self::UUID_PATTERN, $idempotencyKey) !== 1) {
+            throw new InvalidArgumentException('The idempotency key must be a UUID (e.g. "550e8400-e29b-41d4-a716-446655440000"), as SAPI-SK requires.');
         }
 
         try {

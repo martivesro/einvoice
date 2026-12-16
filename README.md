@@ -213,7 +213,7 @@ IcDph::isValid('SK2021234567');
 
 ## Fetch received invoices (SAPI-SK)
 
-> **Status: built from the public specification only.** Implements SAPI-SK 1.0.0 as published in the official OpenAPI document ([sapi-sk.sk/openapi.json](https://www.sapi-sk.sk/openapi.json), read 14 December 2026). Tested only against a fake HTTP client. **Not yet tested against any real provider.** Reports from real use are welcome.
+> **Status: built from the public specification only.** Implements SAPI-SK 1.0.0 as published in the official OpenAPI document ([sapi-sk.sk/openapi.json](https://www.sapi-sk.sk/openapi.json), read 14 December 2026). Tested with in-process fakes and, over real HTTP, against our own fake provider, with every request and response checked against that OpenAPI document ([docs/sapi-testing.md](docs/sapi-testing.md)). That shows the client speaks the spec; it does not show how real providers read the spec where it is vague. **Not yet tested against any real provider.** Reports from real use are welcome.
 
 SAPI-SK is the Slovak standard API between business software and a Peppol provider ("digitálny poštár"). The client speaks HTTP through PSR-18 and PSR-17 interfaces, so you bring the HTTP client you already use, for example `symfony/http-client` (plus `nyholm/psr7`) or `guzzlehttp/guzzle`:
 
@@ -248,9 +248,20 @@ foreach ($sapi->listReceived(ReceivedDocumentStatus::Received) as $summary) {
 
 **Reading does not acknowledge.** Listing and fetching leave the document untouched; only `acknowledge()` tells the provider the document was handed over to software. Acknowledge after you have stored it. If two systems read the same inbox, let only one of them acknowledge.
 
+For applications that keep provider credentials per customer, `SapiClientFactory` builds clients at run time from the base URL, the credentials and the participant, sharing one HTTP client, clock and token store:
+
+```php
+use Martive\EInvoice\Country\Sk\Sapi\SapiClientFactory;
+
+$clients = new SapiClientFactory(new Psr18Client(), $factory, $factory); // optional: clock, TokenStore, default SapiOptions
+$sapi = $clients->createWithSecret($baseUrl, $clientId, $clientSecret, '0245:2021234567'); // or a bare DIČ, or a ParticipantId
+```
+
+`ParticipantId::fromString()` reads `0245:<DIČ>`, `iso6523-actorid-upis::0245:<DIČ>` or a bare DIČ and throws `InvalidValueException` for anything else; `parse()` and `fromDic()` return null instead.
+
 Tokens are fetched on demand, reused until shortly before they expire and refreshed once on a 401. To share tokens between processes, implement `TokenStore` on your cache. Provider differences (token endpoint, extra headers such as a tenant id, size limits) go into `SapiOptions`. Errors are typed: `AuthenticationFailedException`, `AccessDeniedException`, `NotFoundException`, `RateLimitedException` (with `retryAfterSeconds`), `ProviderRejectedException` (with the provider's error code and details), `ProviderServerException`, `TransportException`, `UnexpectedResponseException`, `ResponseTooLargeException`; all implement `EInvoiceException`. Messages never contain the client secret or a token.
 
-Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new SendMetadata(...), $idempotencyKey)` returns the provider's synchronous answer (technical receipt only). **Not implemented**, because the specification does not define them: status lookup of sent documents, PDF or attachment downloads, webhooks and other provider extensions. The token renew and revoke operations exist in the spec but are not used.
+Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new SendMetadata(...), $idempotencyKey)` returns the provider's synchronous answer (technical receipt only). The idempotency key must be a UUID, as the spec requires. To retry a send safely (after a timeout, a `TransportException` or a retryable error), repeat it with the same key **and the same document and metadata**: store the key and the `creationDateTime` together with the invoice, because a provider may treat the same key with a different request as a conflict (409). The client does not retry by itself, apart from one retry with a fresh token after a 401; the spec asks for exponential backoff, and only when `isRetryable()` is true. **Not implemented**, because the specification does not define them: status lookup of sent documents, PDF or attachment downloads, webhooks and other provider extensions. The token renew and revoke operations exist in the spec but are not used.
 
 ## Roadmap
 
@@ -259,7 +270,7 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 | **Done, in 0.1.0** | Reading UBL 2.1, CII D16B, Factur-X / ZUGFeRD 2.x PDF, ISDOC 6.x / ISDOCX | Into one model; CII and UBL read every term of the model the same way; safe on hostile input. ZUGFeRD 1.0 and encrypted PDFs are not read |
 | **Done, in 0.1.0** | Validation: EN 16931, Peppol BIS Billing 3.0, Slovak rules | Our own implementation, written from the published rule definitions; not the official Schematron and not a certification tool. Gaps are listed in [docs/rules.md](docs/rules.md) |
 | **Done, in 0.1.0** | Building and writing UBL 2.1 (Peppol BIS Billing 3.0) | Checked by our validator and the UBL 2.1 XSD in the tests; not yet run through the official Schematron or sent through a real provider |
-| **Done, in 0.1.0** | Slovakia: profile, identifier helpers, SAPI-SK client | The SAPI-SK client is built from the public specification and tested against a fake HTTP client only; it has not been run against a real provider |
+| **Done, in 0.1.0** | Slovakia: profile, identifier helpers, SAPI-SK client | The SAPI-SK client is built from the public specification and tested over HTTP against our own fake provider, checked against the OpenAPI document; it has not been run against a real provider |
 | Next | More country profiles | On request: [open an issue](https://github.com/martivesro/einvoice/issues/new/choose) with the country, its rule set and a sample |
 | Next | Laravel bridge, `martive/einvoice-laravel` | The [Symfony bridge](https://github.com/martivesro/einvoice-symfony) is a separate package |
 | Next | Validating the XML against the UBL 2.1 schema | As a separate, optional package; the schemas are not MIT ([docs/decisions.md](docs/decisions.md)) |
@@ -335,6 +346,7 @@ composer install
 bin/fetch-official-fixtures   # official Peppol examples, not committed
 bin/fetch-format-fixtures     # CEN CII examples and Factur-X / ZUGFeRD samples, not committed
 bin/fetch-ubl-schemas         # optional: OASIS UBL 2.1 XSDs for the schema tests, not committed
+bin/fetch-sapi-openapi        # optional: SAPI-SK OpenAPI document for the SAPI HTTP tests, not committed
 composer check                # code style, PHPStan (max + strict rules), PHPUnit
 bin/oracle                    # optional: compare with the official Schematron (needs Docker)
 ```

@@ -42,6 +42,8 @@ final class SapiClientTest extends TestCase
     private const SECRET = 'cs_live_Q9vXk2LmP0sZ';
     private const TOKEN = 'eyJhbGciOiJSUzI1NiJ9.first.sig';
     private const PARTICIPANT = '0245:2021234567';
+    private const KEY_1 = '0b6a2f6e-6c1d-4f7a-9a51-3c2d1e0f9a01';
+    private const KEY_2 = '0b6a2f6e-6c1d-4f7a-9a51-3c2d1e0f9a02';
 
     private FakeHttpClient $http;
 
@@ -507,10 +509,10 @@ final class SapiClientTest extends TestCase
             self::json(202, ['providerDocumentId' => 'p-1', 'status' => 'ACCEPTED', 'timestamp' => '2027-01-20T08:00:01Z']),
         );
 
-        $this->client()->send('<Invoice/>', self::sendMetadata(), 'key-1');
+        $this->client()->send('<Invoice/>', self::sendMetadata(), self::KEY_1);
 
         [, $first, , $retry] = $this->http->requests;
-        self::assertSame('key-1', $retry->getHeaderLine('Idempotency-Key'));
+        self::assertSame(self::KEY_1, $retry->getHeaderLine('Idempotency-Key'));
         self::assertSame((string) $first->getBody(), (string) $retry->getBody());
     }
 
@@ -523,8 +525,8 @@ final class SapiClientTest extends TestCase
         );
         $client = $this->client();
 
-        $rejected = $client->send('<Invoice/>', self::sendMetadata(), 'key-1');
-        $unknown = $client->send('<Invoice/>', self::sendMetadata(), 'key-2');
+        $rejected = $client->send('<Invoice/>', self::sendMetadata(), self::KEY_1);
+        $unknown = $client->send('<Invoice/>', self::sendMetadata(), self::KEY_2);
 
         self::assertSame(SendStatus::Rejected, $rejected->status);
         self::assertFalse($rejected->isAccepted());
@@ -589,7 +591,7 @@ final class SapiClientTest extends TestCase
         ])));
 
         try {
-            $this->client()->send('<Invoice/>', self::sendMetadata(), 'key-1');
+            $this->client()->send('<Invoice/>', self::sendMetadata(), self::KEY_1);
             self::fail('Expected an exception.');
         } catch (ProviderRejectedException $e) {
             self::assertSame(ErrorCategory::Validation, $e->error?->category);
@@ -713,10 +715,12 @@ final class SapiClientTest extends TestCase
         yield 'page size 101' => [static fn(SapiClient $c): mixed => $c->listReceived(pageSize: 101)];
         yield 'empty document id' => [static fn(SapiClient $c): mixed => $c->fetchDocument(' ')];
         yield 'empty acknowledge id' => [static fn(SapiClient $c): mixed => $c->acknowledge('')];
-        yield 'empty payload' => [static fn(SapiClient $c): mixed => $c->send('', self::sendMetadata(), 'key-1')];
+        yield 'empty payload' => [static fn(SapiClient $c): mixed => $c->send('', self::sendMetadata(), self::KEY_1)];
         yield 'empty idempotency key' => [static fn(SapiClient $c): mixed => $c->send('<Invoice/>', self::sendMetadata(), '')];
+        yield 'idempotency key that is not a UUID' => [static fn(SapiClient $c): mixed => $c->send('<Invoice/>', self::sendMetadata(), 'invoice-2027-0001')];
+        yield 'idempotency key UUID with extra text' => [static fn(SapiClient $c): mixed => $c->send('<Invoice/>', self::sendMetadata(), self::KEY_1 . "\n")];
         yield 'idempotency key with newline' => [static fn(SapiClient $c): mixed => $c->send('<Invoice/>', self::sendMetadata(), "key\r\nX-Evil: 1")];
-        yield 'payload not UTF-8' => [static fn(SapiClient $c): mixed => $c->send("<Invoice>\xC3\x28</Invoice>", self::sendMetadata(), 'key-1')];
+        yield 'payload not UTF-8' => [static fn(SapiClient $c): mixed => $c->send("<Invoice>\xC3\x28</Invoice>", self::sendMetadata(), self::KEY_1)];
     }
 
     /** @param \Closure(SapiClient): mixed $call */
