@@ -18,10 +18,19 @@ use Brick\Math\RoundingMode;
  * Either way a stated amount has two decimals, and the rules compare stated
  * amounts, so both pass them.
  *
+ * brick/math renamed its rounding modes (HALF_UP became HalfUp in 0.14, the old
+ * names went away in 0.15) and replaced stripTrailingZeros() with
+ * strippedOfTrailingZeros(). This class is the only place that names a rounding
+ * mode, and it uses neither stripping method, so the library runs on every
+ * brick/math line it allows without deprecation notices.
+ *
  * @internal
  */
 final class Amounts
 {
+    /** @var array<string, RoundingMode> rounding modes by normalised name */
+    private static array $modes = [];
+
     private function __construct() {}
 
     /** @param iterable<?BigDecimal> $amounts missing amounts count as zero */
@@ -39,19 +48,19 @@ final class Amounts
 
     public static function round(BigDecimal $amount): BigDecimal
     {
-        return $amount->toScale(2, RoundingMode::HALF_CEILING);
+        return $amount->toScale(2, self::mode('halfceiling'));
     }
 
     /** An amount we state, to two decimals: half away from zero (commercial rounding). */
     public static function roundAmount(BigDecimal $amount): BigDecimal
     {
-        return $amount->toScale(2, RoundingMode::HALF_UP);
+        return $amount->toScale(2, self::mode('halfup'));
     }
 
     /** XPath round() to a whole number: half towards positive infinity. */
     public static function roundToInteger(BigDecimal $amount): BigDecimal
     {
-        return $amount->toScale(0, RoundingMode::HALF_CEILING);
+        return $amount->toScale(0, self::mode('halfceiling'));
     }
 
     public static function orZero(?BigDecimal $amount): BigDecimal
@@ -88,7 +97,7 @@ final class Amounts
     {
         $base = $baseQuantity === null || $baseQuantity->isZero() ? BigDecimal::one() : $baseQuantity;
 
-        return $quantity->multipliedBy($price->dividedBy($base, 10, RoundingMode::HALF_UP));
+        return $quantity->multipliedBy($price->dividedBy($base, 10, self::mode('halfup')));
     }
 
     /** VAT on a taxable amount at a percentage rate, rounded to two decimals as XPath does. */
@@ -123,5 +132,33 @@ final class Amounts
         $expected = self::vat($taxable->abs(), $rate);
 
         return $tax->abs()->minus($expected)->abs()->isLessThan(1);
+    }
+
+    /**
+     * The number in plain notation without trailing fractional zeros: 23.50
+     * gives "23.5", 20.00 gives "20". BigDecimal never prints an exponent.
+     */
+    public static function withoutTrailingZeros(BigDecimal $number): string
+    {
+        $string = (string) $number;
+
+        return \str_contains($string, '.') ? \rtrim(\rtrim($string, '0'), '.') : $string;
+    }
+
+    /**
+     * A rounding mode by its name in lower case without underscores, so that
+     * HALF_UP (brick/math before 0.14) and HalfUp (0.14 on) are both found.
+     */
+    private static function mode(string $name): RoundingMode
+    {
+        if (!isset(self::$modes[$name])) {
+            foreach (RoundingMode::cases() as $mode) {
+                if (\strtolower(\str_replace('_', '', $mode->name)) === $name) {
+                    self::$modes[$name] = $mode;
+                }
+            }
+        }
+
+        return self::$modes[$name] ?? throw new \LogicException(\sprintf('brick/math has no rounding mode "%s".', $name));
     }
 }

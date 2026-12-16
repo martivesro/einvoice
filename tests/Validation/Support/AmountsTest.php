@@ -97,4 +97,21 @@ final class AmountsTest extends TestCase
 
         self::assertSame($expected, (string) $actual);
     }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function trailingZeros(): iterable
+    {
+        yield 'fraction with zeros' => ['23.50', '23.5'];
+        yield 'whole number with decimals' => ['20.00', '20'];
+        yield 'integer keeps its zeros' => ['100', '100'];
+        yield 'zero' => ['0.000', '0'];
+        yield 'negative' => ['-0.250', '-0.25'];
+        yield 'nothing to strip' => ['8.25', '8.25'];
+    }
+
+    #[DataProvider('trailingZeros')]
+    public function testPrintsWithoutTrailingZeros(string $number, string $expected): void
+    {
+        self::assertSame($expected, Amounts::withoutTrailingZeros(BigDecimal::of($number)));
+    }
 }

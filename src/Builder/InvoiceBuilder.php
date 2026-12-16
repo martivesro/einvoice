@@ -695,7 +695,7 @@ final class InvoiceBuilder
         /** @var array<string, array{?string, ?BigDecimal, list<?BigDecimal>}> $groups */
         $groups = [];
         $add = static function (?string $category, ?BigDecimal $rate, ?BigDecimal $amount) use (&$groups): void {
-            $key = ($category ?? '') . '|' . ($rate === null ? '' : (string) $rate->stripTrailingZeros());
+            $key = ($category ?? '') . '|' . ($rate === null ? '' : Amounts::withoutTrailingZeros($rate));
             $groups[$key] ??= [$category, $rate, []];
             $groups[$key][2][] = $amount;
         };

@@ -101,3 +101,8 @@ reading and EN 16931 / Peppol validation work for invoices from any country.
   messages and `var_dump()` / `print_r()` output.
 - Every exception the library throws for these cases implements
   `Exception\EInvoiceException`.
+
+### Dependencies
+
+- Works with every `brick/math` line from 0.12 to 1.x (`^0.12 || … || ^1.0`),
+  so it installs next to Laravel 13, without deprecation notices on any of them.

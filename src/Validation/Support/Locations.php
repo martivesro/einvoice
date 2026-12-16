@@ -42,6 +42,6 @@ final class Locations
 
     private static function rate(?BigDecimal $rate): string
     {
-        return $rate === null ? '' : ' ' . $rate->stripTrailingZeros() . '%';
+        return $rate === null ? '' : ' ' . Amounts::withoutTrailingZeros($rate) . '%';
     }
 }
