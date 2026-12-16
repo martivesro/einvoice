@@ -9,7 +9,7 @@ declare(strict_types=1);
  * aim at one rule and still catch a difference anywhere else.
  *
  * They exist for what the official test files leave out: rules no official
- * document fires (BR-DEC, BR-B, BR-CL-22/25/26, BR-IC-10) and the edges of
+ * document fires (BR-DEC, BR-B, BR-CL-08/22/25/26, BR-IC-10) and the edges of
  * the tolerances (one currency unit, rounding half up or towards +infinity).
  * See Variants for the edit operations.
  *
@@ -116,6 +116,19 @@ return [
     'cl-24-spreadsheet-attachment' => [[
         'attr', '/ubl:Invoice/cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject',
         'mimeCode', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ]],
+    // BT-21 travels in front of the UBL note text; BT-128 is a line document reference with type code 130.
+    'cl-08-unknown-note-subject' => [['set', '/ubl:Invoice/cbc:Note', '#XYZ#Ďakujeme za objednávku.']],
+    'cl-08-known-note-subject' => [['set', '/ubl:Invoice/cbc:Note', '#AAI#Ďakujeme za objednávku.']],
+    'cl-07-unknown-line-object-scheme' => [[
+        'before',
+        $line1 . '/cac:Item',
+        '<cac:DocumentReference><cbc:ID schemeID="XXA">MP-1</cbc:ID><cbc:DocumentTypeCode>130</cbc:DocumentTypeCode></cac:DocumentReference>',
+    ]],
+    'cl-07-known-line-object-scheme' => [[
+        'before',
+        $line1 . '/cac:Item',
+        '<cac:DocumentReference><cbc:ID schemeID="AWV">MP-1</cbc:ID><cbc:DocumentTypeCode>130</cbc:DocumentTypeCode></cac:DocumentReference>',
     ]],
     'cl-25-unknown-address-scheme' => [['attr', $buyer . '/cbc:EndpointID', 'schemeID', '0000']],
     'cl-25-scheme-only-en16931-knows' => [['attr', $buyer . '/cbc:EndpointID', 'schemeID', 'EM']],

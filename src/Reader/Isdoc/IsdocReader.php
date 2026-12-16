@@ -85,6 +85,7 @@ final readonly class IsdocReader
             lines: \array_map($this->line(...), $q->elements($r, 'i:InvoiceLines/i:InvoiceLine')),
             precedingInvoices: $this->precedingInvoices(),
             attachments: $this->attachments(),
+            despatchAdviceReference: $q->string($r, 'i:DeliveryNoteReferences/i:DeliveryNoteReference/i:ID'),
         );
     }
 

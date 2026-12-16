@@ -84,6 +84,15 @@ final class Samples
                 new PaymentMeans(code: '59', mandateId: 'MANDATE-1', debitedAccountId: 'SK0000000000000000000001'),
             ],
             'totals' => Copy::with($base->totals, ['taxAmountInTaxCurrency' => ValidInvoices::d('1667.50')]),
+            'noteSubjectCodes' => [0 => 'AAI'],
+            'receivingAdviceReference' => 'PR-2026-0044',
+            'despatchAdviceReference' => 'DL-2026-0310',
+            'tenderOrLotReference' => 'VO-2026-15/LOT-2',
+            'lines' => [
+                Copy::with($base->lines[0], ['objectId' => 'SKZZZ000000000000123', 'objectIdScheme' => 'AWV']),
+                Copy::with($base->lines[1], ['classifications' => [new Identifier('49019900', 'HS'), new Identifier('55101500', 'TST', '19.0501')]]),
+                ...\array_slice($base->lines, 2),
+            ],
         ]);
     }
 

@@ -57,6 +57,9 @@ final class UblWriterTest extends TestCase
             'cac:InvoicePeriod',
             'cac:OrderReference',
             'cac:BillingReference',
+            'cac:DespatchDocumentReference',
+            'cac:ReceiptDocumentReference',
+            'cac:OriginatorDocumentReference',
             'cac:ContractDocumentReference',
             'cac:AdditionalDocumentReference',
             'cac:AdditionalDocumentReference',
@@ -84,7 +87,8 @@ final class UblWriterTest extends TestCase
     /**
      * A CreditNote puts the tax point date before its type code, has no due
      * date of its own and no ProjectReference: Peppol carries the project
-     * reference as a document reference with type code 50.
+     * reference as a document reference with type code 50. The tender or lot
+     * reference comes after the document references, not before the contract.
      */
     public function testWritesTheTopLevelElementsOfACreditNoteInSchemaOrder(): void
     {
@@ -107,11 +111,14 @@ final class UblWriterTest extends TestCase
             'cac:InvoicePeriod',
             'cac:OrderReference',
             'cac:BillingReference',
+            'cac:DespatchDocumentReference',
+            'cac:ReceiptDocumentReference',
             'cac:ContractDocumentReference',
             'cac:AdditionalDocumentReference',
             'cac:AdditionalDocumentReference',
             'cac:AdditionalDocumentReference',
             'cac:AdditionalDocumentReference',
+            'cac:OriginatorDocumentReference',
             'cac:AccountingSupplierParty',
             'cac:AccountingCustomerParty',
             'cac:PayeeParty',
@@ -396,6 +403,54 @@ final class UblWriterTest extends TestCase
 
         $cards = self::all($root, 'cac:PaymentMeans/cac:CardAccount');
         self::assertSame($expected, $cards === [] ? [] : self::childTexts($cards[0]));
+    }
+
+    public function testWritesTheLineObjectIdentifierAsADocumentReferenceWithTypeCode130(): void
+    {
+        $root = self::root(Samples::everyTerm(creditNote: false));
+        $lines = self::all($root, 'cac:InvoiceLine');
+
+        self::assertSame(
+            ['cbc:ID', 'cbc:InvoicedQuantity', 'cbc:LineExtensionAmount', 'cac:InvoicePeriod', 'cac:DocumentReference', 'cac:Item', 'cac:Price'],
+            self::childNames($lines[0]),
+        );
+        self::assertSame(['SKZZZ000000000000123', '130'], self::childTexts(self::first($lines[0], 'cac:DocumentReference')));
+        self::assertSame('AWV', self::first($lines[0], 'cac:DocumentReference/cbc:ID')->getAttribute('schemeID'));
+        self::assertSame([], self::all($lines[1], 'cac:DocumentReference'));
+    }
+
+    public function testWritesTheVersionOfAnItemClassificationList(): void
+    {
+        $codes = self::all(self::root(Samples::everyTerm(creditNote: false)), 'cac:InvoiceLine[2]/cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode');
+
+        self::assertSame(['HS', 'TST'], \array_map(static fn(\DOMElement $e): string => $e->getAttribute('listID'), $codes));
+        self::assertSame([false, true], \array_map(static fn(\DOMElement $e): bool => $e->hasAttribute('listVersionID'), $codes));
+        self::assertSame('19.0501', $codes[1]->getAttribute('listVersionID'));
+    }
+
+    public function testWritesTheNoteSubjectCodeInFrontOfTheNoteText(): void
+    {
+        $invoice = Copy::with(ValidInvoices::domestic(), ['notes' => ['Prvá.', 'Druhá.'], 'noteSubjectCodes' => [1 => 'AAI']]);
+
+        self::assertSame(['Prvá.', '#AAI#Druhá.'], self::texts(self::root($invoice), 'cbc:Note'));
+    }
+
+    /** @return iterable<string, array{array<int, string>, string}> */
+    public static function unwritableNoteSubjectCodes(): iterable
+    {
+        yield 'a code for a note that does not exist' => [[1 => 'AAI'], 'note 1, which does not exist'];
+        yield 'a code that is not three capital letters' => [[0 => 'aai'], '"aai" cannot be written'];
+        yield 'a code that would change the text' => [[0 => 'A#B'], '"A#B" cannot be written'];
+    }
+
+    /** @param array<int, string> $codes */
+    #[DataProvider('unwritableNoteSubjectCodes')]
+    public function testRefusesANoteSubjectCodeTheNoteTextCannotCarry(array $codes, string $message): void
+    {
+        $this->expectException(UnwritableInvoiceException::class);
+        $this->expectExceptionMessage($message);
+
+        (new InvoiceWriter())->write(Copy::with(ValidInvoices::domestic(), ['notes' => ['Text.'], 'noteSubjectCodes' => $codes]));
     }
 
     public function testWritesACreditNoteProjectReferenceThatReadsBackAsTheProjectReference(): void

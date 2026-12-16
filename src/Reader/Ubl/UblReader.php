@@ -33,6 +33,16 @@ use Martive\EInvoice\Xml\Query;
  */
 final readonly class UblReader
 {
+    /** A note subject code (BT-21) in front of the note text, as "#AAI#text". */
+    public const NOTE_SUBJECT_CODE = '/^#([A-Z]{3})#(.*\S.*)$/s';
+
+    /**
+     * BT-128 is the line's document reference with type code 130: the
+     * official rules (BR-CL-07, PEPPOL-EN16931-R101) treat no other as the
+     * line object identifier, so a reference without that code is not read.
+     */
+    private const LINE_OBJECT = "cac:DocumentReference[normalize-space(cbc:DocumentTypeCode) = '130']";
+
     private Query $q;
     private string $line;
     private string $quantity;
@@ -55,6 +65,7 @@ final readonly class UblReader
         $q = $this->q;
         $r = $this->root;
         $currency = $q->string($r, 'cbc:DocumentCurrencyCode');
+        [$notes, $noteSubjectCodes] = self::notes($q->strings($r, 'cbc:Note'));
 
         return new Invoice(
             seller: $this->party($q->element($r, 'cac:AccountingSupplierParty/cac:Party')),
@@ -76,7 +87,7 @@ final readonly class UblReader
             accountingCost: $q->string($r, 'cbc:AccountingCost'),
             customizationId: $q->string($r, 'cbc:CustomizationID'),
             profileId: $q->string($r, 'cbc:ProfileID'),
-            notes: $q->strings($r, 'cbc:Note'),
+            notes: $notes,
             payee: $q->element($r, 'cac:PayeeParty') === null ? null : $this->party($q->element($r, 'cac:PayeeParty')),
             delivery: $this->delivery(),
             period: $this->period($r),
@@ -90,7 +101,38 @@ final readonly class UblReader
             taxRepresentative: $q->element($r, 'cac:TaxRepresentativeParty') === null
                 ? null
                 : $this->party($q->element($r, 'cac:TaxRepresentativeParty')),
+            receivingAdviceReference: $q->string($r, 'cac:ReceiptDocumentReference/cbc:ID'),
+            despatchAdviceReference: $q->string($r, 'cac:DespatchDocumentReference/cbc:ID'),
+            tenderOrLotReference: $q->string($r, 'cac:OriginatorDocumentReference/cbc:ID'),
+            noteSubjectCodes: $noteSubjectCodes,
         );
+    }
+
+    /**
+     * UBL has no element for the note subject code (BT-21). The convention
+     * the EN 16931 rules for UBL check (BR-CL-08), and that XRechnung and the
+     * German Peppol rules use, puts it in front of the text: "#AAI#text". A
+     * note that starts with a three-letter code between two "#" is read as
+     * that code and the text after it; any other note, and a code with no text
+     * after it, is kept as written.
+     *
+     * @param list<string> $raw
+     *
+     * @return array{list<string>, array<int, string>}
+     */
+    private static function notes(array $raw): array
+    {
+        $notes = [];
+        $codes = [];
+        foreach ($raw as $index => $note) {
+            if (\preg_match(self::NOTE_SUBJECT_CODE, $note, $m) === 1) {
+                $codes[$index] = $m[1];
+                $note = $m[2];
+            }
+            $notes[] = $note;
+        }
+
+        return [$notes, $codes];
     }
 
     private function party(?\DOMElement $party): Party
@@ -341,12 +383,14 @@ final readonly class UblReader
     {
         $q = $this->q;
         $priceAllowanceCharge = $q->element($line, 'cac:Price/cac:AllowanceCharge');
+        $object = $q->element($line, self::LINE_OBJECT);
         $classifications = [];
         foreach ($q->elements($line, 'cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode') as $code) {
             $value = \trim($code->textContent);
             if ($value !== '') {
                 $listId = \trim($code->getAttribute('listID'));
-                $classifications[] = new Identifier($value, $listId === '' ? null : $listId);
+                $listVersionId = \trim($code->getAttribute('listVersionID'));
+                $classifications[] = new Identifier($value, $listId === '' ? null : $listId, $listVersionId === '' ? null : $listVersionId);
             }
         }
         $attributes = [];
@@ -378,6 +422,8 @@ final readonly class UblReader
             classifications: $classifications,
             originCountry: $q->string($line, 'cac:Item/cac:OriginCountry/cbc:IdentificationCode'),
             attributes: $attributes,
+            objectId: $object === null ? null : $q->string($object, 'cbc:ID'),
+            objectIdScheme: $object === null ? null : $q->attribute($object, 'cbc:ID', 'schemeID'),
         );
     }
 

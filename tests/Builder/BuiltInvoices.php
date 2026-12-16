@@ -10,6 +10,7 @@ use Martive\EInvoice\Country\Sk\SlovakParty;
 use Martive\EInvoice\Country\Sk\SlovakPayment;
 use Martive\EInvoice\Model\Address;
 use Martive\EInvoice\Model\AllowanceCharge;
+use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\InvoiceLine;
 
@@ -38,6 +39,7 @@ final class BuiltInvoices
             'percentage allowances and a charge' => self::percentages(),
             'negative correction' => self::negativeCorrection(),
             'tax currency' => self::taxCurrency(),
+            'document references and a line object' => self::references(),
         ];
     }
 
@@ -177,6 +179,32 @@ final class BuiltInvoices
         return self::template()
             ->taxCurrency('CZK', '628.51')
             ->line('Konzultačné služby', '2', 'HUR', '50.00', 'S', '23')
+            ->build();
+    }
+
+    /**
+     * The references EN 16931 has beside the order and contract (BT-15 to
+     * BT-17), a note with its subject code (BT-21), and a line billed for an
+     * object (BT-128) whose item is classified in a versioned list (BT-158-2).
+     */
+    public static function references(): Invoice
+    {
+        return self::template()
+            ->note('Fakturujeme podľa zmluvy o dodávke.', subjectCode: 'AAI')
+            ->receivingAdviceReference('PR-2026-0044')
+            ->despatchAdviceReference('DL-2026-0310')
+            ->tenderOrLotReference('VO-2026-15/LOT-2')
+            ->addLine(new InvoiceLine(
+                quantity: BigDecimal::of('1250'),
+                unitCode: 'KWH',
+                itemName: 'Elektrická energia',
+                vatCategory: 'S',
+                vatRate: BigDecimal::of('23'),
+                unitPrice: BigDecimal::of('0.1840'),
+                classifications: [new Identifier('86111', 'STI', '2.1')],
+                objectId: 'SKZZZ000000000000123',
+                objectIdScheme: 'AWV',
+            ))
             ->build();
     }
 

@@ -78,6 +78,12 @@
       <ExternalOrderID>PO-2027-0042</ExternalOrderID>
     </OrderReference>
   </OrderReferences>
+  <DeliveryNoteReferences>
+    <DeliveryNoteReference id="DL1">
+      <ID>DL-2027-0031</ID>
+      <IssueDate>2027-01-14</IssueDate>
+    </DeliveryNoteReference>
+  </DeliveryNoteReferences>
   <InvoiceLines>
     <InvoiceLine>
       <ID>1</ID>

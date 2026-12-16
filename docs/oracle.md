@@ -14,16 +14,16 @@ Our rules are our own PHP code, written from the published rule definitions (see
 | `cen-unit` | CEN unit tests | 1,131 |
 | `cen-cii-examples` | CEN CII example invoices, checked with the CEN CII stylesheet | 15 |
 | `own-fixtures` | Our fixtures in `tests/fixtures`: UBL invoice and credit note, CII, ISDOC, and a UBL / CII pair that carries the terms the CII reader learned last | 6 |
-| `own-variants` | Our own: [tools/oracle/corpus/variants.php](../tools/oracle/corpus/variants.php) applied to `tests/fixtures/sk-invoice.xml` | 59 |
-| `written-built` | UBL written by `InvoiceWriter` from each `InvoiceBuilder` scenario in [tests/Builder/BuiltInvoices.php](../tests/Builder/BuiltInvoices.php) | 12 |
-| `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 141 |
+| `own-variants` | Our own: [tools/oracle/corpus/variants.php](../tools/oracle/corpus/variants.php) applied to `tests/fixtures/sk-invoice.xml` | 63 |
+| `written-built` | UBL written by `InvoiceWriter` from each `InvoiceBuilder` scenario in [tests/Builder/BuiltInvoices.php](../tests/Builder/BuiltInvoices.php) | 13 |
+| `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 145 |
 
 Every document has a syntax, UBL, CII or other (ISDOC), and every stylesheet has one: the CEN UBL and Peppol stylesheets check UBL, the CEN CII stylesheet checks CII. A document is compared only on the rules of the stylesheets for its syntax, so a Peppol rule our validator fires on a CII invoice is not a difference. Nothing official checks ISDOC: our verdicts on it are not compared.
 
 The written documents are generated during the run and never stored in the repository. They are held to a different standard from the others:
 
 - **built**: the written invoice breaks no fatal official rule. Warnings are listed.
-- **rewritten**: the written UBL gets the same official verdicts as its source on every rule both syntaxes have. The one change that is not a failure: a rule we do not implement that the source broke and the written document no longer does. These rules are about the XML itself (empty elements, the ChargeIndicator spelling `0`, a `schemeID` the rule forbids) or terms the model does not carry (a line's document reference), and writing from the model leaves such things out. They are listed. Any rule that starts to fire, and any change on a rule we implement, fails. For the ISDOC source the official rules the written UBL breaks are listed only, since there is nothing to compare them with.
+- **rewritten**: the written UBL gets the same official verdicts as its source on every rule both syntaxes have. The one change that is not a failure: a rule we do not implement that the source broke and the written document no longer does. These rules are about the XML itself (empty elements, the ChargeIndicator spelling `0`, a `schemeID` the rule forbids) or terms the model does not carry (a line's document reference other than its object identifier), and writing from the model leaves such things out. They are listed. Any rule that starts to fire, and any change on a rule we implement, fails. For the ISDOC source the official rules the written UBL breaks are listed only, since there is nothing to compare them with.
 
 The unit-test files use the vefa-validator `testSet` format. Each one wraps many fragments, and those fragments are rarely whole invoices. So, like the official test harness, the oracle compares a fragment only on the rules its test names. The official side must also meet every expectation the test file states, which shows that the fragments are extracted correctly. Complete documents are compared on every rule.
 
@@ -77,7 +77,7 @@ It is separate from the required `CI passed` check and uses no secrets.
 The last line is the verdict:
 
 ```
-oracle: PASS; 2081/2140 documents agree (59 more only with allowed differences), 153/153 written documents meet the official rules, 0 unexplained differences, 11 allow-list entries, ...
+oracle: PASS; 2090/2149 documents agree (59 more only with allowed differences), 158/158 written documents meet the official rules, 0 unexplained differences, 11 allow-list entries, ...
 ```
 
 Above it, the report lists the following:

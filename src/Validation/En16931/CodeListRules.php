@@ -15,11 +15,13 @@ use Martive\EInvoice\Validation\Support\Locations;
  * EN 16931 code list rules BR-CL-*: every coded value must come from its list.
  *
  * Not checked: BR-CL-03 (the currencyID attribute of each amount, which the
- * model does not keep), BR-CL-07 (BT-18 / BT-128 object identifiers) and
- * BR-CL-08 (note subject codes), which the model does not carry yet.
+ * model does not keep).
  */
 final readonly class CodeListRules implements RuleSet
 {
+    /** The document type code that marks an additional document reference as the invoiced object identifier (BT-18). */
+    private const OBJECT_TYPE_CODE = '130';
+
     /** Bank assigned creditor identifiers (BT-90) travel as party identifiers in this scheme, outside ISO 6523. */
     private const CREDITOR_ID_SCHEME = 'SEPA';
 
@@ -60,7 +62,15 @@ final readonly class CodeListRules implements RuleSet
                 yield self::finding('BR-CL-16', 'payment means type code (BT-81)', $means->code, 'UNTDID 4461', 'BT-81');
             }
         }
+        foreach ($invoice->noteSubjectCodes as $index => $code) {
+            if (!CodeList::TextSubject->contains($code)) {
+                yield self::finding('BR-CL-08', 'invoice note subject code (BT-21)', $code, 'UNTDID 4451', 'BT-21', 'note ' . ($index + 1));
+            }
+        }
         foreach ($invoice->attachments as $attachment) {
+            if ($attachment->typeCode === self::OBJECT_TYPE_CODE && $attachment->idScheme !== null && !CodeList::ObjectIdScheme->contains($attachment->idScheme)) {
+                yield self::finding('BR-CL-07', 'invoiced object identifier scheme (BT-18-1)', $attachment->idScheme, 'UNTDID 1153', 'BT-18');
+            }
             if ($attachment->mimeCode !== null && !CodeList::MimeCode->contains($attachment->mimeCode)) {
                 yield self::finding('BR-CL-24', 'attached document MIME code (BT-125)', $attachment->mimeCode, 'the allowed MIME types', 'BT-125');
             }
@@ -130,6 +140,9 @@ final readonly class CodeListRules implements RuleSet
                 if ($unit !== null && !CodeList::UnitCode->contains($unit)) {
                     yield self::finding('BR-CL-23', 'unit of measure code (BT-130 / BT-150)', $unit, 'UN/ECE Recommendation 20 and 21', 'BT-130', $where);
                 }
+            }
+            if ($line->objectIdScheme !== null && !CodeList::ObjectIdScheme->contains($line->objectIdScheme)) {
+                yield self::finding('BR-CL-07', 'invoice line object identifier scheme (BT-128-1)', $line->objectIdScheme, 'UNTDID 1153', 'BT-128', $where);
             }
             if ($line->vatCategory !== null && !CodeList::VatCategory->contains($line->vatCategory)) {
                 yield self::finding('BR-CL-18', 'invoiced item VAT category code (BT-151)', $line->vatCategory, 'UNTDID 5305', 'BT-151', $where);

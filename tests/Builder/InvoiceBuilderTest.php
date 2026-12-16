@@ -92,6 +92,11 @@ final class InvoiceBuilderTest extends TestCase
             ['100.00', null, null, '100.00', '23.00', '123.00', null, '123.00'],
             ['S 23: 100.00 → 23.00'],
         ];
+        yield 'document references and a line object' => [
+            BuiltInvoices::references(),
+            ['230.00', null, null, '230.00', '52.90', '282.90', null, '282.90'],
+            ['S 23: 230.00 → 52.90'],
+        ];
     }
 
     /**
@@ -123,6 +128,33 @@ final class InvoiceBuilderTest extends TestCase
         $again = (new InvoiceReader())->read((new InvoiceWriter())->write($invoice))->invoice;
 
         self::assertSame([], ModelDiff::between($invoice, $again));
+    }
+
+    public function testKeepsTheReferencesNoteSubjectsAndLineObjectAsGiven(): void
+    {
+        $invoice = BuiltInvoices::references();
+
+        self::assertSame('PR-2026-0044', $invoice->receivingAdviceReference);
+        self::assertSame('DL-2026-0310', $invoice->despatchAdviceReference);
+        self::assertSame('VO-2026-15/LOT-2', $invoice->tenderOrLotReference);
+        self::assertSame(['Fakturujeme podľa zmluvy o dodávke.'], $invoice->notes);
+        self::assertSame([0 => 'AAI'], $invoice->noteSubjectCodes);
+        self::assertSame('SKZZZ000000000000123', $invoice->lines[0]->objectId);
+        self::assertSame('AWV', $invoice->lines[0]->objectIdScheme);
+        self::assertSame('2.1', $invoice->lines[0]->classifications[0]->schemeVersion);
+    }
+
+    public function testGivesEachNoteSubjectCodeToItsOwnNote(): void
+    {
+        $invoice = BuiltInvoices::template()
+            ->note('Bez kódu.')
+            ->note('Všeobecná informácia.', subjectCode: 'AAI')
+            ->note('Tiež bez kódu.')
+            ->build();
+
+        self::assertSame([1 => 'AAI'], $invoice->noteSubjectCodes);
+        self::assertNull($invoice->noteSubjectCode(0));
+        self::assertSame('AAI', $invoice->noteSubjectCode(1));
     }
 
     public function testCalculatesLineNetAmountsAndNumbersTheLines(): void

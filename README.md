@@ -124,14 +124,14 @@ This is **our own implementation** of the published rules, written in PHP from t
 | EN 16931 core, BR-01 to BR-65 | all but BR-50 and BR-55 |
 | EN 16931 BR-CO (conditions and totals) | all but BR-CO-05 to -08 |
 | EN 16931 VAT categories S, Z, E, AE, K, G, O, L, M, B | all |
-| EN 16931 BR-CL (code lists, embedded as PHP arrays) | all but BR-CL-03, -07, -08 |
+| EN 16931 BR-CL (code lists, embedded as PHP arrays) | all but BR-CL-03 |
 | EN 16931 BR-DEC (decimals) | all |
 | Peppol PEPPOL-EN16931-R/-CL/-P and PEPPOL-COMMON identifier formats | the syntax-independent ones |
 | Slovakia SK-R-001 to SK-R-007 (warnings until May 2027) | all |
 
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
-Checked against the official Schematron (CEN validation artefacts 1.3.17 and Peppol BIS Billing 3.1.0) on 2,140 documents on 2026-12-16: the official UBL and CII examples and unit tests, our fixtures, 59 variants of our own and 153 documents this library wrote. Every rule we implement agrees on 2,081 of them; the other 59 differ in ways that are explained and listed (mostly empty or misplaced XML elements, which the model does not see). `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
+Checked against the official Schematron (CEN validation artefacts 1.3.17 and Peppol BIS Billing 3.1.0) on 2,149 documents on 2026-12-16: the official UBL and CII examples and unit tests, our fixtures, 63 variants of our own and 158 documents this library wrote. Every rule we implement agrees on 2,090 of them; the other 59 differ in ways that are explained and listed (mostly empty or misplaced XML elements, which the model does not see). `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
 
 ## Build an invoice
 
@@ -278,7 +278,8 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 | Next | Laravel bridge, `martive/einvoice-laravel` | The [Symfony bridge](https://github.com/martivesro/einvoice-symfony) is a separate package |
 | Next | Validating the XML against the UBL 2.1 schema | As a separate, optional package; the schemas are not MIT ([docs/decisions.md](docs/decisions.md)) |
 | Next | `martive/einvoice-rules-eu` | An optional package under EUPL-1.2 with the official rule set |
-| Next | Terms the model lacks | BT-15 (receiving advice), BT-16 (despatch advice), BT-17 (tender or lot reference), BT-21 (note subject code), BT-128 (line object identifier), the list version of an item classification, the scheme of a non-VAT tax registration, a second VAT identifier or tax registration on a party |
+| **Done, unreleased** | The last EN 16931 terms | BT-15 (receiving advice), BT-16 (despatch advice), BT-17 (tender or lot reference), BT-21 (note subject code), BT-128 (line object identifier) and BT-158-2 (the list version of an item classification): the model now has every business term of EN 16931, read from UBL and CII and written to UBL |
+| Next | UBL details outside EN 16931 | The scheme of a non-VAT tax registration (written as "TAX"), a second VAT identifier or tax registration on a party |
 | Next | CII writer | Today only UBL is written |
 | Later / on request | More syntaxes | ZUGFeRD 1.0, ISDOC before 6.0 |
 | Later / on request | Countries with their own domestic format | For example Poland (KSeF) or Italy (FatturaPA): a new reader and writer each, not a profile |

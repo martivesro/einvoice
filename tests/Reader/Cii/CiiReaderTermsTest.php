@@ -22,7 +22,10 @@ use PHPUnit\Framework\TestCase;
  * code (BT-8), invoiced object identifier (BT-18), payment card (BG-18),
  * creditor identifier (BT-90), gross price and price discount (BT-147,
  * BT-148), price base quantity unit (BT-150), item classification (BT-158),
- * country of origin (BT-159) and item attributes (BG-32).
+ * country of origin (BT-159) and item attributes (BG-32); and the terms the
+ * model gained after them: receiving and despatch advice (BT-15, BT-16),
+ * tender or lot (BT-17), note subject code (BT-21), line object identifier
+ * (BT-128) and the version of an item classification list (BT-158-2).
  */
 final class CiiReaderTermsTest extends TestCase
 {
@@ -67,11 +70,20 @@ final class CiiReaderTermsTest extends TestCase
         self::assertSame('5.00', (string) $line->priceAllowanceCharge->amount);
         self::assertSame('55.00', (string) $line->priceAllowanceCharge->baseAmount);
         self::assertSame('HUR', $line->priceBaseQuantityUnitCode);
-        self::assertEquals([new Identifier('80101500', 'TST')], $line->classifications);
+        self::assertEquals([new Identifier('80101500', 'TST', '19.0501')], $line->classifications);
         self::assertSame('SK', $line->originCountry);
         self::assertEquals([new ItemAttribute('Úroveň', 'Senior')], $line->attributes);
         self::assertCount(2, $invoice->lines[1]->classifications);
         self::assertCount(2, $invoice->lines[1]->attributes);
+        self::assertSame('PR-2027-0012', $invoice->receivingAdviceReference);
+        self::assertSame('DL-2027-0031', $invoice->despatchAdviceReference);
+        self::assertSame('VO-2026-15/LOT-2', $invoice->tenderOrLotReference);
+        self::assertSame(['Faktúra za služby a tovar dodaný v januári 2027.'], $invoice->notes);
+        self::assertSame([0 => 'AAI'], $invoice->noteSubjectCodes);
+        self::assertSame('SKZZZ000000000000123', $line->objectId);
+        self::assertSame('AWV', $line->objectIdScheme);
+        self::assertNull($invoice->lines[1]->objectId);
+        self::assertSame([null, null], [$invoice->lines[1]->classifications[0]->schemeVersion, $invoice->lines[1]->classifications[1]->schemeVersion]);
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -117,11 +129,75 @@ final class CiiReaderTermsTest extends TestCase
             . '<ram:ReferenceTypeCode>AWV</ram:ReferenceTypeCode></ram:AdditionalReferencedDocument>',
         ));
 
-        // The tender reference (50, BT-17) is not in the model; a supporting document has no scheme.
+        // The tender reference (50) is BT-17, not an attachment; a supporting document has no scheme.
         self::assertEquals(
             [new Attachment(id: 'DR-1', typeCode: '130', idScheme: 'AWV'), new Attachment(id: 'Timesheet')],
             $invoice->attachments,
         );
+        self::assertSame('Tender 7', $invoice->tenderOrLotReference);
+    }
+
+    public function testReadsTheReceivingAndDespatchAdviceReferencesFromTheDelivery(): void
+    {
+        $invoice = self::read(
+            '<ram:ApplicableHeaderTradeDelivery>'
+            . '<ram:DespatchAdviceReferencedDocument><ram:IssuerAssignedID>DL-1</ram:IssuerAssignedID></ram:DespatchAdviceReferencedDocument>'
+            . '<ram:ReceivingAdviceReferencedDocument><ram:IssuerAssignedID>PR-1</ram:IssuerAssignedID></ram:ReceivingAdviceReferencedDocument>'
+            . '</ram:ApplicableHeaderTradeDelivery>',
+        );
+
+        self::assertSame('PR-1', $invoice->receivingAdviceReference);
+        self::assertSame('DL-1', $invoice->despatchAdviceReference);
+        self::assertNull($invoice->delivery, 'References alone do not make a delivery (BG-13).');
+    }
+
+    public function testReadsEachNoteWithItsSubjectCode(): void
+    {
+        $note = static fn(string $content, string $code = ''): string => '<ram:IncludedNote><ram:Content>' . $content . '</ram:Content>'
+            . ($code === '' ? '' : '<ram:SubjectCode>' . $code . '</ram:SubjectCode>') . '</ram:IncludedNote>';
+        $invoice = (new InvoiceReader())->read(
+            '<rsm:CrossIndustryInvoice ' . self::NAMESPACES . '><rsm:ExchangedDocument>'
+            . $note('Bez kódu.') . $note(' ', 'ABC') . $note('Regulačná informácia.', 'REG') . $note('Neznámy kód.', 'XYZ')
+            . '</rsm:ExchangedDocument><rsm:SupplyChainTradeTransaction/></rsm:CrossIndustryInvoice>',
+        )->invoice;
+
+        // An empty note is skipped together with its code, so the codes follow the notes that are read.
+        self::assertSame(['Bez kódu.', 'Regulačná informácia.', 'Neznámy kód.'], $invoice->notes);
+        self::assertSame([1 => 'REG', 2 => 'XYZ'], $invoice->noteSubjectCodes);
+        self::assertTrue(Validator::en16931()->validate($invoice)->hasRule('BR-CL-08'));
+    }
+
+    public function testReadsTheLineObjectIdentifierWithItsScheme(): void
+    {
+        $line = self::read(self::line(
+            '<ram:SpecifiedLineTradeSettlement>'
+            . '<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>Other</ram:IssuerAssignedID><ram:TypeCode>916</ram:TypeCode></ram:AdditionalReferencedDocument>'
+            . '<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>MP-7</ram:IssuerAssignedID><ram:TypeCode>130</ram:TypeCode>'
+            . '<ram:ReferenceTypeCode>AWV</ram:ReferenceTypeCode></ram:AdditionalReferencedDocument>'
+            . '</ram:SpecifiedLineTradeSettlement>',
+        ))->lines[0];
+
+        self::assertSame('MP-7', $line->objectId);
+        self::assertSame('AWV', $line->objectIdScheme);
+    }
+
+    /**
+     * EN 16931 has one price base quantity (BT-149) for the net and the gross
+     * price, and UBL one element for it. CII has a BasisQuantity on each; the
+     * one of the gross price is not read, so the model holds the net one only.
+     */
+    public function testReadsTheNetPriceBaseQuantityAndNotTheGrossOne(): void
+    {
+        $line = self::read(self::line(
+            '<ram:SpecifiedLineTradeAgreement>'
+            . '<ram:GrossPriceProductTradePrice><ram:ChargeAmount>11</ram:ChargeAmount><ram:BasisQuantity unitCode="C62">10</ram:BasisQuantity></ram:GrossPriceProductTradePrice>'
+            . '<ram:NetPriceProductTradePrice><ram:ChargeAmount>10</ram:ChargeAmount><ram:BasisQuantity unitCode="KGM">1</ram:BasisQuantity></ram:NetPriceProductTradePrice>'
+            . '</ram:SpecifiedLineTradeAgreement>',
+        ))->lines[0];
+
+        self::assertSame('1', (string) $line->priceBaseQuantity);
+        self::assertSame('KGM', $line->priceBaseQuantityUnitCode);
+        self::assertSame('11', (string) $line->priceAllowanceCharge?->baseAmount);
     }
 
     public function testReadsThePaymentCard(): void
@@ -223,7 +299,7 @@ final class CiiReaderTermsTest extends TestCase
             . '</ram:SpecifiedTradeProduct>',
         ))->lines[0];
 
-        self::assertEquals([new Identifier('1234', 'STI'), new Identifier('99')], $line->classifications);
+        self::assertEquals([new Identifier('1234', 'STI', '2'), new Identifier('99')], $line->classifications);
         self::assertSame('AT', $line->originCountry);
         self::assertEquals([new ItemAttribute('Farba', 'modrá'), new ItemAttribute('Veľkosť', null)], $line->attributes);
     }
@@ -237,6 +313,8 @@ final class CiiReaderTermsTest extends TestCase
         self::assertSame([], $line->classifications);
         self::assertNull($line->originCountry);
         self::assertSame([], $line->attributes);
+        self::assertNull($line->objectId);
+        self::assertNull($line->objectIdScheme);
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -281,6 +359,16 @@ final class CiiReaderTermsTest extends TestCase
         yield 'BR-54: attribute without value' => [
             self::line('<ram:SpecifiedTradeProduct><ram:ApplicableProductCharacteristic><ram:Description>Farba</ram:Description></ram:ApplicableProductCharacteristic></ram:SpecifiedTradeProduct>'),
             'BR-54',
+        ];
+        yield 'BR-CL-07: line object identifier scheme' => [
+            self::line('<ram:SpecifiedLineTradeSettlement><ram:AdditionalReferencedDocument><ram:IssuerAssignedID>1</ram:IssuerAssignedID>'
+                . '<ram:TypeCode>130</ram:TypeCode><ram:ReferenceTypeCode>XXA</ram:ReferenceTypeCode></ram:AdditionalReferencedDocument></ram:SpecifiedLineTradeSettlement>'),
+            'BR-CL-07',
+        ];
+        yield 'BR-CL-07: invoiced object identifier scheme' => [
+            self::agreement('<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>1</ram:IssuerAssignedID>'
+                . '<ram:TypeCode>130</ram:TypeCode><ram:ReferenceTypeCode>XXA</ram:ReferenceTypeCode></ram:AdditionalReferencedDocument>'),
+            'BR-CL-07',
         ];
         yield 'BR-CL-23: price base quantity unit' => [
             self::line('<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>1</ram:ChargeAmount><ram:BasisQuantity unitCode="XYZ1">1</ram:BasisQuantity></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>'),

@@ -11,7 +11,7 @@ final readonly class InvoiceLine
 {
     /**
      * @param list<AllowanceCharge> $allowancesCharges BG-27 / BG-28
-     * @param list<Identifier>      $classifications   BT-158, the scheme being the code list (UNTDID 7143)
+     * @param list<Identifier>      $classifications   BT-158, the scheme being the code list (UNTDID 7143, BT-158-1) and the scheme version its version (BT-158-2)
      * @param list<ItemAttribute>   $attributes        BG-32
      */
     public function __construct(
@@ -57,5 +57,9 @@ final readonly class InvoiceLine
         /** BT-159: ISO 3166-1 alpha-2. */
         public ?string $originCountry = null,
         public array $attributes = [],
+        /** BT-128: an identifier of the object the line is based on, given by the seller. */
+        public ?string $objectId = null,
+        /** BT-128-1: the scheme of BT-128, a UNTDID 1153 code (e.g. "AWV" for a meter point). */
+        public ?string $objectIdScheme = null,
     ) {}
 }

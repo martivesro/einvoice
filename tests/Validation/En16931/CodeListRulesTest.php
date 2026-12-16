@@ -38,6 +38,10 @@ final class CodeListRulesTest extends TestCase
         yield 'BR-CL-04 unknown currency' => ['BR-CL-04', Edit::invoice(['currency' => 'EURO'])];
         yield 'BR-CL-05 unknown VAT currency' => ['BR-CL-05', Edit::invoice(['taxCurrency' => 'SKK'])];
         yield 'BR-CL-06 unknown VAT date code' => ['BR-CL-06', Edit::invoice(['period' => new Period(descriptionCode: '5')])];
+        yield 'BR-CL-07 unknown invoiced object identifier scheme' => ['BR-CL-07', Edit::invoice(['attachments' => [new Attachment('MER-1', typeCode: '130', idScheme: 'XXA')]])];
+        yield 'BR-CL-07 unknown line object identifier scheme' => ['BR-CL-07', Edit::line(0, ['objectId' => 'MER-1', 'objectIdScheme' => 'XXA'])];
+        yield 'BR-CL-07 line object scheme without the identifier' => ['BR-CL-07', Edit::line(1, ['objectIdScheme' => 'abt'])];
+        yield 'BR-CL-08 unknown note subject code' => ['BR-CL-08', Edit::invoice(['notes' => ['Text'], 'noteSubjectCodes' => [0 => 'XYZ']])];
         yield 'BR-CL-10 unknown seller identifier scheme' => ['BR-CL-10', Edit::seller(['identifiers' => [new Identifier('123', '9999')]])];
         yield 'BR-CL-10 unknown payee identifier scheme' => ['BR-CL-10', Edit::invoice(['payee' => new Party(tradingName: 'P', identifiers: [new Identifier('1', 'XYZ')])])];
         yield 'BR-CL-11 unknown legal identifier scheme' => ['BR-CL-11', Edit::buyer(['legalId' => new Identifier('36000124', '9950')])];
@@ -79,6 +83,13 @@ final class CodeListRulesTest extends TestCase
         yield 'GTIN' => [CodeList::IcdScheme, '0160'];
         yield 'SEPA credit transfer' => [CodeList::PaymentMeans, '58'];
         yield 'reverse charge' => [CodeList::VatExemptionReason, 'VATEX-EU-AE'];
+        yield 'object identifier scheme of the first row' => [CodeList::ObjectIdScheme, 'AAA'];
+        yield 'object identifier scheme with two letters' => [CodeList::ObjectIdScheme, 'AC'];
+        yield 'object identifier scheme of the last row' => [CodeList::ObjectIdScheme, 'ZZZ'];
+        yield 'meter point object identifier' => [CodeList::ObjectIdScheme, 'AWV'];
+        yield 'general information note' => [CodeList::TextSubject, 'AAI'];
+        yield 'regulatory information note' => [CodeList::TextSubject, 'REG'];
+        yield 'mutually defined note' => [CodeList::TextSubject, 'ZZZ'];
     }
 
     #[DataProvider('knownCodes')]
@@ -106,6 +117,46 @@ final class CodeListRulesTest extends TestCase
         $report = (new Validator(new CodeListRules()))->validate(Edit::subtotal(0, ['exemptionReasonCode' => 'vatex-eu-g'], V::inCategory('E')));
 
         self::assertFalse($report->hasRule('BR-CL-22'));
+    }
+
+    public function testTheCodeListsOfObjectSchemesAndNoteSubjectsAreDistinct(): void
+    {
+        // UNTDID 1153 has AAH, UNTDID 4451 does not; 4451 has REG, 1153 does not.
+        self::assertTrue(CodeList::ObjectIdScheme->contains('AAH'));
+        self::assertFalse(CodeList::TextSubject->contains('AAH'));
+        self::assertFalse(CodeList::ObjectIdScheme->contains('REG'));
+    }
+
+    /** @return iterable<string, array{array<string, mixed>}> */
+    public static function objectSchemesNotChecked(): iterable
+    {
+        yield 'a supporting document with a scheme' => [['attachments' => [new Attachment('A1', idScheme: 'XXA')]]];
+        yield 'an invoiced object identifier without a scheme' => [['attachments' => [new Attachment('MER-1', typeCode: '130')]]];
+        yield 'a known scheme' => [['attachments' => [new Attachment('MER-1', typeCode: '130', idScheme: 'ABT')]]];
+    }
+
+    /**
+     * BR-CL-07 applies to the scheme of an object identifier (type code 130) only, as in the official rule.
+     *
+     * @param array<string, mixed> $changes
+     */
+    #[DataProvider('objectSchemesNotChecked')]
+    public function testChecksOnlyTheSchemesOfObjectIdentifiers(array $changes): void
+    {
+        $report = (new Validator(new CodeListRules()))->validate(Edit::invoice($changes));
+
+        self::assertFalse($report->hasRule('BR-CL-07'));
+    }
+
+    public function testNamesTheNoteWhoseSubjectCodeIsUnknown(): void
+    {
+        $report = (new Validator(new CodeListRules()))->validate(
+            Edit::invoice(['notes' => ['First', 'Second'], 'noteSubjectCodes' => [0 => 'AAI', 1 => 'aai']]),
+        );
+
+        $findings = $report->forRule('BR-CL-08');
+        self::assertCount(1, $findings);
+        self::assertSame('note 2', $findings[0]->location);
     }
 
     public function testAcceptsTheSepaCreditorIdentifierAsAPartyIdentifier(): void
