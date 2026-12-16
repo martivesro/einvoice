@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Martive\EInvoice\Tests\Country;
 
+use Martive\EInvoice\Country\Be\BelgianRules;
 use Martive\EInvoice\Country\CountryProfile;
 use Martive\EInvoice\Country\CountryProfiles;
 use Martive\EInvoice\Country\CountryRuleSet;
@@ -32,7 +33,7 @@ final class CountryProfilesTest extends TestCase
 
         $profiles = CountryProfiles::builtIn()->withAll([$czech, $austrian]);
 
-        self::assertSame(['SK', 'CZ', 'AT'], $profiles->countryCodes());
+        self::assertSame(['SK', 'BE', 'CZ', 'AT'], $profiles->countryCodes());
         self::assertSame($czech, $profiles->for('CZ'));
         self::assertSame($austrian, $profiles->for('AT'));
         self::assertInstanceOf(SlovakProfile::class, $profiles->for('SK'));
@@ -64,9 +65,9 @@ final class CountryProfilesTest extends TestCase
 
         $profiles = $original->withAll($generator);
 
-        self::assertSame(['SK', 'CZ', 'HU'], $profiles->countryCodes());
-        self::assertSame(['SK'], $original->countryCodes());
-        self::assertSame(['SK'], $original->withAll([])->countryCodes());
+        self::assertSame(['SK', 'BE', 'CZ', 'HU'], $profiles->countryCodes());
+        self::assertSame(['SK', 'BE'], $original->countryCodes());
+        self::assertSame(['SK', 'BE'], $original->withAll([])->countryCodes());
     }
 
     public function testAProfileAddedWithAllRunsForItsCountry(): void
@@ -85,6 +86,7 @@ final class CountryProfilesTest extends TestCase
     public static function ruleSets(): iterable
     {
         yield 'the Slovak rules' => [new SlovakRules(), true];
+        yield 'the Belgian rules' => [new BelgianRules(), true];
         yield 'a contributed country rule set' => [self::countryRules(), true];
         yield 'EN 16931 core rules' => [new CoreRules(), false];
         yield 'Peppol rules' => [new PeppolRules(), false];

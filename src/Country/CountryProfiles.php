@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Martive\EInvoice\Country;
 
+use Martive\EInvoice\Country\Be\BelgianProfile;
 use Martive\EInvoice\Country\Sk\SlovakProfile;
 
 /**
@@ -31,7 +32,7 @@ final readonly class CountryProfiles
     /** Every profile this library ships. */
     public static function builtIn(): self
     {
-        return new self(new SlovakProfile());
+        return new self(new SlovakProfile(), new BelgianProfile());
     }
 
     public function with(CountryProfile $profile): self
