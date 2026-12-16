@@ -330,9 +330,22 @@ final class ApplicationTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function targets(): iterable
     {
-        yield 'cii, not yet' => ['cii', 'Cannot convert to "cii": writing UN/CEFACT CII is not supported by this version of the library. Supported targets: ubl.'];
-        yield 'facturx, not yet' => ['facturx', 'Cannot convert to "facturx"'];
-        yield 'unknown' => ['pdf', 'Unknown target "pdf". Supported targets: ubl.'];
+        yield 'facturx, needs a PDF' => ['facturx', 'Cannot convert to "facturx": a Factur-X / ZUGFeRD file needs a PDF'];
+        yield 'unknown' => ['pdf', 'Unknown target "pdf". Supported targets: ubl, cii.'];
+    }
+
+    public function testConvertsUblToCiiAndBack(): void
+    {
+        $cii = $this->file('out-cii.xml', '');
+        [$exit, , $err] = self::cli(['convert', '--force', '--to=cii', self::FIXTURES . '/sk-invoice.xml', $cii]);
+        self::assertSame(0, $exit, $err);
+
+        $written = (new InvoiceReader())->read((string) \file_get_contents($cii));
+        self::assertSame('cii', $written->format->value);
+        $original = (new InvoiceReader())->read(self::fixture('sk-invoice.xml'))->invoice;
+        self::assertSame($original->number, $written->invoice->number);
+        self::assertEquals($original->totals, $written->invoice->totals);
+        self::assertCount(\count($original->lines), $written->invoice->lines);
     }
 
     #[DataProvider('targets')]
