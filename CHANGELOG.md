@@ -155,6 +155,13 @@ what to do about them.
   a stylesheet only on documents of its syntax, and counts an empty report as
   a failed stylesheet.
 
+### Fixed
+
+- The Danish rules no longer need `ext-mbstring`; validating an invoice of a
+  Danish seller failed without it.
+- `einvoice validate --country=XX` keeps the rules of the specification a
+  document claims (XRechnung) instead of running the Peppol rules on it.
+
 ### Changed
 
 - Invoices from Danish and German sellers now get the country's rules by
