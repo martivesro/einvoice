@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Checks the Factur-X PDFs this library writes with independent validators,
+# in Docker, without network access and with the files mounted read-only:
+#
+#   veraPDF (PDF/A conformance, the official veraPDF CLI image, pinned by digest)
+#   Mustang (Factur-X / ZUGFeRD: PDF/A, XMP and the embedded XML; optional,
+#            with --mustang; the Mustang-CLI jar from Maven Central, pinned by
+#            SHA-256, run in the same pinned JRE image as bin/oracle)
+#
+# The inputs are PDFs this library generates itself (tools/pdf/generate.php);
+# no third-party sample is used. Everything goes under the git-ignored
+# var/facturx/. Not part of the normal test run. Exit status 1 when a
+# validator reports a problem.
+#
+# Usage: bin/check-facturx [--mustang]
+set -euo pipefail
+
+verapdf_image="verapdf/cli@sha256:33c75662a7e35b4984b1debb67b6be92aaa7831137d3b78f555f67662f8e2733" # veraPDF 1.30.4
+jre_image="eclipse-temurin:21.0.13_9-jre-noble@sha256:b4f9d2a0bc273417cf5219b7b832bbf0493ed500b7b57d5001d9f83374659060"
+mustang_version="2.27.0"
+mustang_url="https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/${mustang_version}/Mustang-CLI-${mustang_version}.jar"
+mustang_sha256="b1e6b4acc5ff0ea9458d3c57f21291f2614560a10e9ac9bb47df826b5b7641b0"
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+work="$root/var/facturx"
+pdfs="$work/pdfs"
+rm -rf "$pdfs"
+mkdir -p "$pdfs" "$work/cache"
+
+php "$root/tools/pdf/generate.php" "$pdfs"
+
+status=0
+echo "veraPDF ($verapdf_image), PDF/A flavour taken from each file's metadata:"
+report="$work/verapdf.txt"
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$pdfs":/data:ro "$verapdf_image" \
+    --format text --verbose /data/ > "$report" || true
+cat "$report"
+if grep -q -E '^(FAIL|ERROR)' "$report" || ! grep -q '^PASS' "$report"; then
+    status=1
+fi
+echo "veraPDF: $(grep -c '^PASS' "$report") passed, $(grep -c -E '^(FAIL|ERROR)' "$report") failed"
+
+if [ "${1:-}" = "--mustang" ]; then
+    jar="$work/cache/Mustang-CLI-${mustang_version}.jar"
+    if [ ! -f "$jar" ] || ! echo "$mustang_sha256  $jar" | sha256sum --check --status; then
+        curl --fail --silent --show-error --location "$mustang_url" --output "$jar.part"
+        if ! echo "$mustang_sha256  $jar.part" | sha256sum --check --status; then
+            echo "Mustang-CLI download does not match the pinned SHA-256; refusing it." >&2
+            rm -f "$jar.part"
+            exit 2
+        fi
+        mv "$jar.part" "$jar"
+    fi
+    echo "Mustang ${mustang_version} (validate):"
+    for file in "$pdfs"/facturx-*.pdf; do
+        name="$(basename "$file")"
+        output="$(docker run --rm --network none --user "$(id -u):$(id -g)" -v "$work/cache":/tool:ro -v "$pdfs":/data:ro \
+            -e HOME=/tmp -w /tmp "$jre_image" java -jar "/tool/Mustang-CLI-${mustang_version}.jar" \
+            --action validate --source "/data/$name" --disable-file-logging 2>&1 || true)"
+        summary="$(printf '%s\n' "$output" | grep -o 'Parsed PDF:[^ ]* XML:[^ ]*.*ErrorIDs: \[[^]]*\]' | tail -n 1)"
+        echo "  $name: ${summary:-no summary (see the output above)}"
+        if ! printf '%s\n' "$output" | tr -d '\n' | grep -q '<summary status="valid"/></validation>'; then
+            printf '%s\n' "$output" | tail -n 40
+            status=1
+        fi
+    done
+fi
+exit $status

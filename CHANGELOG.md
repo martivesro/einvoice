@@ -36,6 +36,15 @@ what to do about them.
   `InvoiceWriter(ciiGuidelineId: ...)` states another, for a CIUS or profile. What
   CII cannot carry throws `UnwritableInvoiceException` (docs/formats.md). The
   UBL default and every existing signature are unchanged.
+- `Writer\Pdf\FacturXWriter` (experimental): turns a PDF/A-1, -2 or -3 into a
+  Factur-X 1.0 / ZUGFeRD 2.x hybrid that claims PDF/A-3, with the invoice
+  embedded as `factur-x.xml`, by an incremental update in our own PHP (no new
+  dependency). EN 16931 from the model (`fromInvoice()`), any Factur-X profile
+  from ready CII XML (`fromXml()`). Encrypted, signed and non-PDF/A input is
+  refused with the new `Exception\UnsupportedPdfException`, the last unless
+  `allowNonPdfA` is set, which writes a hybrid that is not a conformant
+  Factur-X file. `bin/check-facturx` checks the output with veraPDF and the
+  Mustang validator in Docker; it is not part of the test run.
 - `bin/fetch-cii-schemas` downloads the CII D16B schemas (pinned by SHA-256) for
   the schema test of the written CII.
 - `bin/oracle` also writes CII from the builder scenarios and from every

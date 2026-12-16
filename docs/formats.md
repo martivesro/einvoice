@@ -7,7 +7,7 @@ What `InvoiceReader` reads from each syntax, what it leaves out, and how terms a
 | UBL 2.1 Invoice | `Format::UblInvoice` | `null` | `InvoiceWriter::write()`, the default for an invoice |
 | UBL 2.1 CreditNote | `Format::UblCreditNote` | `null` | `InvoiceWriter::write()`, the default for a credit note |
 | UN/CEFACT CII D16B | `Format::Cii` | `null` | `InvoiceWriter::write($invoice, Format::Cii)`, see [Writing CII](#writing-cii) |
-| Factur-X / ZUGFeRD 2.x / XRechnung in a PDF | `Cii` or `UblInvoice` (the embedded XML) | `Container::Pdf` | Not yet |
+| Factur-X / ZUGFeRD 2.x / XRechnung in a PDF | `Cii` or `UblInvoice` (the embedded XML) | `Container::Pdf` | Experimental: `Writer\Pdf\FacturXWriter`, see [Writing Factur-X / ZUGFeRD](#writing-factur-x--zugferd) |
 | ISDOC 6.x | `Format::Isdoc` | `null` | No |
 | ISDOC.PDF | `Format::Isdoc` | `Container::Pdf` | No |
 | ISDOCX archive | `Format::Isdoc` | `Container::Isdocx` | No |
@@ -114,6 +114,25 @@ What the extractor understands, and its limits:
 | `/EF` given as an indirect object, file names as UTF-16 text strings | Yes |
 
 Limits (constructor arguments of `EmbeddedXmlExtractor`; `InvoiceReader` passes its own `maxContainerBytes` and `maxBytes`): PDF size 50 MB, embedded file 20 MB decompressed, 100 000 objects, 1 000 000 parsed values, 100 MB decompressed in total. Nesting is capped at 32 levels and the scan never moves backwards, so time is linear in the file size. A limit exceeded throws `UnsafeXmlException`.
+
+## Writing Factur-X / ZUGFeRD
+
+> **Experimental.** `Writer\Pdf\FacturXWriter` may change in a minor release.
+
+`fromInvoice($pdf, $invoice)` writes the invoice as CII with the guideline identifier of the Factur-X profile EN 16931 (`urn:cen.eu:en16931:2017`, in place of the invoice's own) and embeds it; `fromXml($pdf, $ciiXml, ?$profile)` embeds ready CII byte for byte, its profile being the one its BT-24 names (MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED, XRECHNUNG; the ZUGFeRD 2.0 identifiers `urn:zugferd.de:2p0:...` are not accepted). The result, `FacturXPdf`, holds the bytes, the profile, the relationship and the PDF/A level claimed.
+
+**Incremental update.** The original bytes stay as they are; appended are the embedded file stream (`/Type /EmbeddedFile`, `/Subtype /text#2Fxml`, `/Params` with `/ModDate`, `/Size` and `/CheckSum`, FlateDecode when ext-zlib is there), its file specification (`/F` and `/UF` `factur-x.xml`, `/Desc`, `/AFRelationship`, `/EF`), a flat `EmbeddedFiles` name tree with the existing entries kept and sorted, new uncompressed XMP metadata, the catalog with all its entries plus `/AF` (existing entries kept), `/Names` and `/Metadata`, and a cross-reference section with `/Prev`: a classic table when the file ends with one, an xref stream when it ends with one. The first part of the trailer `/ID` is kept, the second is new.
+
+**Relationship.** `/AFRelationship` is `Data` for MINIMUM and BASIC WL, `Alternative` for the other profiles (what the Mustang library writes); `new FacturXWriter(relationship: AfRelationship::...)` sets another.
+
+**XMP.** `fx:DocumentType` `INVOICE`, `fx:DocumentFileName` `factur-x.xml`, `fx:Version` `1.0`, `fx:ConformanceLevel` from the profile (`EN 16931`, ...), in namespace `urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#`, with the PDF/A extension schema that describes them. `pdfaid:part` becomes 3 and the conformance letter is kept; `pdfaid:amd` and `pdfaid:corr` are removed.
+
+**PDF/A.** The input must claim PDF/A-1, -2 or -3 in its XMP. This writer cannot make a PDF conform: it adds an attachment and metadata, nothing else. PDF/A-3 allows what PDF/A-2 allows plus attachments of any kind, so a PDF/A-2 input stays conformant; a PDF/A-1 file is usually PDF/A-2 conformant but not always. A-level (accessible) input keeps its letter, but only B and U were checked. Without PDF/A, the PDF is refused unless `allowNonPdfA: true`; the hybrid then gets the Factur-X XMP but no `pdfaid`, and `FacturXPdf::$pdfA` is null.
+
+**Refused** with `UnsupportedPdfException`: input that does not start with `%PDF-`; encrypted PDFs; signed PDFs (any `/ByteRange`) and a catalog with `/Perms`; a PDF that already embeds an invoice (`factur-x.xml`, `zugferd-invoice.xml`, `xrechnung.xml`, `*.isdoc`) or already has Factur-X XMP properties, since nothing is replaced; PDF/A-4; unreadable XMP or XMP with a DOCTYPE (it goes through `SafeXml`, 4 MB at most); objects with a generation number other than 0; an `EmbeddedFiles` tree with `/Kids`; a final `startxref` that is missing or points nowhere; in PDF/A mode, existing embedded files without `/AFRelationship`. A limit exceeded throws `UnsafeXmlException`; the limits are the extractor's above, as constructor arguments.
+
+**Checked** by the tests (our reader gets the same XML bytes back; the original bytes are a prefix; every offset of the new cross-reference section points at its object; `qpdf --check` when qpdf is installed; the structure above; each refusal) and by `bin/check-facturx`, which generates PDF/A-1b, -2b, -2u, -3b inputs and one with an xref stream (written by the tests' own generator, no third-party file), turns our fixtures and the builder scenarios into Factur-X and runs veraPDF (pinned image) and, with `--mustang`, the Mustang validator (pinned jar, in the oracle's JRE image), both without network. On 2026-12-16: veraPDF 1.30.4 passed all 5 inputs and all 20 outputs (PDF/A-3b, 3u), no failed rule; Mustang 2.27.0 reported all 20 valid (PDF and XML), with notices only from XRechnung rules (BR-DE-*) and PEPPOL-EN16931-R008 on the empty `ApplicableHeaderTradeDelivery` the CII schema requires.
+
 
 ## ISDOC 6.x
 
