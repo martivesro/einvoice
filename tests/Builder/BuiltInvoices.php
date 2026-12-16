@@ -13,6 +13,7 @@ use Martive\EInvoice\Model\AllowanceCharge;
 use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\InvoiceLine;
+use Martive\EInvoice\Tests\Country\Be\BelgianInvoices;
 
 /**
  * Invoices made with the builder, one per situation the builder must get
@@ -40,6 +41,7 @@ final class BuiltInvoices
             'negative correction' => self::negativeCorrection(),
             'tax currency' => self::taxCurrency(),
             'document references and a line object' => self::references(),
+            ...BelgianInvoices::all(),
         ];
     }
 

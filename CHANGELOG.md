@@ -10,6 +10,18 @@ what to do about them.
 
 ### Added
 
+- Belgium (`Country\Be`, docs/countries/be.md): a built-in profile for
+  sellers in BE whose rule set is empty, because Belgium has no national
+  rules beyond Peppol's (PEPPOL-COMMON-R043 and -R062 already run for every
+  invoice); `EnterpriseNumber`, `VatNumber`, `EstablishmentUnitNumber` and
+  `ParticipantId` (0208 and 9925) with check digits, formatting and
+  conversion; `StructuredCommunication` (OGM / VCS: generate, check, read
+  from BT-83); `BelgianParty` and `BelgianPayment` for the builder;
+  `BelgianLookup` (can an enterprise number receive over Peppol, under 0208
+  or 9925). Belgian fixtures, builder scenarios and oracle variants agree
+  with the official Peppol BIS Billing 3.0 release 3.1.0 Schematron.
+  `validate --country=BE` now exists.
+
 - A command-line tool, installed by Composer as `vendor/bin/einvoice`,
   without dependencies of its own: `inspect` (format, container, key fields;
   `--json` with the keys of the Symfony bridge's `einvoice:inspect`),

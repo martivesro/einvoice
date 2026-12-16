@@ -332,6 +332,10 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `SK-R-006` | warning | BT-52 | Domestic: buyer city |
 | `SK-R-007` | warning | BT-53 | Domestic: buyer postal code |
 
+## Belgium
+
+`Country\Be\BelgianRules`, chosen when the seller country (BT-40) is BE, has no rules: Belgium has no national CIUS and Peppol BIS Billing 3.0 release 3.1.0 no Belgian national rules. The Belgian checks are Peppol rules for every seller and are listed above: `PEPPOL-COMMON-R043` (enterprise number in scheme 0208) and `PEPPOL-COMMON-R062` (Belgian VAT identifier). See [countries/be.md](countries/be.md).
+
 ## Our own checks (not in the default validator)
 
 `Validation\Extra\SanityRules`: 6 rules.

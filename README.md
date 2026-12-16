@@ -21,6 +21,7 @@ Country rules are plug-in profiles. No Java, no framework.
 | Country | Status |
 |---|---|
 | 🇸🇰 Slovakia (eFaktúra, mandatory from 1 January 2027) | Reading, identifier helpers and the Peppol Slovak rules SK-R-001 to SK-R-007 |
+| 🇧🇪 Belgium (Peppol BIS Billing 3.0, mandatory B2B since 1 January 2026) | Reading, identifier and structured-communication helpers, Peppol lookup by enterprise number. No national rules exist beyond Peppol's ([docs/countries/be.md](docs/countries/be.md)) |
 | Any other EN 16931 / Peppol country | Reading and EN 16931 / Peppol validation work; country rules and helpers are added on request |
 
 Need your country? Open an issue with the country, the rule set you must follow and a sample invoice. That is how the order gets decided.
@@ -299,6 +300,25 @@ $vs?->source; // Remittance, Text or InvoiceNumber: how much to trust it
 Ico::isValid('12345679');                      // checksum
 IcDph::isValid('SK2021234567');
 ```
+
+## Belgium
+
+```php
+use Martive\EInvoice\Country\Be\{EnterpriseNumber, StructuredCommunication, BelgianParty, BelgianPayment};
+
+$number = EnterpriseNumber::fromString('0123.456.749');
+(string) $number->vatNumber();      // "BE0123456749"
+(string) $number->participantId();  // "0208:0123456749"
+
+$ogm = StructuredCommunication::generate('2026000417');
+$ogm->formatted();                  // "+++202/6000/41723+++"
+StructuredCommunication::fromInvoice($invoice)?->formatted(); // read from BT-83
+
+BelgianParty::seller('Voorbeeldleverancier BV', '0987.654.394', address: $address); // 0208 endpoint and legal ID, BE VAT ID
+BelgianPayment::bankTransfer('BE78 7350 0000 0186', $ogm);
+```
+
+Sources, the Peppol lookup by enterprise number and what is not covered: [docs/countries/be.md](docs/countries/be.md).
 
 ## Fetch received invoices (SAPI-SK)
 

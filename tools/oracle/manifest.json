@@ -123,13 +123,20 @@
         "sk-invoice-cii.xml",
         "sk-invoice-terms.xml",
         "sk-invoice-terms-cii.xml",
-        "sk-invoice.isdoc"
+        "sk-invoice.isdoc",
+        "be-invoice.xml",
+        "be-credit-note.xml"
       ]
     },
     "own-variants": {
       "kind": "variants",
       "base": "tests/fixtures/sk-invoice.xml",
       "variants": "tools/oracle/corpus/variants.php"
+    },
+    "own-variants-be": {
+      "kind": "variants",
+      "base": "tests/fixtures/be-invoice.xml",
+      "variants": "tools/oracle/corpus/variants-be.php"
     },
     "written-built": {
       "kind": "built"
@@ -143,7 +150,8 @@
         "cen-testfiles",
         "cen-cii-examples",
         "own-fixtures",
-        "own-variants"
+        "own-variants",
+        "own-variants-be"
       ]
     },
     "written-cii-built": {
@@ -160,7 +168,8 @@
         "cen-testfiles",
         "cen-cii-examples",
         "own-fixtures",
-        "own-variants"
+        "own-variants",
+        "own-variants-be"
       ]
     }
   }
