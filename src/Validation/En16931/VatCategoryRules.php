@@ -10,6 +10,7 @@ use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\InvoiceLine;
 use Martive\EInvoice\Model\VatSubtotal;
 use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Messages\Message;
 use Martive\EInvoice\Validation\RuleSet;
 use Martive\EInvoice\Validation\Support\Amounts;
 use Martive\EInvoice\Validation\Support\Locations;
@@ -32,20 +33,23 @@ use Martive\EInvoice\Validation\Support\Locations;
 final readonly class VatCategoryRules implements RuleSet
 {
     /**
-     * code => [rule prefix, name, breakdown count, identifiers, rate, taxable per rate, VAT, exemption reason]
+     * code => [rule prefix, breakdown count, identifiers, rate, taxable per rate, VAT, exemption reason]
      *
-     * @var array<string, array{string, string, 'one'|'some', 'seller'|'reverse'|'intra'|'export'|'none', 'positive'|'zero'|'absent'|'any', bool, 'rate'|'zero', bool}>
+     * The messages name the category ("category S (\"Standard rated\")"), one
+     * catalogue key per rule ID.
+     *
+     * @var array<string, array{string, 'one'|'some', 'seller'|'reverse'|'intra'|'export'|'none', 'positive'|'zero'|'absent'|'any', bool, 'rate'|'zero', bool}>
      */
     private const CATEGORIES = [
-        'S' => ['BR-S', 'Standard rated', 'some', 'seller', 'positive', true, 'rate', false],
-        'Z' => ['BR-Z', 'Zero rated', 'one', 'seller', 'zero', false, 'zero', false],
-        'E' => ['BR-E', 'Exempt from VAT', 'one', 'seller', 'zero', false, 'zero', true],
-        'AE' => ['BR-AE', 'Reverse charge', 'one', 'reverse', 'zero', false, 'zero', true],
-        'K' => ['BR-IC', 'Intra-community supply', 'one', 'intra', 'zero', false, 'zero', true],
-        'G' => ['BR-G', 'Export outside the EU', 'one', 'export', 'zero', false, 'zero', true],
-        'O' => ['BR-O', 'Not subject to VAT', 'one', 'none', 'absent', false, 'zero', true],
-        'L' => ['BR-IG', 'IGIC (Canary Islands)', 'some', 'seller', 'any', true, 'rate', false],
-        'M' => ['BR-IP', 'IPSI (Ceuta and Melilla)', 'some', 'seller', 'any', true, 'rate', false],
+        'S' => ['BR-S', 'some', 'seller', 'positive', true, 'rate', false],
+        'Z' => ['BR-Z', 'one', 'seller', 'zero', false, 'zero', false],
+        'E' => ['BR-E', 'one', 'seller', 'zero', false, 'zero', true],
+        'AE' => ['BR-AE', 'one', 'reverse', 'zero', false, 'zero', true],
+        'K' => ['BR-IC', 'one', 'intra', 'zero', false, 'zero', true],
+        'G' => ['BR-G', 'one', 'export', 'zero', false, 'zero', true],
+        'O' => ['BR-O', 'one', 'none', 'absent', false, 'zero', true],
+        'L' => ['BR-IG', 'some', 'seller', 'any', true, 'rate', false],
+        'M' => ['BR-IP', 'some', 'seller', 'any', true, 'rate', false],
     ];
 
     public function id(): string
@@ -75,7 +79,6 @@ final readonly class VatCategoryRules implements RuleSet
         Invoice $invoice,
         string $code,
         string $prefix,
-        string $name,
         string $count,
         string $identifiers,
         string $rate,
@@ -83,7 +86,6 @@ final readonly class VatCategoryRules implements RuleSet
         string $vat,
         bool $needsReason,
     ): iterable {
-        $label = \sprintf('category %s ("%s")', $code, $name);
         $lines = \array_filter($invoice->lines, static fn(InvoiceLine $l): bool => $l->vatCategory === $code);
         $allowances = \array_filter($invoice->allowancesCharges, static fn(AllowanceCharge $a): bool => !$a->isCharge && $a->vatCategory === $code);
         $charges = \array_filter($invoice->allowancesCharges, static fn(AllowanceCharge $a): bool => $a->isCharge && $a->vatCategory === $code);
@@ -93,72 +95,56 @@ final readonly class VatCategoryRules implements RuleSet
         $found = \count($subtotals);
         if ($count === 'one' ? ($used || $found > 0) && $found !== 1 : $used !== ($found > 0)) {
             yield Finding::fatal($prefix . '-01', match (true) {
-                $count === 'one' => \sprintf(
-                    'The invoice uses %s, so the VAT breakdown (BG-23) must contain exactly one row of that category; it contains %d.',
-                    $label,
-                    $found,
-                ),
-                $used => \sprintf('Lines, allowances or charges use %s, so the VAT breakdown (BG-23) must contain a row of that category.', $label),
-                default => \sprintf('The VAT breakdown (BG-23) has a row of %s, but no line, allowance or charge uses that category.', $label),
+                $count === 'one' => Message::of($prefix . '-01', ['count' => $found]),
+                $used => Message::of($prefix . '-01'),
+                default => Message::of($prefix . '-01.unused'),
             }, 'BG-23');
         }
 
-        $missing = $this->missingIdentifiers($invoice, $identifiers);
-        if ($missing !== null) {
-            foreach (['-02' => [$lines, 'an invoice line'], '-03' => [$allowances, 'a document level allowance'], '-04' => [$charges, 'a document level charge']] as $suffix => [$items, $what]) {
+        if (!$this->hasIdentifiers($invoice, $identifiers)) {
+            foreach (['-02' => $lines, '-03' => $allowances, '-04' => $charges] as $suffix => $items) {
                 if ($items !== []) {
-                    yield Finding::fatal($prefix . $suffix, \sprintf('The invoice has %s in %s, so %s.', $what, $label, $missing), 'BT-31');
+                    yield Finding::fatal($prefix . $suffix, Message::of($prefix . $suffix), 'BT-31');
                 }
             }
         }
 
         foreach ($lines as $index => $line) {
-            yield from $this->rate($prefix . '-05', $label, 'invoiced item VAT rate (BT-152)', $line->vatRate, $rate, 'BT-152', Locations::line($line, $index));
+            yield from $this->rate($prefix . '-05', $line->vatRate, $rate, 'BT-152', Locations::line($line, $index));
         }
         foreach ($allowances as $index => $allowance) {
-            yield from $this->rate($prefix . '-06', $label, 'document level allowance VAT rate (BT-96)', $allowance->vatRate, $rate, 'BT-96', Locations::allowanceCharge($allowance, $index));
+            yield from $this->rate($prefix . '-06', $allowance->vatRate, $rate, 'BT-96', Locations::allowanceCharge($allowance, $index));
         }
         foreach ($charges as $index => $charge) {
-            yield from $this->rate($prefix . '-07', $label, 'document level charge VAT rate (BT-103)', $charge->vatRate, $rate, 'BT-103', Locations::allowanceCharge($charge, $index));
+            yield from $this->rate($prefix . '-07', $charge->vatRate, $rate, 'BT-103', Locations::allowanceCharge($charge, $index));
         }
 
         foreach ($subtotals as $subtotal) {
             $where = Locations::subtotal($subtotal);
-            yield from $this->taxableAmount($invoice, $prefix, $label, $perRate, $subtotal, $lines, $allowances, $charges);
+            yield from $this->taxableAmount($invoice, $prefix, $perRate, $subtotal, $lines, $allowances, $charges);
             $tax = $subtotal->taxAmount;
             if ($vat === 'zero' && ($tax === null || !$tax->isZero())) {
-                yield Finding::fatal($prefix . '-09', \sprintf(
-                    'The VAT amount (BT-117) for %s must be 0, but is %s.',
-                    $label,
-                    $tax ?? 'missing',
-                ), 'BT-117', $where);
+                yield Finding::fatal($prefix . '-09', Message::of($prefix . '-09', ['amount' => $tax]), 'BT-117', $where);
             }
             if (
                 $vat === 'rate' && $subtotal->rate !== null
                 && ($tax === null || $subtotal->taxableAmount === null || !Amounts::vatWithinOneUnit($tax, $subtotal->taxableAmount, $subtotal->rate))
             ) {
-                yield Finding::fatal($prefix . '-09', \sprintf(
-                    'The VAT amount (BT-117) for %s is %s, but taxable amount %s x %s%% = %s.',
-                    $label,
-                    $tax ?? 'missing',
-                    $subtotal->taxableAmount ?? 'missing',
-                    $subtotal->rate,
-                    $subtotal->taxableAmount === null ? '?' : Amounts::vat($subtotal->taxableAmount->abs(), $subtotal->rate),
-                ), 'BT-117', $where);
+                yield Finding::fatal($prefix . '-09', Message::of($prefix . '-09', [
+                    'amount' => $tax,
+                    'taxable' => $subtotal->taxableAmount,
+                    'rate' => $subtotal->rate,
+                    'expected' => $subtotal->taxableAmount === null ? '?' : Amounts::vat($subtotal->taxableAmount->abs(), $subtotal->rate),
+                ]), 'BT-117', $where);
             }
             $hasReason = $subtotal->exemptionReason !== null || $subtotal->exemptionReasonCode !== null;
             if ($needsReason && !$hasReason) {
-                yield Finding::fatal($prefix . '-10', \sprintf(
-                    'The VAT breakdown for %s needs an exemption reason code (BT-121) or text (BT-120).',
-                    $label,
-                ), 'BT-121', $where);
+                yield Finding::fatal($prefix . '-10', Message::of($prefix . '-10'), 'BT-121', $where);
             }
             if (!$needsReason && $hasReason) {
-                yield Finding::fatal($prefix . '-10', \sprintf(
-                    'The VAT breakdown for %s must not have an exemption reason, but has "%s".',
-                    $label,
-                    $subtotal->exemptionReasonCode ?? $subtotal->exemptionReason,
-                ), 'BT-121', $where);
+                yield Finding::fatal($prefix . '-10', Message::of($prefix . '-10', [
+                    'reason' => $subtotal->exemptionReasonCode ?? $subtotal->exemptionReason,
+                ]), 'BT-121', $where);
             }
         }
     }
@@ -175,7 +161,6 @@ final readonly class VatCategoryRules implements RuleSet
     private function taxableAmount(
         Invoice $invoice,
         string $prefix,
-        string $label,
         bool $perRate,
         VatSubtotal $subtotal,
         array $lines,
@@ -202,55 +187,38 @@ final readonly class VatCategoryRules implements RuleSet
             default => $invoice->lines !== [] && $taxable->isEqualTo($expected),
         };
         if (!$ok) {
-            yield Finding::fatal($prefix . '-08', \sprintf(
-                'The taxable amount (BT-116) for %s%s is %s, but line net amounts + charges - allowances in it add up to %s%s.',
-                $label,
-                $perRate ? ' at ' . $rate . '%' : '',
-                $taxable ?? 'missing',
-                $expected,
-                $perRate ? ' (a difference below 1 is accepted)' : '',
-            ), 'BT-116', Locations::subtotal($subtotal));
+            $parameters = ['taxable' => $taxable, 'expected' => $expected];
+            yield Finding::fatal($prefix . '-08', Message::of($prefix . '-08', $perRate ? [...$parameters, 'rate' => $rate] : $parameters), 'BT-116', Locations::subtotal($subtotal));
         }
     }
 
-    /** What the category requires of the parties and is missing, or null when nothing is. */
-    private function missingIdentifiers(Invoice $invoice, string $identifiers): ?string
+    /** Whether the parties carry the identifiers the category requires (or, for O, none of the forbidden ones). */
+    private function hasIdentifiers(Invoice $invoice, string $identifiers): bool
     {
         $sellerVat = $invoice->seller->vatId !== null || $invoice->taxRepresentative?->vatId !== null;
         $sellerAny = $sellerVat || $invoice->seller->taxRegistrationId !== null;
         $buyerVat = $invoice->buyer->vatId !== null;
 
         return match ($identifiers) {
-            'seller' => $sellerAny ? null
-                : 'the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required',
-            'reverse' => $sellerAny && ($buyerVat || $invoice->buyer->legalId !== null) ? null
-                : 'a seller identifier (BT-31, BT-32 or BT-63) and the buyer VAT identifier (BT-48) or legal registration identifier (BT-47) are required',
-            'intra' => $sellerVat && $buyerVat ? null
-                : 'the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63), and the buyer VAT identifier (BT-48), are required',
-            'export' => $sellerVat ? null
-                : 'the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63) is required',
-            default => !$sellerVat && !$buyerVat ? null
-                : 'the invoice must not carry a seller VAT identifier (BT-31), tax representative VAT identifier (BT-63) or buyer VAT identifier (BT-48)',
+            'seller' => $sellerAny,
+            'reverse' => $sellerAny && ($buyerVat || $invoice->buyer->legalId !== null),
+            'intra' => $sellerVat && $buyerVat,
+            'export' => $sellerVat,
+            default => !$sellerVat && !$buyerVat,
         };
     }
 
     /** @return iterable<Finding> */
-    private function rate(string $ruleId, string $label, string $term, ?BigDecimal $rate, string $rule, string $bt, string $where): iterable
+    private function rate(string $ruleId, ?BigDecimal $rate, string $rule, string $bt, string $where): iterable
     {
-        [$ok, $expected] = match ($rule) {
-            'positive' => [$rate !== null && $rate->isPositive(), 'greater than zero'],
-            'zero' => [$rate !== null && $rate->isZero(), '0'],
-            'absent' => [$rate === null, 'absent'],
-            default => [$rate !== null && !$rate->isNegative(), '0 or more'],
+        $ok = match ($rule) {
+            'positive' => $rate !== null && $rate->isPositive(),
+            'zero' => $rate !== null && $rate->isZero(),
+            'absent' => $rate === null,
+            default => $rate !== null && !$rate->isNegative(),
         };
         if (!$ok) {
-            yield Finding::fatal($ruleId, \sprintf(
-                'In %s the %s must be %s, but is %s.',
-                $label,
-                $term,
-                $expected,
-                $rate === null ? 'missing' : $rate . '%',
-            ), $bt, $where);
+            yield Finding::fatal($ruleId, $rate === null ? Message::of($ruleId . '.missing') : Message::of($ruleId, ['rate' => $rate]), $bt, $where);
         }
     }
 
@@ -263,18 +231,10 @@ final readonly class VatCategoryRules implements RuleSet
         $period = $invoice->period;
         $periodGiven = $period !== null && ($period->start !== null || $period->end !== null || $period->descriptionCode !== null);
         if ($invoice->delivery?->date === null && !$periodGiven) {
-            yield Finding::fatal(
-                'BR-IC-11',
-                'An intra-community supply (category K) needs the actual delivery date (BT-72) or the invoicing period (BG-14).',
-                'BT-72',
-            );
+            yield Finding::fatal('BR-IC-11', Message::of('BR-IC-11'), 'BT-72');
         }
         if ($invoice->delivery?->address?->countryCode === null) {
-            yield Finding::fatal(
-                'BR-IC-12',
-                'An intra-community supply (category K) needs the deliver-to country code (BT-80).',
-                'BT-80',
-            );
+            yield Finding::fatal('BR-IC-12', Message::of('BR-IC-12'), 'BT-80');
         }
     }
 
@@ -286,28 +246,20 @@ final readonly class VatCategoryRules implements RuleSet
         }
         $others = \array_filter($invoice->vatBreakdown, static fn(VatSubtotal $s): bool => $s->category !== 'O');
         if ($others !== []) {
-            yield Finding::fatal('BR-O-11', \sprintf(
-                'An invoice with category O ("not subject to VAT") must have no other VAT breakdown rows, but has %d.',
-                \count($others),
-            ), 'BG-23');
+            yield Finding::fatal('BR-O-11', Message::of('BR-O-11', ['count' => \count($others)]), 'BG-23');
         }
         foreach ($invoice->lines as $index => $line) {
             // A line without a category is BR-CO-04's finding, not this rule's.
             if ($line->vatCategory !== null && $line->vatCategory !== 'O') {
-                yield Finding::fatal('BR-O-12', \sprintf(
-                    'An invoice with category O ("not subject to VAT") must have only lines in category O, but this one is in %s.',
-                    $line->vatCategory,
-                ), 'BT-151', Locations::line($line, $index));
+                yield Finding::fatal('BR-O-12', Message::of('BR-O-12', ['category' => $line->vatCategory]), 'BT-151', Locations::line($line, $index));
             }
         }
         foreach ($invoice->allowancesCharges as $index => $allowanceCharge) {
             if ($allowanceCharge->vatCategory !== 'O') {
+                $ruleId = $allowanceCharge->isCharge ? 'BR-O-14' : 'BR-O-13';
                 yield Finding::fatal(
-                    $allowanceCharge->isCharge ? 'BR-O-14' : 'BR-O-13',
-                    \sprintf(
-                        'An invoice with category O ("not subject to VAT") must have only allowances and charges in category O, but this one is in %s.',
-                        $allowanceCharge->vatCategory ?? '(none)',
-                    ),
+                    $ruleId,
+                    Message::of($ruleId, ['category' => $allowanceCharge->vatCategory ?? Message::of('none')]),
                     $allowanceCharge->isCharge ? 'BT-102' : 'BT-95',
                     Locations::allowanceCharge($allowanceCharge, $index),
                 );
@@ -327,17 +279,10 @@ final readonly class VatCategoryRules implements RuleSet
             // Every country code in the document, addresses and origins alike, must be Italian.
             $foreign = \array_values(\array_filter(self::countryCodes($invoice), static fn(string $code): bool => $code !== 'IT'));
             if ($foreign !== []) {
-                yield Finding::fatal('BR-B-01', \sprintf(
-                    'Category B ("split payment") is only for domestic Italian invoices, but the invoice names the country %s.',
-                    $foreign[0],
-                ), 'BT-151');
+                yield Finding::fatal('BR-B-01', Message::of('BR-B-01', ['country' => $foreign[0]]), 'BT-151');
             }
             if (\in_array('S', $all, true)) {
-                yield Finding::fatal(
-                    'BR-B-02',
-                    'An invoice using category B ("split payment") must not also use category S ("standard rated").',
-                    'BT-151',
-                );
+                yield Finding::fatal('BR-B-02', Message::of('BR-B-02'), 'BT-151');
             }
         }
     }

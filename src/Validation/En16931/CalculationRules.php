@@ -13,6 +13,7 @@ use Martive\EInvoice\Model\Party;
 use Martive\EInvoice\Model\VatSubtotal;
 use Martive\EInvoice\Validation\CodeList\CodeList;
 use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Messages\Message;
 use Martive\EInvoice\Validation\RuleSet;
 use Martive\EInvoice\Validation\Support\Amounts;
 use Martive\EInvoice\Validation\Support\Countries;
@@ -54,62 +55,57 @@ final readonly class CalculationRules implements RuleSet
     private function conditions(Invoice $invoice): iterable
     {
         if ($invoice->taxPointDate !== null && $invoice->period?->descriptionCode !== null) {
-            yield Finding::fatal('BR-CO-03', \sprintf(
-                'The VAT point date (BT-7, %s) and the VAT point date code (BT-8, %s) are both given; use one.',
-                $invoice->taxPointDate->format('Y-m-d'),
-                $invoice->period->descriptionCode,
-            ), 'BT-7');
+            yield Finding::fatal('BR-CO-03', Message::of('BR-CO-03', [
+                'date' => $invoice->taxPointDate->format('Y-m-d'),
+                'code' => $invoice->period->descriptionCode,
+            ]), 'BT-7');
         }
         foreach ($invoice->lines as $index => $line) {
             $where = Locations::line($line, $index);
             if ($line->vatCategory === null) {
-                yield Finding::fatal('BR-CO-04', 'The invoice line has no VAT category code (BT-151).', 'BT-151', $where);
+                yield Finding::fatal('BR-CO-04', Message::of('BR-CO-04'), 'BT-151', $where);
             }
             if ($line->period !== null && $line->period->start === null && $line->period->end === null) {
-                yield Finding::fatal('BR-CO-20', 'The invoice line period (BG-26) has neither a start (BT-134) nor an end date (BT-135).', 'BG-26', $where);
+                yield Finding::fatal('BR-CO-20', Message::of('BR-CO-20'), 'BG-26', $where);
             }
             foreach ($line->allowancesCharges as $i => $allowanceCharge) {
                 if ($allowanceCharge->reason === null && $allowanceCharge->reasonCode === null) {
                     $at = Locations::lineAllowanceCharge($where, $allowanceCharge, $i);
                     yield $allowanceCharge->isCharge
-                        ? Finding::fatal('BR-CO-24', 'The invoice line charge has neither a reason (BT-144) nor a reason code (BT-145).', 'BT-144', $at)
-                        : Finding::fatal('BR-CO-23', 'The invoice line allowance has neither a reason (BT-139) nor a reason code (BT-140).', 'BT-139', $at);
+                        ? Finding::fatal('BR-CO-24', Message::of('BR-CO-24'), 'BT-144', $at)
+                        : Finding::fatal('BR-CO-23', Message::of('BR-CO-23'), 'BT-139', $at);
                 }
             }
         }
-        yield from $this->vatPrefix('BT-31', 'seller VAT identifier', $invoice->seller);
-        yield from $this->vatPrefix('BT-63', 'seller tax representative VAT identifier', $invoice->taxRepresentative);
-        yield from $this->vatPrefix('BT-48', 'buyer VAT identifier', $invoice->buyer);
+        yield from $this->vatPrefix('BT-31', 'BR-CO-09', $invoice->seller);
+        yield from $this->vatPrefix('BT-63', 'BR-CO-09.tax-representative', $invoice->taxRepresentative);
+        yield from $this->vatPrefix('BT-48', 'BR-CO-09.buyer', $invoice->buyer);
         if ($invoice->vatBreakdown === []) {
-            yield Finding::fatal('BR-CO-18', 'The invoice has no VAT breakdown (BG-23).', 'BG-23');
+            yield Finding::fatal('BR-CO-18', Message::of('BR-CO-18'), 'BG-23');
         }
         // A VAT point date code (BT-8) alone is a complete invoicing period too.
         $period = $invoice->period;
         if ($period !== null && $period->start === null && $period->end === null && $period->descriptionCode === null) {
-            yield Finding::fatal('BR-CO-19', 'The invoicing period (BG-14) has neither a start (BT-73) nor an end date (BT-74).', 'BG-14');
+            yield Finding::fatal('BR-CO-19', Message::of('BR-CO-19'), 'BG-14');
         }
         foreach ($invoice->allowancesCharges as $index => $allowanceCharge) {
             if ($allowanceCharge->reason === null && $allowanceCharge->reasonCode === null) {
                 $at = Locations::allowanceCharge($allowanceCharge, $index);
                 yield $allowanceCharge->isCharge
-                    ? Finding::fatal('BR-CO-22', 'The document level charge has neither a reason (BT-104) nor a reason code (BT-105).', 'BT-104', $at)
-                    : Finding::fatal('BR-CO-21', 'The document level allowance has neither a reason (BT-97) nor a reason code (BT-98).', 'BT-97', $at);
+                    ? Finding::fatal('BR-CO-22', Message::of('BR-CO-22'), 'BT-104', $at)
+                    : Finding::fatal('BR-CO-21', Message::of('BR-CO-21'), 'BT-97', $at);
             }
         }
         $seller = $invoice->seller;
         // A bank assigned creditor identifier (scheme SEPA) does not identify the seller.
         $identifiers = \array_filter($seller->identifiers, static fn(Identifier $id): bool => $id->scheme !== 'SEPA');
         if ($identifiers === [] && $seller->legalId === null && $seller->vatId === null) {
-            yield Finding::fatal(
-                'BR-CO-26',
-                'The seller has no identifier (BT-29), legal registration identifier (BT-30) or VAT identifier (BT-31); the buyer cannot identify them automatically.',
-                'BT-29',
-            );
+            yield Finding::fatal('BR-CO-26', Message::of('BR-CO-26'), 'BT-29');
         }
     }
 
     /** @return iterable<Finding> */
-    private function vatPrefix(string $term, string $name, ?Party $party): iterable
+    private function vatPrefix(string $term, string $messageKey, ?Party $party): iterable
     {
         $vatId = $party?->vatId;
         if ($vatId === null) {
@@ -119,12 +115,7 @@ final readonly class CalculationRules implements RuleSet
         // Since EN 16931 validation artefacts 1.3.17 the list has no EL: Greek VAT identifiers
         // must start with GR here, even though Greek practice writes EL.
         if ($prefix === null || !CodeList::Country->contains($prefix)) {
-            yield Finding::fatal('BR-CO-09', \sprintf(
-                'The %s (%s) "%s" does not start with an ISO 3166-1 alpha-2 country code.',
-                $name,
-                $term,
-                $vatId,
-            ), $term);
+            yield Finding::fatal('BR-CO-09', Message::of($messageKey, ['id' => $vatId]), $term);
         }
     }
 
@@ -140,49 +131,32 @@ final readonly class CalculationRules implements RuleSet
 
         if (self::hasMonetaryTotals($invoice)) {
             if ($totals->lineNetAmount === null || !$totals->lineNetAmount->isEqualTo($lineSum)) {
-                yield Finding::fatal('BR-CO-10', \sprintf(
-                    'The sum of invoice line net amounts (BT-106) is %s, but the line net amounts (BT-131) add up to %s.',
-                    $totals->lineNetAmount ?? 'missing',
-                    $lineSum,
-                ), 'BT-106');
+                yield Finding::fatal('BR-CO-10', Message::of('BR-CO-10', ['total' => $totals->lineNetAmount, 'sum' => $lineSum]), 'BT-106');
             }
             if ($totals->allowances === null ? $allowances !== [] : !$totals->allowances->isEqualTo($allowanceSum)) {
-                yield Finding::fatal('BR-CO-11', \sprintf(
-                    'The sum of document level allowances (BT-107) is %s, but the allowance amounts (BT-92) add up to %s.',
-                    $totals->allowances ?? 'missing',
-                    $allowanceSum,
-                ), 'BT-107');
+                yield Finding::fatal('BR-CO-11', Message::of('BR-CO-11', ['total' => $totals->allowances, 'sum' => $allowanceSum]), 'BT-107');
             }
             if ($totals->charges === null ? $charges !== [] : !$totals->charges->isEqualTo($chargeSum)) {
-                yield Finding::fatal('BR-CO-12', \sprintf(
-                    'The sum of document level charges (BT-108) is %s, but the charge amounts (BT-99) add up to %s.',
-                    $totals->charges ?? 'missing',
-                    $chargeSum,
-                ), 'BT-108');
+                yield Finding::fatal('BR-CO-12', Message::of('BR-CO-12', ['total' => $totals->charges, 'sum' => $chargeSum]), 'BT-108');
             }
             yield from $this->taxExclusive($invoice);
             yield from $this->payable($invoice);
         }
         $vatSum = Amounts::round(Amounts::sum(\array_map(static fn(VatSubtotal $s): ?BigDecimal => $s->taxAmount, $invoice->vatBreakdown)));
         if ($invoice->vatBreakdown !== [] && ($totals->taxAmount === null || !$totals->taxAmount->isEqualTo($vatSum))) {
-            yield Finding::fatal('BR-CO-14', \sprintf(
-                'The invoice total VAT amount (BT-110) is %s, but the VAT breakdown amounts (BT-117) add up to %s.',
-                $totals->taxAmount ?? 'missing',
-                $vatSum,
-            ), 'BT-110');
+            yield Finding::fatal('BR-CO-14', Message::of('BR-CO-14', ['total' => $totals->taxAmount, 'sum' => $vatSum]), 'BT-110');
         }
         if ($invoice->currency !== null) {
             $expected = $totals->taxExclusive === null || $totals->taxAmount === null
                 ? null
                 : Amounts::round($totals->taxExclusive->plus($totals->taxAmount));
             if ($expected === null || $totals->taxInclusive === null || !$totals->taxInclusive->isEqualTo($expected)) {
-                yield Finding::fatal('BR-CO-15', \sprintf(
-                    'The invoice total with VAT (BT-112) is %s, but total without VAT (BT-109) %s + VAT (BT-110) %s = %s.',
-                    $totals->taxInclusive ?? 'missing',
-                    $totals->taxExclusive ?? 'missing',
-                    $totals->taxAmount ?? 'missing',
-                    $expected ?? '?',
-                ), 'BT-112');
+                yield Finding::fatal('BR-CO-15', Message::of('BR-CO-15', [
+                    'total' => $totals->taxInclusive,
+                    'net' => $totals->taxExclusive,
+                    'vat' => $totals->taxAmount,
+                    'expected' => $expected ?? '?',
+                ]), 'BT-112');
             }
         }
     }
@@ -202,14 +176,13 @@ final readonly class CalculationRules implements RuleSet
                 : Amounts::round($totals->lineNetAmount->minus(Amounts::orZero($totals->allowances))->plus(Amounts::orZero($totals->charges)));
         }
         if ($expected === null || $totals->taxExclusive === null || !$totals->taxExclusive->isEqualTo($expected)) {
-            yield Finding::fatal('BR-CO-13', \sprintf(
-                'The invoice total without VAT (BT-109) is %s, but line net amounts (BT-106) %s - allowances (BT-107) %s + charges (BT-108) %s = %s.',
-                $totals->taxExclusive ?? 'missing',
-                $totals->lineNetAmount ?? 'missing',
-                Amounts::orZero($totals->allowances),
-                Amounts::orZero($totals->charges),
-                $expected ?? '?',
-            ), 'BT-109');
+            yield Finding::fatal('BR-CO-13', Message::of('BR-CO-13', [
+                'total' => $totals->taxExclusive,
+                'lines' => $totals->lineNetAmount,
+                'allowances' => Amounts::orZero($totals->allowances),
+                'charges' => Amounts::orZero($totals->charges),
+                'expected' => $expected ?? '?',
+            ]), 'BT-109');
         }
     }
 
@@ -229,13 +202,12 @@ final readonly class CalculationRules implements RuleSet
             $ok = $payable->isEqualTo($due);
         }
         if (!$ok) {
-            yield Finding::fatal('BR-CO-16', \sprintf(
-                'The amount due for payment (BT-115) is %s, but total with VAT (BT-112) %s - paid (BT-113) %s + rounding (BT-114) %s does not give it.',
-                $totals->payable ?? 'missing',
-                $totals->taxInclusive ?? 'missing',
-                Amounts::orZero($totals->prepaid),
-                Amounts::orZero($totals->rounding),
-            ), 'BT-115');
+            yield Finding::fatal('BR-CO-16', Message::of('BR-CO-16', [
+                'payable' => $totals->payable,
+                'total' => $totals->taxInclusive,
+                'paid' => Amounts::orZero($totals->prepaid),
+                'rounding' => Amounts::orZero($totals->rounding),
+            ]), 'BT-115');
         }
     }
 
@@ -261,23 +233,20 @@ final readonly class CalculationRules implements RuleSet
             if ($rate === null || Amounts::roundToInteger($rate)->isZero()) {
                 // Without a rate, or at a rate that rounds to 0, the VAT amount must round to 0.
                 if ($tax === null || !Amounts::roundToInteger($tax)->isZero()) {
-                    yield Finding::fatal('BR-CO-17', \sprintf(
-                        'The VAT amount (BT-117) is %s, but at %s it must round to 0.',
-                        $tax ?? 'missing',
-                        $rate === null ? 'no VAT rate' : 'a VAT rate of ' . $rate . '%',
-                    ), 'BT-117', Locations::subtotal($subtotal));
+                    yield Finding::fatal('BR-CO-17', $rate === null
+                        ? Message::of('BR-CO-17.no-rate', ['amount' => $tax])
+                        : Message::of('BR-CO-17.zero-rate', ['amount' => $tax, 'rate' => $rate]), 'BT-117', Locations::subtotal($subtotal));
                 }
 
                 continue;
             }
             if ($tax === null || $subtotal->taxableAmount === null || !Amounts::vatMatches($tax, $subtotal->taxableAmount, $rate)) {
-                yield Finding::fatal('BR-CO-17', \sprintf(
-                    'The VAT amount (BT-117) is %s, but taxable amount %s x %s%% = %s.',
-                    $tax ?? 'missing',
-                    $subtotal->taxableAmount ?? 'missing',
-                    $rate,
-                    $subtotal->taxableAmount === null ? '?' : Amounts::vat($subtotal->taxableAmount, $rate),
-                ), 'BT-117', Locations::subtotal($subtotal));
+                yield Finding::fatal('BR-CO-17', Message::of('BR-CO-17', [
+                    'amount' => $tax,
+                    'taxable' => $subtotal->taxableAmount,
+                    'rate' => $rate,
+                    'expected' => $subtotal->taxableAmount === null ? '?' : Amounts::vat($subtotal->taxableAmount, $rate),
+                ]), 'BT-117', Locations::subtotal($subtotal));
             }
         }
     }

@@ -63,6 +63,19 @@ what to do about them.
   DNS over HTTPS, an optional `LookupCache`, and an optional Peppol Directory
   search client. Signature checks need ext-openssl (now in `suggest`).
   See docs/peppol-lookup.md.
+- Validation messages in other languages, Slovak first (docs/messages.md).
+  Every finding of the library's rules carries its message as data next to
+  the English text: `Finding::$messageKey` (the rule ID, with a suffix where a
+  rule has several messages) and `Finding::$parameters`. New
+  `Validation\Messages\MessageTranslator` (`translate()`, `translateLocation()`,
+  `describe()`), `ValidationReport::messages($locale)` and `describe($locale)`.
+  Catalogues are plain PHP arrays per locale (`Messages\Catalogue`); English
+  and Slovak are built in, and country profiles and applications add their own
+  with `Catalogue::fromDirectory()` and `MessageTranslator::with()`. A missing
+  translation falls back to English. `Finding::fatal()` / `warning()` accept a
+  `Messages\Message` as well as a string; the new `Finding::of()` takes the
+  severity as an argument. `Finding::$message` is unchanged, character for
+  character, for every finding (pinned by a test).
 
 ### Changed
 
