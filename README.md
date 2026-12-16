@@ -297,6 +297,30 @@ Tokens are fetched on demand, reused until shortly before they expire and refres
 
 Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new SendMetadata(...), $idempotencyKey)` returns the provider's synchronous answer (technical receipt only). The idempotency key must be a UUID, as the spec requires. To retry a send safely (after a timeout, a `TransportException` or a retryable error), repeat it with the same key **and the same document and metadata**: store the key and the `creationDateTime` together with the invoice, because a provider may treat the same key with a different request as a conflict (409). The client does not retry by itself, apart from one retry with a fresh token after a 401; the spec asks for exponential backoff, and only when `isRetryable()` is true. **Not implemented**, because the specification does not define them: status lookup of sent documents, PDF or attachment downloads, webhooks and other provider extensions. The token renew and revoke operations exist in the spec but are not used.
 
+## Look up a Peppol participant
+
+Before you send, find out whether the buyer can receive a Peppol BIS Billing invoice and through which access point. This is what a sending access point does: a DNS (SML) lookup, then the participant's SMP over HTTPS, with the SMP's signature checked. No Java; HTTP through PSR-18.
+
+```php
+use Martive\EInvoice\Country\Sk\ParticipantId;
+use Martive\EInvoice\Peppol\Lookup\{DocumentTypeIdentifier, LookupOptions, ParticipantLookup, PeppolNetwork};
+use Martive\EInvoice\Peppol\Lookup\Signature\TrustAnchors;
+
+$lookup = new ParticipantLookup(new Psr18Client(), $factory, PeppolNetwork::Production, options: new LookupOptions(
+    trustAnchors: TrustAnchors::fromFiles('peppol-root-g3.pem', 'peppol-smp-ca-g3.pem'), // from OpenPeppol, not shipped
+    requireTrustedSignature: true,
+));
+
+$lookup->isRegistered('0245:2020798351');                        // or a ParticipantId, or "iso6523-actorid-upis::…"
+$lookup->canReceive(ParticipantId::fromString('2020798351'));    // BIS Billing 3.0 invoice, active AS4 endpoint
+$lookup->canReceive('0245:2020798351', DocumentTypeIdentifier::peppolBisBillingCreditNote());
+$endpoint = $lookup->endpoint('0245:2020798351');                // null if none
+$endpoint?->address;                                             // the access point URL
+$lookup->capabilities('0245:2020798351')?->documentTypes;        // what its SMP lists
+```
+
+Not registered is `null` or `false`; DNS, transport, malformed answers and bad signatures throw exceptions that implement `EInvoiceException`. Without trust anchors the signature is still checked against the certificate in the answer, and the result says so (`SignatureStatus::SignerNotChecked`) instead of pretending. `LookupCache` keeps answers between calls; `DnsOverHttpsResolver` replaces `dns_get_record()`; `Directory\PeppolDirectoryClient` searches the Peppol Directory by name or VAT number. How it works, which specifications it follows (SML 1.3.0, SMP 1.4.0, Policy for use of Identifiers 4.4.0, the 2026 SML zones), what the signature check covers and what it does not (no revocation check): [docs/peppol-lookup.md](docs/peppol-lookup.md). Tested with fake DNS and HTTP; an opt-in live test (`composer test-peppol-live`) resolved real participants in the production and test networks on 16 December 2026.
+
 ## Roadmap
 
 | Status | What | Notes |
@@ -305,6 +329,7 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 | **Done, in 0.1.0** | Validation: EN 16931, Peppol BIS Billing 3.0, Slovak rules | Our own implementation, written from the published rule definitions; not the official Schematron and not a certification tool. Gaps are listed in [docs/rules.md](docs/rules.md) |
 | **Done, in 0.1.0** | Building and writing UBL 2.1 (Peppol BIS Billing 3.0) | Checked by our validator, the UBL 2.1 XSD and the official Schematron ([docs/oracle.md](docs/oracle.md)); not yet sent through a real provider |
 | **Done, in 0.1.0** | Slovakia: profile, identifier helpers, SAPI-SK client | The SAPI-SK client is built from the public specification and tested over HTTP against our own fake provider, checked against the OpenAPI document; it has not been run against a real provider |
+| **Done, unreleased** | Peppol participant lookup | SML (U-NAPTR) and SMP lookup with signature check, no Java ([docs/peppol-lookup.md](docs/peppol-lookup.md)) |
 | Next | More country profiles | On request: [open an issue](https://github.com/martivesro/einvoice/issues/new/choose) with the country, its rule set and a sample |
 | Next | Laravel bridge, `martive/einvoice-laravel` | The [Symfony bridge](https://github.com/martivesro/einvoice-symfony) is a separate package |
 | Next | Validating the XML against the UBL 2.1 schema | As a separate, optional package; the schemas are not MIT ([docs/decisions.md](docs/decisions.md)) |

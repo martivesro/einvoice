@@ -51,6 +51,18 @@ what to do about them.
 - Rules BR-CL-07 (object identifier schemes BT-18-1 and BT-128-1 in UNTDID
   1153) and BR-CL-08 (note subject codes in UNTDID 4451), with the code lists
   `CodeList::ObjectIdScheme` and `CodeList::TextSubject`.
+- Peppol participant lookup, `Peppol\Lookup\ParticipantLookup`: whether a
+  participant is registered, which document types it lists, whether it can
+  receive a document type (default: BIS Billing 3.0 invoice) and through
+  which access point, as a sending access point finds out: SML U-NAPTR lookup
+  in the 2026 zones `participant.sml.{prod,test}.tech.peppol.org`, then the
+  SMP over PSR-18, with the SMP's XML signature checked (and its signer
+  checked against trust anchors you give). Accepts `0245:…`,
+  `iso6523-actorid-upis::…` and `Country\Sk\ParticipantId`; scheme codes are
+  checked against the Peppol code list 9.8. DNS through `dns_get_record()` or
+  DNS over HTTPS, an optional `LookupCache`, and an optional Peppol Directory
+  search client. Signature checks need ext-openssl (now in `suggest`).
+  See docs/peppol-lookup.md.
 
 ### Changed
 
