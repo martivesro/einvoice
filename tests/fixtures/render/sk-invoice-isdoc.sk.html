@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-oodgrxnCZ/r2/aGi/WjStyNoN/KgOOgRLzF9bfdTaNs='; img-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta name="referrer" content="no-referrer" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>Faktúra FV-2026/000123</title>
+<style>.einvoice{--ei-bg:#fff;--ei-fg:#1c2127;--ei-muted:#5a6570;--ei-line:#d8dde2;--ei-soft:#f3f5f7;--ei-accent:#1d5b94;--ei-fatal:#a4221b;--ei-fatal-bg:#fdecea;--ei-warn:#7d5200;--ei-warn-bg:#fff3d6;--ei-ok:#1b6636;--ei-ok-bg:#e6f4ea;color:var(--ei-fg);background:var(--ei-bg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;max-width:64rem;margin:0 auto;padding:1.5rem;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word}
+@media (prefers-color-scheme:dark){.einvoice{--ei-bg:#14181c;--ei-fg:#e5e8eb;--ei-muted:#9aa5af;--ei-line:#333b43;--ei-soft:#1d2329;--ei-accent:#7fb4e6;--ei-fatal:#ff9b93;--ei-fatal-bg:#3a1a18;--ei-warn:#f0c46b;--ei-warn-bg:#352a12;--ei-ok:#8fd6a5;--ei-ok-bg:#16301f}}
+.einvoice *{box-sizing:border-box}
+.einvoice h1{font-size:1.6rem;line-height:1.2;margin:0 0 .25rem}
+.einvoice h2{font-size:1.05rem;margin:1.75rem 0 .5rem;padding-bottom:.25rem;border-bottom:1px solid var(--ei-line)}
+.einvoice p{margin:.25rem 0}
+.einvoice a{color:var(--ei-accent)}
+.einvoice code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em}
+.einvoice .ei-muted{color:var(--ei-muted)}
+.einvoice .ei-sub{color:var(--ei-muted);margin-bottom:.75rem}
+.einvoice .ei-notice{background:var(--ei-warn-bg);color:var(--ei-warn);padding:.5rem .75rem;border-radius:.25rem;font-weight:600}
+.einvoice .ei-hidden-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;margin:0;padding:0}
+.einvoice dl{margin:.25rem 0 .75rem;display:grid;grid-template-columns:minmax(8rem,max-content) 1fr;gap:.2rem 1rem}
+.einvoice dl>div{display:contents}
+.einvoice dt{color:var(--ei-muted)}
+.einvoice dd{margin:0}
+.einvoice .ei-key{display:flex;flex-wrap:wrap;gap:.5rem 2rem;margin-top:.75rem}
+.einvoice .ei-key>div{display:block}
+.einvoice .ei-key dt{font-size:.85rem}
+.einvoice .ei-key dd{font-size:1.15rem;font-weight:600}
+.einvoice .ei-parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:0 2rem}
+.einvoice .ei-party h2{margin-top:1.25rem}
+.einvoice .ei-party-name{font-weight:600;font-size:1.05rem}
+.einvoice .ei-address{margin-bottom:.5rem}
+.einvoice table{width:100%;border-collapse:collapse;margin:.25rem 0 .75rem}
+.einvoice th,.einvoice td{text-align:left;vertical-align:top;padding:.35rem .5rem;border-bottom:1px solid var(--ei-line)}
+.einvoice thead th{overflow-wrap:normal;word-break:normal;hyphens:auto;font-size:.85rem;color:var(--ei-muted);font-weight:600;background:var(--ei-soft)}
+.einvoice .ei-amount,.einvoice .ei-num{text-align:right;font-variant-numeric:tabular-nums}
+.einvoice .ei-vat{white-space:nowrap}
+.einvoice .ei-item-name{font-weight:600}
+.einvoice .ei-item-details,.einvoice .ei-line-ac{list-style:none;margin:.15rem 0 0;padding:0;font-size:.9rem}
+.einvoice .ei-line-ac{color:var(--ei-accent)}
+.einvoice .ei-label{color:var(--ei-muted)}
+.einvoice .ei-totals{width:auto;min-width:min(100%,24rem);margin-left:auto}
+.einvoice .ei-totals th{font-weight:normal;color:var(--ei-muted)}
+.einvoice .ei-totals .ei-strong th,.einvoice .ei-totals .ei-strong td{font-weight:600;color:var(--ei-fg)}
+.einvoice .ei-totals .ei-payable th,.einvoice .ei-totals .ei-payable td{font-weight:700;font-size:1.15rem;color:var(--ei-fg);border-bottom:2px solid var(--ei-fg)}
+.einvoice .ei-means{border-left:3px solid var(--ei-line);padding-left:.75rem}
+.einvoice .ei-iban{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+.einvoice .ei-notes{padding-left:1.25rem}
+.einvoice .ei-notes li{white-space:pre-line;margin-bottom:.35rem}
+.einvoice .ei-validation{border-radius:.35rem;padding:.25rem 1rem .5rem;margin-top:1rem}
+.einvoice .ei-validation h2{border:0;margin-top:.5rem}
+.einvoice .ei-valid{background:var(--ei-ok-bg)}
+.einvoice .ei-valid .ei-verdict{color:var(--ei-ok);font-weight:600}
+.einvoice .ei-invalid{background:var(--ei-fatal-bg)}
+.einvoice .ei-invalid .ei-verdict{color:var(--ei-fatal);font-weight:600}
+.einvoice .ei-findings thead th{background:transparent}
+.einvoice td.ei-fatal{color:var(--ei-fatal);font-weight:600}
+.einvoice td.ei-warning{color:var(--ei-warn);font-weight:600}
+.einvoice .ei-footer{margin-top:2rem;font-size:.8rem;color:var(--ei-muted)}
+@media (max-width:40rem){.einvoice{padding:1rem;font-size:14px}.einvoice dl{grid-template-columns:1fr;gap:0}.einvoice dd{margin-bottom:.35rem}.einvoice .ei-table thead{display:none}.einvoice .ei-table tr{display:block;padding:.4rem 0;border-bottom:1px solid var(--ei-line)}.einvoice .ei-table td{display:flex;justify-content:space-between;gap:1rem;border:0;padding:.1rem 0;text-align:right}.einvoice .ei-table td::before{content:attr(data-label);color:var(--ei-muted);text-align:left;flex:0 0 auto}.einvoice .ei-table td.ei-item{display:block;text-align:left}.einvoice .ei-table td.ei-item::before{display:block}.einvoice .ei-table td:empty{display:none}.einvoice .ei-totals{width:100%}}
+@media print{.einvoice{--ei-bg:#fff;--ei-fg:#000;--ei-muted:#444;--ei-line:#bbb;--ei-soft:#eee;--ei-accent:#000;--ei-fatal:#000;--ei-fatal-bg:#fff;--ei-warn:#000;--ei-warn-bg:#fff;--ei-ok:#000;--ei-ok-bg:#fff;max-width:none;padding:0;font-size:10pt}.einvoice tr,.einvoice .ei-party,.einvoice .ei-means{break-inside:avoid}.einvoice thead{display:table-header-group}.einvoice .ei-validation{border:1px solid #000}}
+html{color-scheme:light dark}
+body{margin:0;background:#fff}
+@media (prefers-color-scheme:dark){body{background:#14181c}}
+@page{size:A4;margin:14mm}
+@media print{body{background:#fff}}
+</style>
+</head>
+<body>
+<article class="einvoice" lang="sk">
+<header class="ei-head">
+<h1>Faktúra <bdi>FV-2026/000123</bdi></h1>
+<p class="ei-sub">Kód typu 380 · <bdi>Vzorový dodávateľ s.r.o.</bdi></p>
+<dl class="ei-key">
+<div><dt>Dátum vystavenia</dt><dd>15. 1. 2027</dd></div>
+<div><dt>Dátum splatnosti</dt><dd>29. 1. 2027</dd></div>
+<div><dt>Suma na úhradu</dt><dd>827,00 EUR</dd></div>
+</dl>
+</header>
+<section class="ei-parties">
+<h2 class="ei-hidden-heading">Strany</h2>
+<div class="ei-party">
+<h2>Dodávateľ</h2>
+<p class="ei-party-name"><bdi>Vzorový dodávateľ s.r.o.</bdi></p>
+<p class="ei-address"><bdi>Hlavná 1</bdi><br /><bdi>811 01 Bratislava</bdi><br /><bdi>SK</bdi></p>
+<dl>
+<div><dt>IČO</dt><dd><bdi>12345679</bdi></dd></div>
+<div><dt>DIČ</dt><dd><bdi>2021234567</bdi></dd></div>
+<div><dt>IČ DPH</dt><dd><bdi>SK2021234567</bdi></dd></div>
+<div><dt>Ďalšie právne údaje</dt><dd><bdi>Okresný súd Bratislava I, oddiel Sro, vložka 1/B</bdi></dd></div>
+<div><dt>Kontakt</dt><dd><bdi>Jana Vzorová</bdi><br /><bdi>+421900000000</bdi><br /><a href="mailto:fakturacia@dodavatel.example"><bdi>fakturacia@dodavatel.example</bdi></a></dd></div>
+</dl>
+</div>
+<div class="ei-party">
+<h2>Odberateľ</h2>
+<p class="ei-party-name"><bdi>Vzorový odberateľ a.s.</bdi></p>
+<p class="ei-address"><bdi>Dlhá 20</bdi><br /><bdi>040 01 Košice</bdi><br /><bdi>SK</bdi></p>
+<dl>
+<div><dt>IČO</dt><dd><bdi>36000124</bdi></dd></div>
+<div><dt>DIČ</dt><dd><bdi>2029876541</bdi></dd></div>
+<div><dt>IČ DPH</dt><dd><bdi>SK2029876541</bdi></dd></div>
+</dl>
+</div>
+</section>
+<section class="ei-details">
+<h2>Dátumy a odkazy</h2>
+<dl>
+<div><dt>Dátum vystavenia</dt><dd>15. 1. 2027</dd></div>
+<div><dt>Dátum splatnosti</dt><dd>29. 1. 2027</dd></div>
+<div><dt>Dátum dodania (DPH)</dt><dd>14. 1. 2027</dd></div>
+<div><dt>Mena</dt><dd><bdi>EUR</bdi></dd></div>
+<div><dt>Objednávka</dt><dd><bdi>PO-2027-0042</bdi></dd></div>
+<div><dt>Potvrdenie objednávky</dt><dd><bdi>ZAK-2027-0007</bdi></dd></div>
+<div><dt>Dodací list</dt><dd><bdi>DL-2027-0031</bdi></dd></div>
+</dl>
+</section>
+<section class="ei-lines-section">
+<h2>Položky</h2>
+<p class="ei-muted ei-count">Počet položiek: 2</p>
+<table class="ei-table ei-lines">
+<thead><tr><th scope="col" class="ei-num">č.</th><th scope="col" class="ei-item">Položka</th><th scope="col" class="ei-amount">Množstvo</th><th scope="col" class="ei-amount">Jednotková cena</th><th scope="col" class="ei-vat">DPH</th><th scope="col" class="ei-amount">Suma bez DPH</th></tr></thead>
+<tbody>
+<tr><td data-label="č." class="ei-num"><div><bdi>1</bdi></div></td><td data-label="Položka" class="ei-item"><div><div class="ei-item-name"><bdi>Konzultačné služby</bdi></div><ul class="ei-item-details"><li><span class="ei-label">Kód dodávateľa:</span> <bdi>KONZ-01</bdi></li><li><span class="ei-label">Riadok objednávky:</span> <bdi>10</bdi></li><li><span class="ei-label">Poznámka:</span> <bdi>Konzultácie za január</bdi></li></ul></div></td><td data-label="Množstvo" class="ei-amount"><div>12 hod.</div></td><td data-label="Jednotková cena" class="ei-amount"><div>50,00</div></td><td data-label="DPH" class="ei-vat"><div>23 %</div></td><td data-label="Suma bez DPH" class="ei-amount"><div>600,00</div></td></tr>
+<tr><td data-label="č." class="ei-num"><div><bdi>2</bdi></div></td><td data-label="Položka" class="ei-item"><div><div class="ei-item-name"><bdi>Odborná kniha</bdi></div><ul class="ei-item-details"><li><span class="ei-label">Štandardný kód:</span> <bdi>9780000000002</bdi></li></ul></div></td><td data-label="Množstvo" class="ei-amount"><div>9 ks</div></td><td data-label="Jednotková cena" class="ei-amount"><div>20,00</div></td><td data-label="DPH" class="ei-vat"><div>5 %</div></td><td data-label="Suma bez DPH" class="ei-amount"><div>180,00</div></td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Rekapitulácia DPH</h2>
+<table class="ei-table ei-vat-table">
+<thead><tr><th scope="col">Kategória</th><th scope="col" class="ei-amount">Sadzba</th><th scope="col" class="ei-amount">Základ dane</th><th scope="col" class="ei-amount">DPH</th><th scope="col" class="ei-item">Dôvod oslobodenia</th></tr></thead>
+<tbody>
+<tr><td data-label="Kategória"><div>-</div></td><td data-label="Sadzba" class="ei-amount"><div>23 %</div></td><td data-label="Základ dane" class="ei-amount"><div>600,00</div></td><td data-label="DPH" class="ei-amount"><div>138,00</div></td><td data-label="Dôvod oslobodenia" class="ei-item"></td></tr>
+<tr><td data-label="Kategória"><div>-</div></td><td data-label="Sadzba" class="ei-amount"><div>5 %</div></td><td data-label="Základ dane" class="ei-amount"><div>180,00</div></td><td data-label="DPH" class="ei-amount"><div>9,00</div></td><td data-label="Dôvod oslobodenia" class="ei-item"></td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Súčty</h2>
+<table class="ei-totals">
+<tbody>
+<tr class="ei-strong"><th scope="row">Spolu bez DPH</th><td class="ei-amount">780,00 EUR</td></tr>
+<tr><th scope="row">DPH</th><td class="ei-amount">147,00 EUR</td></tr>
+<tr class="ei-strong"><th scope="row">Spolu s DPH</th><td class="ei-amount">927,00 EUR</td></tr>
+<tr><th scope="row">Uhradené zálohy</th><td class="ei-amount">100,00 EUR</td></tr>
+<tr class="ei-payable"><th scope="row">Suma na úhradu</th><td class="ei-amount">827,00 EUR</td></tr>
+</tbody>
+</table>
+</section>
+<section class="ei-payment">
+<h2>Platba</h2>
+<dl>
+<div><dt>Suma na úhradu</dt><dd>827,00 EUR</dd></div>
+<div><dt>Dátum splatnosti</dt><dd>29. 1. 2027</dd></div>
+</dl>
+<dl class="ei-vs">
+<div><dt>Variabilný symbol</dt><dd><strong><bdi>2026000123</bdi></strong> <span class="ei-muted">(z platobnej referencie)</span></dd></div>
+</dl>
+<dl class="ei-means">
+<div><dt>Spôsob úhrady</dt><dd>Platba na bankový účet <span class="ei-muted">(42)</span></dd></div>
+<div><dt>Účet (IBAN)</dt><dd><strong class="ei-iban"><bdi>SK00 0000 0000 0000 0000 0000</bdi></strong></dd></div>
+<div><dt>BIC (SWIFT)</dt><dd><bdi>XXXXSKBX</bdi></dd></div>
+<div><dt>Platobná referencia</dt><dd><bdi>2026000123</bdi></dd></div>
+<div><dt>Dátum splatnosti</dt><dd>29. 1. 2027</dd></div>
+</dl>
+<dl class="ei-means">
+<div><dt>Účet (IBAN)</dt><dd><strong class="ei-iban"><bdi>9876543210/1100</bdi></strong></dd></div>
+</dl>
+</section>
+<section>
+<h2>Poznámky</h2>
+<ul class="ei-notes">
+<li><bdi>Ďakujeme za objednávku.</bdi></li>
+</ul>
+</section>
+<section>
+<h2>Prílohy</h2>
+<p class="ei-muted">Zobrazujú sa len názvy. Vložené súbory sa v tomto zobrazení neotvárajú.</p>
+<table class="ei-table ei-attachments">
+<thead><tr><th scope="col" class="ei-item">Súbor</th><th scope="col">Označenie</th><th scope="col" class="ei-item">Popis</th><th scope="col">Typ</th><th scope="col" class="ei-amount">Veľkosť</th><th scope="col" class="ei-item">Odkaz</th></tr></thead>
+<tbody>
+<tr><td data-label="Súbor" class="ei-item"><div><bdi>FV-2026-000123.pdf</bdi></div></td><td data-label="Označenie"><div><bdi>FV-2026-000123.pdf</bdi></div></td><td data-label="Popis" class="ei-item"></td><td data-label="Typ"></td><td data-label="Veľkosť" class="ei-amount"></td><td data-label="Odkaz" class="ei-item"></td></tr>
+</tbody>
+</table>
+</section>
+<footer class="ei-footer"><p>Zobrazenie údajov elektronickej faktúry na čítanie. Faktúrou je samotný elektronický doklad.</p></footer>
+</article>
+</body>
+</html>
