@@ -4,7 +4,11 @@
      invoiced object identifier (BT-18), payment card (BG-18), creditor identifier
      (BT-90), gross price and price discount (BT-147, BT-148), price base quantity
      unit (BT-150), item classification (BT-158), country of origin (BT-159) and
-     item attributes (BG-32). sk-invoice-terms-cii.xml is the same invoice in CII.
+     item attributes (BG-32), and the terms the model gained after them: note
+     subject code (BT-21, in front of the note text as #CODE#), receiving and
+     despatch advice references (BT-15, BT-16), tender or lot reference (BT-17),
+     line object identifier (BT-128) and item classification version (BT-158-2).
+     sk-invoice-terms-cii.xml is the same invoice in CII.
      EN 16931 allows one payment means code per document, so the card and the
      direct debit terms (BG-19) share one payment means: for coverage, not realism. -->
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
@@ -16,6 +20,7 @@
   <cbc:IssueDate>2027-02-10</cbc:IssueDate>
   <cbc:DueDate>2027-02-24</cbc:DueDate>
   <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:Note>#AAI#Faktúra za služby a tovar dodaný v januári 2027.</cbc:Note>
   <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
   <cbc:BuyerReference>OBJ-78</cbc:BuyerReference>
   <cac:InvoicePeriod>
@@ -23,6 +28,15 @@
     <cbc:EndDate>2027-01-31</cbc:EndDate>
     <cbc:DescriptionCode>35</cbc:DescriptionCode>
   </cac:InvoicePeriod>
+  <cac:DespatchDocumentReference>
+    <cbc:ID>DL-2027-0031</cbc:ID>
+  </cac:DespatchDocumentReference>
+  <cac:ReceiptDocumentReference>
+    <cbc:ID>PR-2027-0012</cbc:ID>
+  </cac:ReceiptDocumentReference>
+  <cac:OriginatorDocumentReference>
+    <cbc:ID>VO-2026-15/LOT-2</cbc:ID>
+  </cac:OriginatorDocumentReference>
   <cac:AdditionalDocumentReference>
     <cbc:ID>VYKAZ-2027-01</cbc:ID>
     <cbc:DocumentDescription>Výkaz prác za január</cbc:DocumentDescription>
@@ -138,6 +152,10 @@
     <cbc:ID>1</cbc:ID>
     <cbc:InvoicedQuantity unitCode="HUR">12</cbc:InvoicedQuantity>
     <cbc:LineExtensionAmount currencyID="EUR">600.00</cbc:LineExtensionAmount>
+    <cac:DocumentReference>
+      <cbc:ID schemeID="AWV">SKZZZ000000000000123</cbc:ID>
+      <cbc:DocumentTypeCode>130</cbc:DocumentTypeCode>
+    </cac:DocumentReference>
     <cac:Item>
       <cbc:Description>Konzultácie za január</cbc:Description>
       <cbc:Name>Konzultačné služby</cbc:Name>
@@ -148,7 +166,7 @@
         <cbc:IdentificationCode>SK</cbc:IdentificationCode>
       </cac:OriginCountry>
       <cac:CommodityClassification>
-        <cbc:ItemClassificationCode listID="TST">80101500</cbc:ItemClassificationCode>
+        <cbc:ItemClassificationCode listID="TST" listVersionID="19.0501">80101500</cbc:ItemClassificationCode>
       </cac:CommodityClassification>
       <cac:ClassifiedTaxCategory>
         <cbc:ID>S</cbc:ID>

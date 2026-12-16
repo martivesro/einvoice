@@ -40,6 +40,9 @@ final class IsdocReaderTest extends TestCase
         self::assertSame(['Ďakujeme za objednávku.'], $invoice->notes);
         self::assertSame('PO-2027-0042', $invoice->orderReference);
         self::assertSame('ZAK-2027-0007', $invoice->salesOrderReference);
+        self::assertSame('DL-2027-0031', $invoice->despatchAdviceReference, 'The first delivery note is the despatch advice (BT-16).');
+        self::assertNull($invoice->receivingAdviceReference);
+        self::assertSame([], $invoice->noteSubjectCodes);
         self::assertNull($invoice->buyerReference);
         self::assertNull($invoice->customizationId);
         self::assertNull($invoice->delivery);

@@ -29,6 +29,10 @@ enum CodeList: string
     case ChargeReason = 'CHARGE_REASONS';
     case ItemClassificationScheme = 'ITEM_CLASSIFICATION_SCHEMES';
     case VatDateCode = 'VAT_DATE_CODES';
+    /** UNTDID 1153, the scheme of an object identifier (BR-CL-07). */
+    case ObjectIdScheme = 'OBJECT_ID_SCHEMES';
+    /** UNTDID 4451, the subject code of a note (BR-CL-08). */
+    case TextSubject = 'TEXT_SUBJECTS';
     /** The EAS list of EN 16931 (BR-CL-25). */
     case ElectronicAddressScheme = 'ELECTRONIC_ADDRESS_SCHEMES';
     /** The narrower EAS list of Peppol BIS Billing 3.0 (PEPPOL-EN16931-CL008). */

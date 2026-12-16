@@ -200,7 +200,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 
 ## EN 16931 code lists (BR-CL)
 
-`Validation\En16931\CodeListRules`: 20 rules.
+`Validation\En16931\CodeListRules`: 22 rules.
 
 | Rule | Severity | Term | Checks |
 |---|---|---|---|
@@ -208,6 +208,8 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-CL-04` | fatal | BT-5 | Currency in ISO 4217 |
 | `BR-CL-05` | fatal | BT-6 | VAT accounting currency in ISO 4217 |
 | `BR-CL-06` | fatal | BT-8 | VAT point date code is 3, 35 or 432 |
+| `BR-CL-07` | fatal | BT-18 | Object identifier schemes (BT-18-1 of an invoiced object identifier, BT-128-1) in UNTDID 1153 |
+| `BR-CL-08` | fatal | BT-21 | Note subject codes in UNTDID 4451 |
 | `BR-CL-10` | fatal | BT-60 | Party identifier schemes in ISO 6523 ICD (or SEPA) |
 | `BR-CL-11` | fatal | BT-47 | Legal registration identifier schemes in ISO 6523 ICD |
 | `BR-CL-13` | fatal | BT-158 | Item classification scheme in UNTDID 7143 |
@@ -350,10 +352,9 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-55` | The reader drops a preceding invoice reference (BG-3) that has no number, so there is nothing left to check. |
 | `BR-CO-05` to `BR-CO-08` | Whether a free-text reason "indicates the same type" as its code is not decidable by a program. |
 | `BR-CL-03` | Checks the `currencyID` attribute of every amount: syntax-level, the model keeps amounts without it. |
-| `BR-CL-07`, `BR-CL-08` | The line object identifier (BT-128) and note subject codes (BT-21) are not in the model yet. The scheme of the invoiced object identifier (BT-18-1, `Attachment::$idScheme`) is, from UBL and CII, but its UNTDID 1153 check is not written yet. |
 | `UBL-CR-*`, `UBL-SR-*`, `UBL-DT-*` | Syntax-level rules about the UBL XML; they need the document, not the model. |
 | `PEPPOL-EN16931-R008`, `-R043`, `-R051`, `-CL007`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, the `currencyID` attributes of the amounts, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read; BR-CL-04 / BR-CL-05 check the currency codes BT-5 and BT-6 themselves. |
-| `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references that the model does not carry yet. |
+| `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references: syntax-level. The model holds one line object identifier (BT-128), read only from a line document reference with type code 130, so a second reference (R100) or one with another type code (R101) is not in the model; R080 counts the document references with type code 50. |
 | `PEPPOL-EN16931-R141` to `-R276` | Cardinality of UBL elements: syntax-level. |
 | `DE-R-*`, `DK-R-*`, `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
 | `BR-SBDH-*` | Envelope rules: the reader unwraps the SBDH, it does not validate it. |

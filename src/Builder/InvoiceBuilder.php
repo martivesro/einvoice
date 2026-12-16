@@ -70,8 +70,13 @@ final class InvoiceBuilder
     private ?string $contractReference = null;
     private ?string $projectReference = null;
     private ?string $accountingCost = null;
+    private ?string $receivingAdviceReference = null;
+    private ?string $despatchAdviceReference = null;
+    private ?string $tenderOrLotReference = null;
     /** @var list<string> */
     private array $notes = [];
+    /** @var array<int, string> */
+    private array $noteSubjectCodes = [];
     private ?string $paymentTerms = null;
     /** @var list<PaymentMeans> */
     private array $paymentMeans = [];
@@ -279,6 +284,33 @@ final class InvoiceBuilder
         return $clone;
     }
 
+    /** BT-15 */
+    public function receivingAdviceReference(string $reference): self
+    {
+        $clone = clone $this;
+        $clone->receivingAdviceReference = $reference;
+
+        return $clone;
+    }
+
+    /** BT-16 */
+    public function despatchAdviceReference(string $reference): self
+    {
+        $clone = clone $this;
+        $clone->despatchAdviceReference = $reference;
+
+        return $clone;
+    }
+
+    /** BT-17 */
+    public function tenderOrLotReference(string $reference): self
+    {
+        $clone = clone $this;
+        $clone->tenderOrLotReference = $reference;
+
+        return $clone;
+    }
+
     /** BT-19 */
     public function accountingCost(string $reference): self
     {
@@ -297,10 +329,16 @@ final class InvoiceBuilder
         return $clone;
     }
 
-    /** BT-22. Peppol allows one note, unless both parties are German. */
-    public function note(string $note): self
+    /**
+     * BT-22, with its subject code (BT-21, UNTDID 4451, e.g. "AAI") when
+     * given. Peppol allows one note, unless both parties are German.
+     */
+    public function note(string $note, ?string $subjectCode = null): self
     {
         $clone = clone $this;
+        if ($subjectCode !== null) {
+            $clone->noteSubjectCodes[\count($clone->notes)] = $subjectCode;
+        }
         $clone->notes[] = $note;
 
         return $clone;
@@ -561,6 +599,10 @@ final class InvoiceBuilder
             precedingInvoices: $this->precedingInvoices,
             attachments: $this->attachments,
             taxRepresentative: $this->taxRepresentative,
+            receivingAdviceReference: $this->receivingAdviceReference,
+            despatchAdviceReference: $this->despatchAdviceReference,
+            tenderOrLotReference: $this->tenderOrLotReference,
+            noteSubjectCodes: $this->noteSubjectCodes,
         );
     }
 
@@ -648,6 +690,8 @@ final class InvoiceBuilder
             classifications: $line->classifications,
             originCountry: $line->originCountry,
             attributes: $line->attributes,
+            objectId: $line->objectId,
+            objectIdScheme: $line->objectIdScheme,
         );
     }
 

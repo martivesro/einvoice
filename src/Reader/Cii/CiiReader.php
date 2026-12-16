@@ -51,6 +51,12 @@ final readonly class CiiReader
     /** The scheme the model, like UBL, gives the bank assigned creditor identifier (BT-90) among a party's identifiers. */
     private const CREDITOR_ID_SCHEME = 'SEPA';
 
+    /** The type code that makes an additional referenced document the tender or lot reference (BT-17). */
+    private const TENDER_TYPE_CODE = '50';
+
+    /** The type code that makes an additional referenced document an object identifier (BT-18, BT-128). */
+    private const OBJECT_TYPE_CODE = '130';
+
     private Query $q;
     private ?\DOMElement $agreement;
     private ?\DOMElement $deliveryElement;
@@ -84,6 +90,8 @@ final readonly class CiiReader
         $payee = $settlement === null ? null : $q->element($settlement, 'ram:PayeeTradeParty');
         $creditorId = $settlement === null ? null : $q->string($settlement, 'ram:CreditorReferenceID');
         $creditorIdentifier = $creditorId === null ? null : new Identifier($creditorId, self::CREDITOR_ID_SCHEME);
+        [$notes, $noteSubjectCodes] = $this->notes();
+        $delivery = $this->deliveryElement;
 
         return new Invoice(
             seller: $this->party(
@@ -108,7 +116,7 @@ final readonly class CiiReader
             accountingCost: $settlement === null ? null : $q->string($settlement, 'ram:ReceivableSpecifiedTradeAccountingAccount/ram:ID'),
             customizationId: $q->string($r, 'rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID'),
             profileId: $q->string($r, 'rsm:ExchangedDocumentContext/ram:BusinessProcessSpecifiedDocumentContextParameter/ram:ID'),
-            notes: $q->strings($r, 'rsm:ExchangedDocument/ram:IncludedNote/ram:Content'),
+            notes: $notes,
             payee: $payee === null ? null : $this->party($payee, nameOnly: true, creditorId: $creditorIdentifier),
             delivery: $this->delivery(),
             period: $settlement === null ? null : $this->headerPeriod($settlement),
@@ -123,7 +131,39 @@ final readonly class CiiReader
             precedingInvoices: $this->precedingInvoices(),
             attachments: $this->attachments(),
             taxRepresentative: $this->taxRepresentative(),
+            receivingAdviceReference: $delivery === null ? null : $q->string($delivery, 'ram:ReceivingAdviceReferencedDocument/ram:IssuerAssignedID'),
+            despatchAdviceReference: $delivery === null ? null : $q->string($delivery, 'ram:DespatchAdviceReferencedDocument/ram:IssuerAssignedID'),
+            tenderOrLotReference: $agreement === null
+                ? null
+                : $q->string($agreement, "ram:AdditionalReferencedDocument[normalize-space(ram:TypeCode) = '" . self::TENDER_TYPE_CODE . "']/ram:IssuerAssignedID"),
+            noteSubjectCodes: $noteSubjectCodes,
         );
+    }
+
+    /**
+     * BT-22 with its subject code (BT-21), keyed by the index of the note.
+     * A note without content is skipped, as in UBL, together with its code.
+     *
+     * @return array{list<string>, array<int, string>}
+     */
+    private function notes(): array
+    {
+        $q = $this->q;
+        $notes = [];
+        $codes = [];
+        foreach ($q->elements($this->root, 'rsm:ExchangedDocument/ram:IncludedNote') as $note) {
+            $content = $q->string($note, 'ram:Content');
+            if ($content === null) {
+                continue;
+            }
+            $code = $q->string($note, 'ram:SubjectCode');
+            if ($code !== null) {
+                $codes[\count($notes)] = $code;
+            }
+            $notes[] = $content;
+        }
+
+        return [$notes, $codes];
     }
 
     /**
@@ -452,12 +492,14 @@ final readonly class CiiReader
         $product = 'ram:SpecifiedTradeProduct';
         $quantity = 'ram:SpecifiedLineTradeDelivery/ram:BilledQuantity';
         $netPrice = 'ram:NetPriceProductTradePrice';
+        $object = "ram:AdditionalReferencedDocument[normalize-space(ram:TypeCode) = '" . self::OBJECT_TYPE_CODE . "']";
         $classifications = [];
         foreach ($q->elements($line, $product . '/ram:DesignatedProductClassification/ram:ClassCode') as $code) {
             $value = \trim($code->textContent);
             if ($value !== '') {
                 $listId = \trim($code->getAttribute('listID'));
-                $classifications[] = new Identifier($value, $listId === '' ? null : $listId);
+                $listVersionId = \trim($code->getAttribute('listVersionID'));
+                $classifications[] = new Identifier($value, $listId === '' ? null : $listId, $listVersionId === '' ? null : $listVersionId);
             }
         }
         $attributes = [];
@@ -495,6 +537,8 @@ final readonly class CiiReader
             classifications: $classifications,
             originCountry: $q->string($line, $product . '/ram:OriginTradeCountry/ram:ID'),
             attributes: $attributes,
+            objectId: $settlement === null ? null : $q->string($settlement, $object . '/ram:IssuerAssignedID'),
+            objectIdScheme: $settlement === null ? null : $q->string($settlement, $object . '/ram:ReferenceTypeCode'),
         );
     }
 
@@ -542,7 +586,7 @@ final readonly class CiiReader
      * document (BG-24); with code 130 it is the invoiced object identifier
      * (BT-18), which the model, like UBL, keeps among the attachments with
      * that type code and its scheme (BT-18-1, ReferenceTypeCode). Code 50
-     * (tender or lot, BT-17) has no place in the model and is skipped.
+     * is the tender or lot reference (BT-17), read into its own term.
      *
      * @return list<Attachment>
      */
@@ -555,7 +599,7 @@ final readonly class CiiReader
         $result = [];
         foreach ($q->elements($this->agreement, 'ram:AdditionalReferencedDocument') as $reference) {
             $typeCode = $q->string($reference, 'ram:TypeCode');
-            if ($typeCode !== '916' && $typeCode !== '130') {
+            if ($typeCode !== '916' && $typeCode !== self::OBJECT_TYPE_CODE) {
                 continue;
             }
             $binary = $q->element($reference, 'ram:AttachmentBinaryObject');
@@ -571,8 +615,8 @@ final readonly class CiiReader
                 mimeCode: $attribute('mimeCode'),
                 externalUri: $q->string($reference, 'ram:URIID'),
                 base64: $binary?->textContent,
-                typeCode: $typeCode === '130' ? $typeCode : null,
-                idScheme: $typeCode === '130' ? $q->string($reference, 'ram:ReferenceTypeCode') : null,
+                typeCode: $typeCode === self::OBJECT_TYPE_CODE ? $typeCode : null,
+                idScheme: $typeCode === self::OBJECT_TYPE_CODE ? $q->string($reference, 'ram:ReferenceTypeCode') : null,
             );
         }
 

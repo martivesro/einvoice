@@ -18,6 +18,7 @@ use Martive\EInvoice\Model\PaymentMeans;
 use Martive\EInvoice\Model\Period;
 use Martive\EInvoice\Model\VatSubtotal;
 use Martive\EInvoice\Reader\Ubl\UblNamespaces;
+use Martive\EInvoice\Reader\Ubl\UblReader;
 use Martive\EInvoice\Validation\Support\Amounts;
 
 /**
@@ -36,10 +37,13 @@ use Martive\EInvoice\Validation\Support\Amounts;
  * output never has empty elements. The only values it adds are the ones the
  * syntax itself wraps around a term: the currency of an amount, the "VAT" tax
  * scheme of a tax category or VAT identifier, "TAX" as the scheme of another
- * tax registration, "NA" as the purchase order number when only a sales order
- * is referenced, as Peppol prescribes, and "NA" as the card network of a
- * card without one (Peppol's value for this element without a business term). A term the syntax has no place for
- * throws UnwritableInvoiceException rather than being dropped.
+ * tax registration, "130" as the type code of a line object identifier
+ * (BT-128), "#CODE#" in front of a note with a subject code (BT-21), "NA"
+ * as the purchase order number when only a sales order is referenced, as
+ * Peppol prescribes, and "NA" as the card network of a card without one
+ * (Peppol's value for this element without a business term). A term the
+ * syntax has no place for throws UnwritableInvoiceException rather than
+ * being dropped.
  *
  * @internal use InvoiceWriter
  */
@@ -47,6 +51,9 @@ final readonly class UblWriter
 {
     /** The type code Peppol gives a credit note's project reference (BT-11). */
     private const PROJECT_REFERENCE_TYPE = '50';
+
+    /** The document type code that marks a line's document reference as its object identifier (BT-128). */
+    private const OBJECT_TYPE = '130';
 
     /** What Peppol tells a sales-order-only reference to put in the mandatory purchase order number. */
     private const NO_PURCHASE_ORDER = 'NA';
@@ -115,11 +122,11 @@ final readonly class UblWriter
             }
             $this->date($root, 'cbc:TaxPointDate', $invoice->taxPointDate);
             $this->text($root, 'cbc:CreditNoteTypeCode', $invoice->typeCode);
-            $this->texts($root, 'cbc:Note', $invoice->notes);
+            $this->notes($root);
         } else {
             $this->date($root, 'cbc:DueDate', $invoice->dueDate);
             $this->text($root, 'cbc:InvoiceTypeCode', $invoice->typeCode);
-            $this->texts($root, 'cbc:Note', $invoice->notes);
+            $this->notes($root);
             $this->date($root, 'cbc:TaxPointDate', $invoice->taxPointDate);
         }
         $this->text($root, 'cbc:DocumentCurrencyCode', $invoice->currency);
@@ -136,6 +143,11 @@ final readonly class UblWriter
                 });
             });
         }
+        $this->reference($root, 'cac:DespatchDocumentReference', $invoice->despatchAdviceReference);
+        $this->reference($root, 'cac:ReceiptDocumentReference', $invoice->receivingAdviceReference);
+        if (!$this->creditNote) {
+            $this->reference($root, 'cac:OriginatorDocumentReference', $invoice->tenderOrLotReference);
+        }
         $this->reference($root, 'cac:ContractDocumentReference', $invoice->contractReference);
         if ($this->creditNote && self::filled($invoice->projectReference)) {
             $this->group($root, 'cac:AdditionalDocumentReference', function (\DOMElement $reference) use ($invoice): void {
@@ -146,7 +158,9 @@ final readonly class UblWriter
         foreach ($invoice->attachments as $attachment) {
             $this->attachment($root, $attachment);
         }
-        if (!$this->creditNote) {
+        if ($this->creditNote) {
+            $this->reference($root, 'cac:OriginatorDocumentReference', $invoice->tenderOrLotReference);
+        } else {
             $this->reference($root, 'cac:ProjectReference', $invoice->projectReference);
         }
         $this->group($root, 'cac:AccountingSupplierParty', fn(\DOMElement $e) => $this->party($e, 'cac:Party', $invoice->seller));
@@ -165,6 +179,39 @@ final readonly class UblWriter
         $this->legalMonetaryTotal($root);
         foreach ($invoice->lines as $line) {
             $this->line($root, $line);
+        }
+    }
+
+    /**
+     * BT-22 with its subject code (BT-21). UBL has no element for the code;
+     * it goes in front of the text as "#CODE#", the form the EN 16931 rules
+     * for UBL check (BR-CL-08) and the reader reads back.
+     */
+    private function notes(\DOMElement $root): void
+    {
+        $notes = $this->invoice->notes;
+        foreach ($this->invoice->noteSubjectCodes as $index => $code) {
+            if (!\array_key_exists($index, $notes)) {
+                throw new UnwritableInvoiceException(\sprintf(
+                    'The note subject code (BT-21) "%s" belongs to note %d, which does not exist; UBL carries the code inside the note text (BT-22).',
+                    $code,
+                    $index,
+                ));
+            }
+        }
+        foreach ($notes as $index => $note) {
+            $code = $this->invoice->noteSubjectCode($index);
+            if ($code !== null && self::filled($note)) {
+                $prefixed = '#' . $code . '#' . $note;
+                if (\preg_match(UblReader::NOTE_SUBJECT_CODE, $prefixed) !== 1) {
+                    throw new UnwritableInvoiceException(\sprintf(
+                        'The note subject code (BT-21) "%s" cannot be written: UBL carries it in front of the note text as "#CODE#", which takes three capital letters, as UNTDID 4451 codes are.',
+                        $code,
+                    ));
+                }
+                $note = $prefixed;
+            }
+            $this->text($root, 'cbc:Note', $note);
         }
     }
 
@@ -428,6 +475,12 @@ final readonly class UblWriter
             $this->text($element, 'cbc:AccountingCost', $line->accountingCost);
             $this->period($element, $line->period);
             $this->group($element, 'cac:OrderLineReference', fn(\DOMElement $e) => $this->text($e, 'cbc:LineID', $line->orderLineReference));
+            if (self::filled($line->objectId)) {
+                $this->group($element, 'cac:DocumentReference', function (\DOMElement $reference) use ($line): void {
+                    $this->text($reference, 'cbc:ID', $line->objectId, ['schemeID' => $line->objectIdScheme]);
+                    $this->text($reference, 'cbc:DocumentTypeCode', self::OBJECT_TYPE);
+                });
+            }
             foreach ($line->allowancesCharges as $allowanceCharge) {
                 $this->allowanceCharge($element, 'cac:AllowanceCharge', $allowanceCharge);
             }
@@ -458,7 +511,10 @@ final readonly class UblWriter
             $this->group($item, 'cac:OriginCountry', fn(\DOMElement $e) => $this->text($e, 'cbc:IdentificationCode', $model->originCountry));
             foreach ($model->classifications as $classification) {
                 $this->group($item, 'cac:CommodityClassification', function (\DOMElement $e) use ($classification): void {
-                    $this->text($e, 'cbc:ItemClassificationCode', $classification->value, ['listID' => $classification->scheme]);
+                    $this->text($e, 'cbc:ItemClassificationCode', $classification->value, [
+                        'listID' => $classification->scheme,
+                        'listVersionID' => $classification->schemeVersion,
+                    ]);
                 });
             }
             $this->taxCategory($item, 'cac:ClassifiedTaxCategory', $model->vatCategory, $model->vatRate);
@@ -527,14 +583,6 @@ final readonly class UblWriter
             $element->setAttribute($attribute, self::xmlText($attributeValue, $name . '/@' . $attribute));
         }
         $element->appendChild($this->document->createTextNode(self::xmlText($value, $name)));
-    }
-
-    /** @param list<string> $values */
-    private function texts(\DOMElement $parent, string $name, array $values): void
-    {
-        foreach ($values as $value) {
-            $this->text($parent, $name, $value);
-        }
     }
 
     /** An amount exactly as the model holds it, in the document currency. */

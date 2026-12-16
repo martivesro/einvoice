@@ -10,6 +10,8 @@ final readonly class Identifier
     public function __construct(
         public string $value,
         public ?string $scheme = null,
+        /** The version of the scheme; EN 16931 has one only for an item classification (BT-158-2). */
+        public ?string $schemeVersion = null,
     ) {}
 
     public function hasScheme(string $scheme): bool

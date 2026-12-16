@@ -22,6 +22,7 @@ final readonly class Invoice
      * @param list<InvoiceLine>       $lines
      * @param list<DocumentReference> $precedingInvoices
      * @param list<Attachment>        $attachments
+     * @param array<int, string>      $noteSubjectCodes   BT-21, keyed by the index of the note in $notes
      */
     public function __construct(
         public Party $seller,
@@ -77,7 +78,25 @@ final readonly class Invoice
         public array $attachments = [],
         /** BG-11: the party that accounts for VAT on the seller's behalf. */
         public ?Party $taxRepresentative = null,
+        /** BT-15 */
+        public ?string $receivingAdviceReference = null,
+        /** BT-16 */
+        public ?string $despatchAdviceReference = null,
+        /** BT-17: the tender or lot the invoice relates to. */
+        public ?string $tenderOrLotReference = null,
+        /**
+         * BT-21: the subject of a note, a UNTDID 4451 code (e.g. "AAI" general
+         * information), keyed by the index of the note in $notes. A note
+         * without a subject code has no entry.
+         */
+        public array $noteSubjectCodes = [],
     ) {}
+
+    /** BT-21 of the note at $index in $notes, or null when it has none. */
+    public function noteSubjectCode(int $index): ?string
+    {
+        return $this->noteSubjectCodes[$index] ?? null;
+    }
 
     /** The due date wherever the syntax put it: the header, else the first payment means that has one. */
     public function effectiveDueDate(): ?\DateTimeImmutable

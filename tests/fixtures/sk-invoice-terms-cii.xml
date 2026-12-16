@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Invented sample data. The companies, numbers, cards and accounts do not exist.
      The CII twin of sk-invoice-terms.xml. The VAT point date code (BT-8) is 29
-     here, the UNTDID 2475 code for what UBL writes as 35 (UNTDID 2005). -->
+     here, the UNTDID 2475 code for what UBL writes as 35 (UNTDID 2005); the note
+     subject code (BT-21) is its own element here, SubjectCode. -->
 <rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
                           xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
                           xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100"
@@ -20,6 +21,10 @@
     <ram:IssueDateTime>
       <udt:DateTimeString format="102">20270210</udt:DateTimeString>
     </ram:IssueDateTime>
+    <ram:IncludedNote>
+      <ram:Content>Faktúra za služby a tovar dodaný v januári 2027.</ram:Content>
+      <ram:SubjectCode>AAI</ram:SubjectCode>
+    </ram:IncludedNote>
   </rsm:ExchangedDocument>
   <rsm:SupplyChainTradeTransaction>
     <ram:IncludedSupplyChainTradeLineItem>
@@ -35,7 +40,7 @@
           <ram:Value>Senior</ram:Value>
         </ram:ApplicableProductCharacteristic>
         <ram:DesignatedProductClassification>
-          <ram:ClassCode listID="TST">80101500</ram:ClassCode>
+          <ram:ClassCode listID="TST" listVersionID="19.0501">80101500</ram:ClassCode>
         </ram:DesignatedProductClassification>
         <ram:OriginTradeCountry>
           <ram:ID>SK</ram:ID>
@@ -68,6 +73,11 @@
         <ram:SpecifiedTradeSettlementLineMonetarySummation>
           <ram:LineTotalAmount>600.00</ram:LineTotalAmount>
         </ram:SpecifiedTradeSettlementLineMonetarySummation>
+        <ram:AdditionalReferencedDocument>
+          <ram:IssuerAssignedID>SKZZZ000000000000123</ram:IssuerAssignedID>
+          <ram:TypeCode>130</ram:TypeCode>
+          <ram:ReferenceTypeCode>AWV</ram:ReferenceTypeCode>
+        </ram:AdditionalReferencedDocument>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>
     <ram:IncludedSupplyChainTradeLineItem>
@@ -173,8 +183,19 @@
         <ram:TypeCode>130</ram:TypeCode>
         <ram:ReferenceTypeCode>ABT</ram:ReferenceTypeCode>
       </ram:AdditionalReferencedDocument>
+      <ram:AdditionalReferencedDocument>
+        <ram:IssuerAssignedID>VO-2026-15/LOT-2</ram:IssuerAssignedID>
+        <ram:TypeCode>50</ram:TypeCode>
+      </ram:AdditionalReferencedDocument>
     </ram:ApplicableHeaderTradeAgreement>
-    <ram:ApplicableHeaderTradeDelivery/>
+    <ram:ApplicableHeaderTradeDelivery>
+      <ram:DespatchAdviceReferencedDocument>
+        <ram:IssuerAssignedID>DL-2027-0031</ram:IssuerAssignedID>
+      </ram:DespatchAdviceReferencedDocument>
+      <ram:ReceivingAdviceReferencedDocument>
+        <ram:IssuerAssignedID>PR-2027-0012</ram:IssuerAssignedID>
+      </ram:ReceivingAdviceReferencedDocument>
+    </ram:ApplicableHeaderTradeDelivery>
     <ram:ApplicableHeaderTradeSettlement>
       <ram:CreditorReferenceID>SK00ZZZ00000000000000001</ram:CreditorReferenceID>
       <ram:PaymentReference>2027000200</ram:PaymentReference>
