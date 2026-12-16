@@ -379,6 +379,25 @@ final class UblWriterTest extends TestCase
         self::assertSame(['NA', 'SO-1'], self::childTexts(self::first($root, 'cac:OrderReference')));
     }
 
+    /** @return iterable<string, array{PaymentMeans, list<string>}> */
+    public static function cards(): iterable
+    {
+        yield 'card without network, as read from CII' => [new PaymentMeans('48', cardNumber: '1234', cardHolderName: 'J. Vzorová'), ['1234', 'NA', 'J. Vzorová']];
+        yield 'holder name only' => [new PaymentMeans('48', cardHolderName: 'J. Vzorová'), ['NA', 'J. Vzorová']];
+        yield 'card with network' => [new PaymentMeans('48', cardNumber: '1234', cardNetworkId: 'VISA'), ['1234', 'VISA']];
+        yield 'no card' => [new PaymentMeans('30'), []];
+    }
+
+    /** @param list<string> $expected */
+    #[DataProvider('cards')]
+    public function testWritesNaAsTheCardNetworkUblRequiresWhenTheModelHasNone(PaymentMeans $means, array $expected): void
+    {
+        $root = self::root(Copy::with(ValidInvoices::domestic(), ['paymentMeans' => [$means]]));
+
+        $cards = self::all($root, 'cac:PaymentMeans/cac:CardAccount');
+        self::assertSame($expected, $cards === [] ? [] : self::childTexts($cards[0]));
+    }
+
     public function testWritesACreditNoteProjectReferenceThatReadsBackAsTheProjectReference(): void
     {
         $note = Samples::everyTerm(creditNote: true);

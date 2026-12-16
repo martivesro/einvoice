@@ -17,6 +17,6 @@ interface CountryProfile
     /** ISO 3166-1 alpha-2, upper case, e.g. "SK". */
     public function countryCode(): string;
 
-    /** The country's own validation rules. */
+    /** The country's own validation rules; implement Country\CountryRuleSet so integrations know they belong to this profile. */
     public function rules(): RuleSet;
 }

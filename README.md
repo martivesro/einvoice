@@ -52,7 +52,7 @@ Pass the bytes of the file as received; the reader tells the format by itself:
 | Format | Status |
 |---|---|
 | UBL 2.1 `Invoice` / `CreditNote` (Peppol BIS Billing 3.0 and other EN 16931 UBL variants), bare or inside an SBDH envelope | Reads every term of the model |
-| UN/CEFACT CII D16B (`CrossIndustryInvoice`, EN 16931 CII, XRechnung CII) | Reads the terms of the model except a few listed in [docs/formats.md](docs/formats.md#uncefact-cii-d16b) |
+| UN/CEFACT CII D16B (`CrossIndustryInvoice`, EN 16931 CII, XRechnung CII) | Reads every term of the model, into the same model as the equivalent UBL; the mapping is in [docs/formats.md](docs/formats.md#uncefact-cii-d16b) |
 | Factur-X / ZUGFeRD 2.x PDF, XRechnung in PDF | Takes the embedded XML out of the PDF and reads it as CII or UBL; needs `ext-zlib`. Encrypted PDFs are refused. ZUGFeRD 1.0 is not read |
 | ISDOC 6.x (`.isdoc`), ISDOCX archive, ISDOC.PDF | Reads what corresponds to EN 16931 (not an EN 16931 syntax; see [docs/formats.md](docs/formats.md)) |
 
@@ -128,7 +128,7 @@ This is **our own implementation** of the published rules, written in PHP from t
 
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
-Checked against the official Schematron (CEN validation artefacts 1.3.17 and Peppol BIS Billing 3.1.0) on 2,136 documents on 2026-12-14: the official UBL and CII examples and unit tests, our fixtures, 59 variants of our own and 151 documents this library wrote. Every rule we implement agrees on 2,077 of them; the other 59 differ in ways that are explained and listed (mostly empty or misplaced XML elements, which the model does not see). `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
+Checked against the official Schematron (CEN validation artefacts 1.3.17 and Peppol BIS Billing 3.1.0) on 2,140 documents on 2026-12-16: the official UBL and CII examples and unit tests, our fixtures, 59 variants of our own and 153 documents this library wrote. Every rule we implement agrees on 2,081 of them; the other 59 differ in ways that are explained and listed (mostly empty or misplaced XML elements, which the model does not see). `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
 
 ## Build an invoice
 
@@ -256,16 +256,15 @@ Sending is implemented as far as SAPI-SK 1.0 defines it: `send($ublXml, new Send
 
 | Status | What | Notes |
 |---|---|---|
-| **Done, in 0.1.0** | Reading UBL 2.1, CII D16B, Factur-X / ZUGFeRD 2.x PDF, ISDOC 6.x / ISDOCX | Into one model; safe on hostile input. ZUGFeRD 1.0 and encrypted PDFs are not read |
+| **Done, in 0.1.0** | Reading UBL 2.1, CII D16B, Factur-X / ZUGFeRD 2.x PDF, ISDOC 6.x / ISDOCX | Into one model; CII and UBL read every term of the model the same way; safe on hostile input. ZUGFeRD 1.0 and encrypted PDFs are not read |
 | **Done, in 0.1.0** | Validation: EN 16931, Peppol BIS Billing 3.0, Slovak rules | Our own implementation, written from the published rule definitions; not the official Schematron and not a certification tool. Gaps are listed in [docs/rules.md](docs/rules.md) |
 | **Done, in 0.1.0** | Building and writing UBL 2.1 (Peppol BIS Billing 3.0) | Checked by our validator and the UBL 2.1 XSD in the tests; not yet run through the official Schematron or sent through a real provider |
 | **Done, in 0.1.0** | Slovakia: profile, identifier helpers, SAPI-SK client | The SAPI-SK client is built from the public specification and tested against a fake HTTP client only; it has not been run against a real provider |
 | Next | More country profiles | On request: [open an issue](https://github.com/martivesro/einvoice/issues/new/choose) with the country, its rule set and a sample |
-| Next | CII reader: the terms it does not read yet | BT-8, BT-18, BG-11, BG-18, BT-147 / BT-148, BT-158, BT-159, BG-32 ([docs/formats.md](docs/formats.md#uncefact-cii-d16b)) |
 | Next | Laravel bridge, `martive/einvoice-laravel` | The [Symfony bridge](https://github.com/martivesro/einvoice-symfony) is a separate package |
 | Next | Validating the XML against the UBL 2.1 schema | As a separate, optional package; the schemas are not MIT ([docs/decisions.md](docs/decisions.md)) |
 | Next | `martive/einvoice-rules-eu` | An optional package under EUPL-1.2 with the official rule set |
-| Next | Terms the model lacks | BT-15 (receiving advice), BT-16 (despatch advice), BT-17 (tender or lot reference), BT-90 (creditor identifier), BT-128 (line object identifier), the list version of an item classification, the scheme of a non-VAT tax registration, a second VAT identifier or tax registration on a party |
+| Next | Terms the model lacks | BT-15 (receiving advice), BT-16 (despatch advice), BT-17 (tender or lot reference), BT-21 (note subject code), BT-128 (line object identifier), the list version of an item classification, the scheme of a non-VAT tax registration, a second VAT identifier or tax registration on a party |
 | Next | CII writer | Today only UBL is written |
 | Later / on request | More syntaxes | ZUGFeRD 1.0, ISDOC before 6.0 |
 | Later / on request | Countries with their own domestic format | For example Poland (KSeF) or Italy (FatturaPA): a new reader and writer each, not a profile |
@@ -289,13 +288,14 @@ interface CountryProfile
 }
 ```
 
-A rule set yields findings for one invoice, and must not throw on a sparse one:
+A rule set yields findings for one invoice, and must not throw on a sparse one. A country's rule set implements `Country\CountryRuleSet`, a `RuleSet` without extra methods that marks it as belonging to its profile, so integrations that collect every `RuleSet` automatically (the Symfony bridge's autoconfiguration, for example) know not to run it for every invoice; `Validation\CountryRules::isCountryOnly($ruleSet)` tells them:
 
 ```php
+use Martive\EInvoice\Country\CountryRuleSet;
 use Martive\EInvoice\Model\Invoice;
-use Martive\EInvoice\Validation\{Finding, RuleSet};
+use Martive\EInvoice\Validation\Finding;
 
-final readonly class CzechRules implements RuleSet
+final readonly class CzechRules implements CountryRuleSet
 {
     public function id(): string
     {
@@ -317,6 +317,9 @@ Register it; the validator picks it when the seller's country (BT-40) matches, a
 use Martive\EInvoice\Country\CountryProfiles;
 
 $validator = Validator::default(CountryProfiles::builtIn()->with(new CzechProfile()));
+
+// Several at once, in order; a later profile for the same country wins:
+$profiles = CountryProfiles::builtIn()->withAll([new CzechProfile(), new AustrianProfile()]);
 ```
 
 `Country\Sk\SlovakProfile` is the worked example. Use the official rule IDs when the country publishes them, and a prefix of your own for anything else.

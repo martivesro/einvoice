@@ -36,7 +36,23 @@ final readonly class CountryProfiles
 
     public function with(CountryProfile $profile): self
     {
-        return new self(...[...\array_values($this->profiles), $profile]);
+        return $this->withAll([$profile]);
+    }
+
+    /**
+     * Several profiles at once, in order, as if with() were called for each:
+     * a later profile replaces an earlier or registered one for the same country.
+     *
+     * @param iterable<CountryProfile> $profiles
+     */
+    public function withAll(iterable $profiles): self
+    {
+        $all = \array_values($this->profiles);
+        foreach ($profiles as $profile) {
+            $all[] = $profile;
+        }
+
+        return new self(...$all);
     }
 
     public function for(?string $countryCode): ?CountryProfile

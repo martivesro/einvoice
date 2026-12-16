@@ -15,6 +15,7 @@ use Martive\EInvoice\Model\DocumentReference;
 use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\InvoiceLine;
+use Martive\EInvoice\Model\ItemAttribute;
 use Martive\EInvoice\Model\Party;
 use Martive\EInvoice\Model\PaymentMeans;
 use Martive\EInvoice\Model\Period;
@@ -39,6 +40,16 @@ final readonly class CiiReader
     public const CREDIT_NOTE_TYPE_CODES = ['81', '83', '261', '262', '296', '308', '381', '396', '420', '458', '532'];
 
     private const DATE_CHILD = '/*[local-name()="DateTimeString" or local-name()="DateString"]';
+
+    /**
+     * BT-8 is coded differently in the two syntaxes: CII uses UNTDID 2475
+     * (5, 29, 72), UBL and the model UNTDID 2005 (3, 35, 432). EN 16931
+     * defines each pair as the same value. Other codes are kept as written.
+     */
+    private const VAT_DATE_CODES = ['5' => '3', '29' => '35', '72' => '432'];
+
+    /** The scheme the model, like UBL, gives the bank assigned creditor identifier (BT-90) among a party's identifiers. */
+    private const CREDITOR_ID_SCHEME = 'SEPA';
 
     private Query $q;
     private ?\DOMElement $agreement;
@@ -71,9 +82,14 @@ final readonly class CiiReader
         $taxCurrency = $settlement === null ? null : $q->string($settlement, 'ram:TaxCurrencyCode');
         $terms = $settlement === null ? null : $q->element($settlement, 'ram:SpecifiedTradePaymentTerms');
         $payee = $settlement === null ? null : $q->element($settlement, 'ram:PayeeTradeParty');
+        $creditorId = $settlement === null ? null : $q->string($settlement, 'ram:CreditorReferenceID');
+        $creditorIdentifier = $creditorId === null ? null : new Identifier($creditorId, self::CREDITOR_ID_SCHEME);
 
         return new Invoice(
-            seller: $this->party($agreement === null ? null : $q->element($agreement, 'ram:SellerTradeParty')),
+            seller: $this->party(
+                $agreement === null ? null : $q->element($agreement, 'ram:SellerTradeParty'),
+                creditorId: $payee === null ? $creditorIdentifier : null,
+            ),
             buyer: $this->party($agreement === null ? null : $q->element($agreement, 'ram:BuyerTradeParty')),
             totals: $this->totals($currency, $taxCurrency),
             isCreditNote: \in_array($typeCode, self::CREDIT_NOTE_TYPE_CODES, true),
@@ -93,9 +109,9 @@ final readonly class CiiReader
             customizationId: $q->string($r, 'rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID'),
             profileId: $q->string($r, 'rsm:ExchangedDocumentContext/ram:BusinessProcessSpecifiedDocumentContextParameter/ram:ID'),
             notes: $q->strings($r, 'rsm:ExchangedDocument/ram:IncludedNote/ram:Content'),
-            payee: $payee === null ? null : $this->party($payee, nameOnly: true),
+            payee: $payee === null ? null : $this->party($payee, nameOnly: true, creditorId: $creditorIdentifier),
             delivery: $this->delivery(),
-            period: $settlement === null ? null : $this->period($settlement),
+            period: $settlement === null ? null : $this->headerPeriod($settlement),
             paymentMeans: $this->paymentMeans($terms),
             paymentTerms: $terms === null ? null : $q->string($terms, 'ram:Description'),
             allowancesCharges: $settlement === null ? [] : $this->allowancesCharges($settlement),
@@ -155,14 +171,18 @@ final readonly class CiiReader
     }
 
     /**
-     * @param bool $nameOnly a payee or tax representative: its ram:Name is its only
-     *                       name (BT-59 / BT-62), kept where the UBL reader keeps
-     *                       it, as the party name in Party::tradingName
+     * @param bool        $nameOnly   a payee or tax representative: its ram:Name is its only
+     *                                name (BT-59 / BT-62), kept where the UBL reader keeps
+     *                                it, as the party name in Party::tradingName
+     * @param ?Identifier $creditorId the bank assigned creditor identifier (BT-90), a
+     *                                settlement term in CII; UBL carries it as an
+     *                                identifier of the payee, else of the seller, with
+     *                                scheme SEPA, and so does the model
      */
-    private function party(?\DOMElement $party, bool $nameOnly = false): Party
+    private function party(?\DOMElement $party, bool $nameOnly = false, ?Identifier $creditorId = null): Party
     {
         if ($party === null) {
-            return new Party();
+            return $creditorId === null ? new Party() : new Party(identifiers: [$creditorId]);
         }
         $q = $this->q;
 
@@ -188,6 +208,9 @@ final readonly class CiiReader
             if ($identifier !== null) {
                 $identifiers[] = $identifier;
             }
+        }
+        if ($creditorId !== null) {
+            $identifiers[] = $creditorId;
         }
 
         $contact = $q->element($party, 'ram:DefinedTradeContact');
@@ -267,6 +290,22 @@ final readonly class CiiReader
         );
     }
 
+    /**
+     * BG-14 with the VAT point date code (BT-8), which CII keeps on the VAT
+     * breakdown and UBL, like the model, on the invoicing period. A code
+     * without a period is a period of its own, as in UBL.
+     */
+    private function headerPeriod(\DOMElement $settlement): ?Period
+    {
+        $period = $this->period($settlement);
+        $code = $this->q->string($settlement, 'ram:ApplicableTradeTax/ram:DueDateTypeCode[normalize-space(.) != ""]');
+        if ($code === null) {
+            return $period;
+        }
+
+        return new Period($period?->start, $period?->end, self::VAT_DATE_CODES[$code] ?? $code);
+    }
+
     private function period(\DOMElement $context): ?Period
     {
         $period = $this->q->element($context, 'ram:BillingSpecifiedPeriod');
@@ -298,6 +337,7 @@ final readonly class CiiReader
         foreach ($q->elements($settlement, 'ram:SpecifiedTradeSettlementPaymentMeans') as $means) {
             $accountId = $q->string($means, 'ram:PayeePartyCreditorFinancialAccount/ram:IBANID')
                 ?? $q->string($means, 'ram:PayeePartyCreditorFinancialAccount/ram:ProprietaryID');
+            $card = $q->element($means, 'ram:ApplicableTradeSettlementFinancialCard');
             $result[] = new PaymentMeans(
                 code: $q->string($means, 'ram:TypeCode'),
                 description: $q->string($means, 'ram:Information'),
@@ -309,6 +349,8 @@ final readonly class CiiReader
                 ),
                 mandateId: $mandateId,
                 debitedAccountId: $q->string($means, 'ram:PayerPartyDebtorFinancialAccount/ram:IBANID'),
+                cardNumber: $card === null ? null : $q->string($card, 'ram:ID'),
+                cardHolderName: $card === null ? null : $q->string($card, 'ram:CardholderName'),
             );
         }
 
@@ -410,6 +452,18 @@ final readonly class CiiReader
         $product = 'ram:SpecifiedTradeProduct';
         $quantity = 'ram:SpecifiedLineTradeDelivery/ram:BilledQuantity';
         $netPrice = 'ram:NetPriceProductTradePrice';
+        $classifications = [];
+        foreach ($q->elements($line, $product . '/ram:DesignatedProductClassification/ram:ClassCode') as $code) {
+            $value = \trim($code->textContent);
+            if ($value !== '') {
+                $listId = \trim($code->getAttribute('listID'));
+                $classifications[] = new Identifier($value, $listId === '' ? null : $listId);
+            }
+        }
+        $attributes = [];
+        foreach ($q->elements($line, $product . '/ram:ApplicableProductCharacteristic') as $characteristic) {
+            $attributes[] = new ItemAttribute($q->string($characteristic, 'ram:Description'), $q->string($characteristic, 'ram:Value'));
+        }
 
         return new InvoiceLine(
             id: $q->string($line, 'ram:AssociatedDocumentLineDocument/ram:LineID'),
@@ -436,6 +490,32 @@ final readonly class CiiReader
             orderLineReference: $agreement === null
                 ? null
                 : $q->string($agreement, 'ram:BuyerOrderReferencedDocument/ram:LineID'),
+            priceAllowanceCharge: $agreement === null ? null : $this->priceDiscount($agreement),
+            priceBaseQuantityUnitCode: $agreement === null ? null : $q->attribute($agreement, $netPrice . '/ram:BasisQuantity', 'unitCode'),
+            classifications: $classifications,
+            originCountry: $q->string($line, $product . '/ram:OriginTradeCountry/ram:ID'),
+            attributes: $attributes,
+        );
+    }
+
+    /**
+     * The gross price (BT-148) and the price discount (BT-147), held like UBL
+     * holds them: one allowance on the price whose base amount is the gross
+     * price. A gross price without a discount leaves the amount null.
+     */
+    private function priceDiscount(\DOMElement $agreement): ?AllowanceCharge
+    {
+        $q = $this->q;
+        $gross = $q->element($agreement, 'ram:GrossPriceProductTradePrice');
+        if ($gross === null) {
+            return null;
+        }
+        $discount = $q->element($gross, 'ram:AppliedTradeAllowanceCharge');
+
+        return new AllowanceCharge(
+            isCharge: $discount === null ? false : $q->bool($discount, 'ram:ChargeIndicator/udt:Indicator') ?? false,
+            amount: $discount === null ? null : $q->decimal($discount, 'ram:ActualAmount'),
+            baseAmount: $q->decimal($gross, 'ram:ChargeAmount'),
         );
     }
 
@@ -458,9 +538,11 @@ final readonly class CiiReader
     }
 
     /**
-     * Only AdditionalReferencedDocument with type code 916 is a supporting
-     * document (BG-24). Code 50 (tender, BT-17) and 130 (invoiced object,
-     * BT-18) share the element but are not attachments.
+     * AdditionalReferencedDocument with type code 916 is a supporting
+     * document (BG-24); with code 130 it is the invoiced object identifier
+     * (BT-18), which the model, like UBL, keeps among the attachments with
+     * that type code and its scheme (BT-18-1, ReferenceTypeCode). Code 50
+     * (tender or lot, BT-17) has no place in the model and is skipped.
      *
      * @return list<Attachment>
      */
@@ -472,7 +554,8 @@ final readonly class CiiReader
         $q = $this->q;
         $result = [];
         foreach ($q->elements($this->agreement, 'ram:AdditionalReferencedDocument') as $reference) {
-            if ($q->string($reference, 'ram:TypeCode') !== '916') {
+            $typeCode = $q->string($reference, 'ram:TypeCode');
+            if ($typeCode !== '916' && $typeCode !== '130') {
                 continue;
             }
             $binary = $q->element($reference, 'ram:AttachmentBinaryObject');
@@ -488,6 +571,8 @@ final readonly class CiiReader
                 mimeCode: $attribute('mimeCode'),
                 externalUri: $q->string($reference, 'ram:URIID'),
                 base64: $binary?->textContent,
+                typeCode: $typeCode === '130' ? $typeCode : null,
+                idScheme: $typeCode === '130' ? $q->string($reference, 'ram:ReferenceTypeCode') : null,
             );
         }
 

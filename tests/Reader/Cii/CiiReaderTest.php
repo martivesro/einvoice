@@ -334,7 +334,8 @@ final class CiiReaderTest extends TestCase
         self::assertSame('ZML-1', $invoice->contractReference);
         self::assertSame('PRJ-1', $invoice->projectReference);
         self::assertSame('311', $invoice->accountingCost);
-        self::assertSame([], $invoice->attachments, 'Type code 130 is an invoiced object identifier, not an attachment.');
+        // Type code 130 is the invoiced object identifier (BT-18), kept as UBL keeps it.
+        self::assertEquals([new Attachment(id: 'OBJ-1', typeCode: '130')], $invoice->attachments);
         // BT-59 is the payee's only name; it lives where the UBL reader puts it.
         self::assertSame('Faktoring a.s.', $invoice->payee?->tradingName);
         self::assertNull($invoice->payee->name);
@@ -440,6 +441,8 @@ final class CiiReaderTest extends TestCase
                 'mimeCode' => $value->mimeCode,
                 'externalUri' => $value->externalUri,
                 'content' => $value->content(),
+                'typeCode' => $value->typeCode,
+                'idScheme' => $value->idScheme,
             ],
             \is_object($value) => [\get_class($value) => \array_map(self::value(...), \get_object_vars($value))],
             \is_array($value) => \array_map(self::value(...), $value),

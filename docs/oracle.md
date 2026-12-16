@@ -13,10 +13,10 @@ Our rules are our own PHP code, written from the published rule definitions (see
 | `cen-examples`, `cen-testfiles` | CEN example and test invoices | 48 |
 | `cen-unit` | CEN unit tests | 1,131 |
 | `cen-cii-examples` | CEN CII example invoices, checked with the CEN CII stylesheet | 15 |
-| `own-fixtures` | Our fixtures in `tests/fixtures`: UBL invoice and credit note, CII, ISDOC | 4 |
+| `own-fixtures` | Our fixtures in `tests/fixtures`: UBL invoice and credit note, CII, ISDOC, and a UBL / CII pair that carries the terms the CII reader learned last | 6 |
 | `own-variants` | Our own: [tools/oracle/corpus/variants.php](../tools/oracle/corpus/variants.php) applied to `tests/fixtures/sk-invoice.xml` | 59 |
 | `written-built` | UBL written by `InvoiceWriter` from each `InvoiceBuilder` scenario in [tests/Builder/BuiltInvoices.php](../tests/Builder/BuiltInvoices.php) | 12 |
-| `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 139 |
+| `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 141 |
 
 Every document has a syntax, UBL, CII or other (ISDOC), and every stylesheet has one: the CEN UBL and Peppol stylesheets check UBL, the CEN CII stylesheet checks CII. A document is compared only on the rules of the stylesheets for its syntax, so a Peppol rule our validator fires on a CII invoice is not a difference. Nothing official checks ISDOC: our verdicts on it are not compared.
 
@@ -77,7 +77,7 @@ It is separate from the required `CI passed` check and uses no secrets.
 The last line is the verdict:
 
 ```
-oracle: PASS; 2077/2136 documents agree (59 more only with allowed differences), 151/151 written documents meet the official rules, 0 unexplained differences, 11 allow-list entries, ...
+oracle: PASS; 2081/2140 documents agree (59 more only with allowed differences), 153/153 written documents meet the official rules, 0 unexplained differences, 11 allow-list entries, ...
 ```
 
 Above it, the report lists the following:

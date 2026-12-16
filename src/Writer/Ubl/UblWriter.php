@@ -37,7 +37,8 @@ use Martive\EInvoice\Validation\Support\Amounts;
  * syntax itself wraps around a term: the currency of an amount, the "VAT" tax
  * scheme of a tax category or VAT identifier, "TAX" as the scheme of another
  * tax registration, "NA" as the purchase order number when only a sales order
- * is referenced, as Peppol prescribes. A term the syntax has no place for
+ * is referenced, as Peppol prescribes, and "NA" as the card network of a
+ * card without one (Peppol's value for this element without a business term). A term the syntax has no place for
  * throws UnwritableInvoiceException rather than being dropped.
  *
  * @internal use InvoiceWriter
@@ -49,6 +50,13 @@ final readonly class UblWriter
 
     /** What Peppol tells a sales-order-only reference to put in the mandatory purchase order number. */
     private const NO_PURCHASE_ORDER = 'NA';
+
+    /**
+     * UBL requires a card network next to a card; Peppol calls it a syntax
+     * element without a business term and gives "NA" as its value. Written
+     * when the model has a card but no network, as read from CII.
+     */
+    private const NO_CARD_NETWORK = 'NA';
 
     /** A tax registration that is not a VAT identifier (BT-32) needs a tax scheme other than VAT. */
     private const OTHER_TAX_SCHEME = 'TAX';
@@ -283,7 +291,8 @@ final readonly class UblWriter
             $this->text($element, 'cbc:PaymentID', $means->remittance);
             $this->group($element, 'cac:CardAccount', function (\DOMElement $card) use ($means): void {
                 $this->text($card, 'cbc:PrimaryAccountNumberID', $means->cardNumber);
-                $this->text($card, 'cbc:NetworkID', $means->cardNetworkId);
+                $hasCard = self::filled($means->cardNumber) || self::filled($means->cardHolderName);
+                $this->text($card, 'cbc:NetworkID', $hasCard && !self::filled($means->cardNetworkId) ? self::NO_CARD_NETWORK : $means->cardNetworkId);
                 $this->text($card, 'cbc:HolderName', $means->cardHolderName);
             });
             $account = $means->account;

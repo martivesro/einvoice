@@ -350,7 +350,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `BR-55` | The reader drops a preceding invoice reference (BG-3) that has no number, so there is nothing left to check. |
 | `BR-CO-05` to `BR-CO-08` | Whether a free-text reason "indicates the same type" as its code is not decidable by a program. |
 | `BR-CL-03` | Checks the `currencyID` attribute of every amount: syntax-level, the model keeps amounts without it. |
-| `BR-CL-07`, `BR-CL-08` | Object identifiers (BT-18, BT-128) and note subject codes (BT-21) are not in the model yet. |
+| `BR-CL-07`, `BR-CL-08` | The line object identifier (BT-128) and note subject codes (BT-21) are not in the model yet. The scheme of the invoiced object identifier (BT-18-1, `Attachment::$idScheme`) is, from UBL and CII, but its UNTDID 1153 check is not written yet. |
 | `UBL-CR-*`, `UBL-SR-*`, `UBL-DT-*` | Syntax-level rules about the UBL XML; they need the document, not the model. |
 | `PEPPOL-EN16931-R008`, `-R043`, `-R051`, `-CL007`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, the `currencyID` attributes of the amounts, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read; BR-CL-04 / BR-CL-05 check the currency codes BT-5 and BT-6 themselves. |
 | `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references that the model does not carry yet. |

@@ -21,8 +21,15 @@ reading and EN 16931 / Peppol validation work for invoices from any country.
 - UBL 2.1 `Invoice` and `CreditNote` (Peppol BIS Billing 3.0 and other EN 16931
   UBL variants), bare or inside an SBDH envelope.
 - UN/CEFACT CII D16B (EN 16931 CII, XRechnung CII). Credit notes are told by
-  type code. A few terms of the model are not read from CII yet; they are
-  listed in docs/formats.md.
+  type code. Every term of the model is read from CII into the same model as
+  the equivalent UBL, including the VAT point date code (BT-8, CII's UNTDID
+  2475 code read as the UBL code), the invoiced object identifier (BT-18), the
+  payment card (BG-18), the creditor identifier (BT-90, as a `SEPA` party
+  identifier like in UBL), the gross price and price discount (BT-147,
+  BT-148), the price base quantity unit (BT-150), item classifications
+  (BT-158), country of origin (BT-159) and item attributes (BG-32). The rules
+  on these terms therefore apply to CII input too. The mapping is in
+  docs/formats.md.
 - Factur-X / ZUGFeRD 2.x and XRechnung embedded in a PDF (needs `ext-zlib`).
   Encrypted PDFs and ZUGFeRD 1.0 are not read.
 - ISDOC 6.x, ISDOCX archives and ISDOC.PDF, mapped where ISDOC corresponds to
@@ -40,10 +47,15 @@ reading and EN 16931 / Peppol validation work for invoices from any country.
 - Opt-in plausibility checks of our own (`Extra\SanityRules`, prefix `MRT-`,
   warnings only).
 - Country profiles (`Country\CountryProfile`, `Country\CountryProfiles`) as the
-  extension point for national rules.
+  extension point for national rules. `CountryProfiles::withAll()` registers
+  several profiles at once, like repeated `with()` calls.
+- `Country\CountryRuleSet` marks a rule set that belongs to a country profile
+  (the Slovak rules implement it), and `Validation\CountryRules::isCountryOnly()`
+  tests for it, so integrations that collect every `RuleSet` automatically can
+  leave country rule sets to their profiles.
 - `bin/oracle` (development only, needs Docker) compares the validator with
   the official CEN EN 16931 1.3.17 and Peppol BIS Billing 3.1.0 Schematron on
-  2,136 documents: the official UBL and CII examples and unit tests, our own
+  2,140 documents: the official UBL and CII examples and unit tests, our own
   fixtures and variants, and UBL this library wrote. Every rule we implement
   agrees, apart from 59 documents whose differences are listed with a reason
   in docs/oracle.md. The official artefacts are downloaded at run time and are
@@ -60,6 +72,9 @@ reading and EN 16931 / Peppol validation work for invoices from any country.
 - `Writer\InvoiceWriter` writes UBL 2.1 `Invoice` or `CreditNote` in schema
   order, without empty elements and without inventing values. It throws
   `UnwritableInvoiceException` instead of dropping a term UBL cannot carry.
+  The only fillers are the ones the syntax requires and Peppol prescribes:
+  `NA` as the purchase order number when only a sales order is referenced, and
+  `NA` as the card network of a payment card that has none (as read from CII).
 - Read → write → read gives the same model for our fixtures and every official
   Peppol example used in the tests.
 - Written documents are checked by this library's validator and, in the tests,

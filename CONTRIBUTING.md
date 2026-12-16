@@ -207,9 +207,17 @@ country with the ISO code `XX`:
 | What | Where |
 |---|---|
 | The profile: `final readonly class XxProfile implements CountryProfile` with `countryCode()` returning `"XX"` and `rules()` returning the rule set | `src/Country/Xx/XxProfile.php` |
-| The rules: `final readonly class XxRules implements RuleSet`, `id()` returning `"xx"` | `src/Country/Xx/XxRules.php` |
+| The rules: `final readonly class XxRules implements CountryRuleSet`, `id()` returning `"xx"` (see below) | `src/Country/Xx/XxRules.php` |
 | Identifier and tax-ID helpers, builder conveniences (like `Ico`, `IcDph`, `SlovakParty`) | `src/Country/Xx/` |
 | Registration as a built-in profile | `Country\CountryProfiles::builtIn()` |
+
+The rules implement `Country\CountryRuleSet`, not `RuleSet` directly. It is a
+`RuleSet` with no extra method; it marks the rules as belonging to the profile.
+Framework bridges collect every `RuleSet` class they find and add it to the
+validator, which would run a country's rules on every invoice;
+`Validation\CountryRules::isCountryOnly()` tells them which ones to leave to
+their profile. `CountryProfilesTest` checks that every built-in profile's rules
+carry the marker.
 
 The validator picks the profile when the seller's country (BT-40) matches. Use
 the country's official rule IDs and severities; use a prefix of your own only

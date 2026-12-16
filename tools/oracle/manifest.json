@@ -121,6 +121,8 @@
         "sk-invoice.xml",
         "sk-credit-note.xml",
         "sk-invoice-cii.xml",
+        "sk-invoice-terms.xml",
+        "sk-invoice-terms-cii.xml",
         "sk-invoice.isdoc"
       ]
     },

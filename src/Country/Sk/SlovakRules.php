@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Martive\EInvoice\Country\Sk;
 
+use Martive\EInvoice\Country\CountryRuleSet;
 use Martive\EInvoice\Model\Address;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Validation\Finding;
-use Martive\EInvoice\Validation\RuleSet;
 use Martive\EInvoice\Validation\Support\Countries;
 
 /**
@@ -24,7 +24,7 @@ use Martive\EInvoice\Validation\Support\Countries;
  * VAT identifier, else the postal address), SK-R-002 to SK-R-007 look at the
  * postal addresses only.
  */
-final readonly class SlovakRules implements RuleSet
+final readonly class SlovakRules implements CountryRuleSet
 {
     public function id(): string
     {

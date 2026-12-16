@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Validation;
 
 use Martive\EInvoice\Country\CountryProfiles;
+use Martive\EInvoice\Country\CountryRuleSet;
 use Martive\EInvoice\Model\Invoice;
 
 /**
@@ -22,6 +23,17 @@ final readonly class CountryRules implements RuleSet
     public function id(): string
     {
         return 'country';
+    }
+
+    /**
+     * Whether a rule set belongs to a country profile (it implements
+     * Country\CountryRuleSet) and so must only run through its profile, not
+     * be added to a validator by itself. For integrations that collect rule
+     * sets automatically.
+     */
+    public static function isCountryOnly(RuleSet $ruleSet): bool
+    {
+        return $ruleSet instanceof CountryRuleSet;
     }
 
     public function validate(Invoice $invoice): iterable
