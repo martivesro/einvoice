@@ -92,7 +92,7 @@ final readonly class UblReader
             delivery: $this->delivery(),
             period: $this->period($r),
             paymentMeans: \array_map($this->paymentMeans(...), $q->elements($r, 'cac:PaymentMeans')),
-            paymentTerms: $q->string($r, 'cac:PaymentTerms/cbc:Note'),
+            paymentTerms: $q->lines($r, 'cac:PaymentTerms/cbc:Note'),
             allowancesCharges: $this->allowancesCharges($r),
             vatBreakdown: $this->vatBreakdown($currency),
             lines: \array_map($this->line(...), $q->elements($r, $this->line)),

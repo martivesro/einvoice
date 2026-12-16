@@ -208,8 +208,8 @@ final readonly class CiiWriter
     /**
      * The bank assigned creditor identifier (BT-90) is a settlement term in
      * CII, while the model, like UBL, keeps it as a party identifier with
-     * scheme SEPA: of the payee when there is one, else of the seller. That
-     * identifier is taken out of the party's list (and written as
+     * scheme SEPA: of the payee when the payee has one, else of the seller.
+     * That identifier is taken out of the party's list (and written as
      * CreditorReferenceID); every other identifier stays with its party.
      *
      * @return array{list<Identifier>, ?list<Identifier>} the seller's and the payee's identifiers to write
@@ -218,7 +218,7 @@ final readonly class CiiWriter
     {
         $invoice = $this->invoice;
         $payee = $invoice->payee;
-        $creditorParty = $payee ?? $invoice->seller;
+        $creditorParty = $this->creditorParty();
         $remaining = [];
         $taken = false;
         foreach ($creditorParty->identifiers as $identifier) {
@@ -230,13 +230,31 @@ final readonly class CiiWriter
             $remaining[] = $identifier;
         }
 
-        return $payee === null ? [$remaining, null] : [$invoice->seller->identifiers, $remaining];
+        if ($payee === null) {
+            return [$remaining, null];
+        }
+
+        return $creditorParty === $payee ? [$invoice->seller->identifiers, $remaining] : [$remaining, $payee->identifiers];
+    }
+
+    /** The party whose SEPA identifier is the creditor identifier: the payee when it has one, else the seller. */
+    private function creditorParty(): Party
+    {
+        $payee = $this->invoice->payee;
+        if ($payee !== null) {
+            foreach ($payee->identifiers as $identifier) {
+                if ($identifier->scheme === self::CREDITOR_ID_SCHEME) {
+                    return $payee;
+                }
+            }
+        }
+
+        return $this->invoice->seller;
     }
 
     private function creditorId(): ?string
     {
-        $creditorParty = $this->invoice->payee ?? $this->invoice->seller;
-        foreach ($creditorParty->identifiers as $identifier) {
+        foreach ($this->creditorParty()->identifiers as $identifier) {
             if ($identifier->scheme === self::CREDITOR_ID_SCHEME) {
                 return $identifier->value;
             }

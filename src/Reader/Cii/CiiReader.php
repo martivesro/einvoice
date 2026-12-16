@@ -121,7 +121,7 @@ final readonly class CiiReader
             delivery: $this->delivery(),
             period: $settlement === null ? null : $this->headerPeriod($settlement),
             paymentMeans: $this->paymentMeans($terms),
-            paymentTerms: $terms === null ? null : $q->string($terms, 'ram:Description'),
+            paymentTerms: $terms === null ? null : $q->lines($terms, 'ram:Description'),
             allowancesCharges: $settlement === null ? [] : $this->allowancesCharges($settlement),
             vatBreakdown: $this->vatBreakdown(),
             lines: \array_map(
