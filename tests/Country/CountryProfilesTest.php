@@ -11,6 +11,7 @@ use Martive\EInvoice\Country\CountryRuleSet;
 use Martive\EInvoice\Country\Dk\DanishRules;
 use Martive\EInvoice\Country\Sk\SlovakProfile;
 use Martive\EInvoice\Country\Sk\SlovakRules;
+use Martive\EInvoice\Country\SpecificationProfile;
 use Martive\EInvoice\Model\Address;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\Party;
@@ -84,6 +85,42 @@ final class CountryProfilesTest extends TestCase
         self::assertSame([], \iterator_to_array($rules->validate(self::invoiceFrom('AT')), false));
     }
 
+    public function testAProfileFindsTheRulesOfTheSpecificationADocumentClaims(): void
+    {
+        $profiles = CountryProfiles::builtIn()->with(self::specificationProfile('CZ', 'urn:example:cius:cz'));
+        $rules = new CountryRules($profiles);
+
+        self::assertNull($profiles->forSpecification(null));
+        self::assertNull($profiles->forSpecification('  '));
+        self::assertNull($profiles->forSpecification('urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0'));
+        self::assertNotNull($profiles->forSpecification(' urn:example:cius:cz '));
+
+        // The specification decides, whatever the seller's country: a Slovak seller claiming it gets its rules only.
+        $claiming = self::invoiceFrom('SK', 'urn:example:cius:cz');
+        self::assertTrue($rules->claimsNationalSpecification($claiming));
+        self::assertSame(['CZ-CIUS'], self::ruleIds($rules->validate($claiming)));
+        // Without the claim the seller's country decides, as before.
+        self::assertFalse($rules->claimsNationalSpecification(self::invoiceFrom('CZ')));
+        self::assertSame(['CZ-TEST'], self::ruleIds($rules->validate(self::invoiceFrom('CZ'))));
+    }
+
+    public function testTheDefaultValidatorLeavesPeppolOutForANationalSpecification(): void
+    {
+        $profiles = CountryProfiles::builtIn()->with(self::specificationProfile('CZ', 'urn:example:cius:cz'));
+
+        $claiming = Validator::default($profiles)->validate(self::invoiceFrom('CZ', 'urn:example:cius:cz'));
+        $peppol = Validator::default($profiles)->validate(self::invoiceFrom('CZ', 'urn:example:other'));
+
+        self::assertContains('CZ-CIUS', $claiming->ruleIds());
+        self::assertSame([], \array_values(\array_filter($claiming->ruleIds(), static fn(string $id): bool => \str_starts_with($id, 'PEPPOL-'))));
+        self::assertContains('BR-02', $claiming->ruleIds(), 'EN 16931 still applies.');
+        self::assertContains('PEPPOL-EN16931-R004', $peppol->ruleIds());
+        self::assertContains('CZ-TEST', $peppol->ruleIds());
+        self::assertNotContains('CZ-CIUS', $peppol->ruleIds());
+        // A PeppolRules without profiles checks every document, as it always did.
+        self::assertContains('PEPPOL-EN16931-R004', (new Validator(new PeppolRules()))->validate(self::invoiceFrom('CZ', 'urn:example:cius:cz'))->ruleIds());
+    }
+
     /** @return iterable<string, array{RuleSet, bool}> */
     public static function ruleSets(): iterable
     {
@@ -150,6 +187,63 @@ final class CountryProfilesTest extends TestCase
         };
     }
 
+    private static function specificationProfile(string $code, string $specification): SpecificationProfile
+    {
+        return new class ($code, $specification) implements SpecificationProfile {
+            public function __construct(private string $code, private string $specification) {}
+
+            public function countryCode(): string
+            {
+                return $this->code;
+            }
+
+            public function rules(): RuleSet
+            {
+                return new class implements CountryRuleSet {
+                    public function id(): string
+                    {
+                        return 'test';
+                    }
+
+                    public function validate(Invoice $invoice): iterable
+                    {
+                        yield Finding::warning('CZ-TEST', 'Country rules ran.');
+                    }
+                };
+            }
+
+            public function specificationRules(string $specificationId): ?RuleSet
+            {
+                return $specificationId !== $this->specification ? null : new class implements CountryRuleSet {
+                    public function id(): string
+                    {
+                        return 'test-cius';
+                    }
+
+                    public function validate(Invoice $invoice): iterable
+                    {
+                        yield Finding::warning('CZ-CIUS', 'Specification rules ran.');
+                    }
+                };
+            }
+        };
+    }
+
+    /**
+     * @param iterable<Finding> $findings
+     *
+     * @return list<string>
+     */
+    private static function ruleIds(iterable $findings): array
+    {
+        $ids = [];
+        foreach ($findings as $finding) {
+            $ids[] = $finding->ruleId;
+        }
+
+        return $ids;
+    }
+
     private static function countryRules(): CountryRuleSet
     {
         return new class implements CountryRuleSet {
@@ -180,12 +274,13 @@ final class CountryProfilesTest extends TestCase
         };
     }
 
-    private static function invoiceFrom(string $country): Invoice
+    private static function invoiceFrom(string $country, ?string $specification = null): Invoice
     {
         return new Invoice(
             seller: new Party(address: new Address(countryCode: $country)),
             buyer: new Party(),
             totals: new Totals(),
+            customizationId: $specification,
         );
     }
 }

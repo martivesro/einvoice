@@ -146,6 +146,20 @@ final class CiiWriterTest extends TestCase
         self::assertSame('Faktoring a.s.', $q->string($root, self::SETTLEMENT . '/ram:PayeeTradeParty/ram:Name'));
     }
 
+    public function testTakesTheCreditorIdentifierFromTheSellerWhenThePayeeHasNone(): void
+    {
+        $base = ValidInvoices::domestic();
+        $invoice = Copy::with($base, [
+            'seller' => Copy::with($base->seller, ['identifiers' => [new Identifier('SELLER-SEPA', 'SEPA')]]),
+            'payee' => new Party(tradingName: 'Faktoring a.s.', identifiers: [new Identifier('74')]),
+        ]);
+        [$q, $root] = self::load((new InvoiceWriter())->write($invoice, Format::Cii));
+
+        self::assertSame('SELLER-SEPA', $q->string($root, self::SETTLEMENT . '/ram:CreditorReferenceID'));
+        self::assertSame([], $q->strings($root, 'rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:GlobalID'));
+        self::assertSame(['74'], $q->strings($root, self::SETTLEMENT . '/ram:PayeeTradeParty/ram:ID'));
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function accounts(): iterable
     {

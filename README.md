@@ -8,7 +8,7 @@
 Read, validate and build European e-invoices (EN 16931 / Peppol BIS Billing 3.0) in PHP.
 
 - **Read** UBL, CII, Factur-X / ZUGFeRD PDFs and ISDOC into one typed invoice model.
-- **Validate** against the EN 16931 and Peppol BIS Billing 3.0 rules, plus the rules of the seller's country.
+- **Validate** against the EN 16931 and Peppol BIS Billing 3.0 rules, plus the rules of the seller's country, or against a national specification such as XRechnung when the invoice claims it.
 - **Build** an invoice with totals and VAT calculated, and **write** it as Peppol UBL or EN 16931 CII, or embed it in a PDF/A as Factur-X / ZUGFeRD (experimental).
 - **Slovakia first:** the Slovak Peppol rules, identifier helpers and a client for SAPI-SK, the API of Slovak Peppol providers. Other countries are added on request.
 
@@ -23,6 +23,7 @@ Country rules are plug-in profiles. No Java, no framework.
 | 🇸🇰 Slovakia (eFaktúra, mandatory from 1 January 2027) | Reading, identifier helpers and the Peppol Slovak rules SK-R-001 to SK-R-007 |
 | 🇧🇪 Belgium (Peppol BIS Billing 3.0, mandatory B2B since 1 January 2026) | Reading, identifier and structured-communication helpers, Peppol lookup by enterprise number. No national rules exist beyond Peppol's ([docs/countries/be.md](docs/countries/be.md)) |
 | 🇩🇰 Denmark (Peppol BIS Billing 3.0 via Nemhandel; no B2B mandate) | Reading, the Danish Peppol rules DK-R-002 to DK-R-017, helpers for CVR / SE / P numbers, GLN (EAN), FIK and giro payment slips, UNSPSC and non-VAT taxes. No OIOUBL ([docs/countries/dk.md](docs/countries/dk.md)) |
+| 🇩🇪 Germany (E-Rechnung, received since 2025, issued from 2027/2028) | XRechnung 3.0 in UBL and CII (read, validate, write; ZUGFeRD profile XRECHNUNG), the German Peppol rules DE-R-*, Leitweg-ID, USt-IdNr. and Steuernummer helpers ([docs/countries/de.md](docs/countries/de.md)) |
 | Any other EN 16931 / Peppol country | Reading and EN 16931 / Peppol validation work; country rules and helpers are added on request |
 
 Need your country? Open an issue with the country, the rule set you must follow and a sample invoice. That is how the order gets decided.
@@ -121,7 +122,7 @@ $report->warnings();
 $report->hasRule('BR-CO-15');
 ```
 
-`Validator::default()` runs the EN 16931 rules, the Peppol BIS Billing 3.0 rules and the rules of the seller's country (BT-40) when a profile exists for it. `Validator::en16931()` runs the EN 16931 rules only. An incomplete invoice never throws: every missing term is a finding.
+`Validator::default()` runs the EN 16931 rules, the Peppol BIS Billing 3.0 rules and the rules of the seller's country (BT-40) when a profile exists for it. An invoice whose specification identifier (BT-24) claims XRechnung gets the XRechnung rules instead of Peppol and the country rules, whatever the countries ([docs/countries/de.md](docs/countries/de.md#how-the-rules-are-triggered)). `Validator::en16931()` runs the EN 16931 rules only. An incomplete invoice never throws: every missing term is a finding.
 
 Our own plausibility checks (prefix `MRT-`: issue date far in the future, due date before issue date, IBAN check digits, Slovak IČO / IČ DPH / DIČ formats) are warnings and not part of the default. Add them:
 
@@ -160,6 +161,8 @@ This is **our own implementation** of the published rules, written in PHP from t
 | Peppol PEPPOL-EN16931-R/-CL/-P and PEPPOL-COMMON identifier formats | the syntax-independent ones |
 | Slovakia SK-R-001 to SK-R-007 (warnings until May 2027) | all |
 | Denmark DK-R-002 to DK-R-017 | all 14 |
+| Germany, Peppol DE-R-001 to DE-R-031, DE-R-T02 | all 31 |
+| Germany, XRechnung 3.0 (KoSIT Schematron 2.6.0: BR-DE, BR-DE-CVD, BR-DEX, BR-TMP and the Peppol rules it adopts) | all but the syntax-only and Extension sub-line rules |
 
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 

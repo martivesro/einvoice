@@ -357,6 +357,102 @@ DK-R-002, -014 and -016 apply when the seller's postal country is DK, the others
 | `DK-R-014` | fatal | BT-30 | Seller legal registration identifier in scheme 0184 |
 | `DK-R-016` | fatal | BT-115 | A credit note to a Danish buyer has no negative amount due |
 | `DK-R-017` | fatal | BT-47 | Buyer legal registration identifier, when given, in scheme 0184 |
+## Germany: Peppol national rules
+
+`Country\De\GermanRules`, chosen when the seller country (BT-40) is DE; the rules apply only when the buyer's postal country (BT-55) is DE as well, as in Peppol BIS Billing 3.0: 31 rules.
+
+A document that claims XRechnung gets the XRechnung rules below instead. Each rule restates the XRechnung rule of the same number.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `DE-R-001` | fatal | BG-16 | Payment instructions present |
+| `DE-R-002` | fatal | BG-6 | Seller contact present (an empty contact counts as none) |
+| `DE-R-003` | fatal | BT-37 | Seller city |
+| `DE-R-004` | fatal | BT-38 | Seller post code |
+| `DE-R-005` | fatal | BT-41 | Seller contact point |
+| `DE-R-006` | fatal | BT-42 | Seller contact telephone number |
+| `DE-R-007` | fatal | BT-43 | Seller contact email address |
+| `DE-R-008` | fatal | BT-52 | Buyer city |
+| `DE-R-009` | fatal | BT-53 | Buyer post code |
+| `DE-R-010` | fatal | BT-77 | Deliver-to city, when there is a deliver-to address |
+| `DE-R-011` | fatal | BT-78 | Deliver-to post code, when there is a deliver-to address |
+| `DE-R-014` | fatal | BT-119 | Every VAT breakdown row has a rate |
+| `DE-R-015` | fatal | BT-10 | Buyer reference present (the Leitweg-ID for public buyers) |
+| `DE-R-016` | fatal | BT-31 | Categories S, Z, E, AE, K, G, L, M need the seller VAT identifier, tax registration identifier or a tax representative |
+| `DE-R-017` | warning | BT-3 | Type code 326, 380, 384, 389, 381, 875, 876 or 877 |
+| `DE-R-018` | fatal | BT-20 | Skonto lines `#SKONTO#TAGE=n#PROZENT=n.nn#[BASISBETRAG=n.nn#]`, each followed by a line break |
+| `DE-R-019` | warning | BT-84 | SEPA credit transfer (58): the account is an IBAN (mod 97) |
+| `DE-R-020` | warning | BT-91 | SEPA direct debit (59): the debited account is an IBAN (mod 97) |
+| `DE-R-022` | fatal | BT-125 | Attached documents have different file names |
+| `DE-R-023-1` | fatal | BG-17 | Credit transfer (30, 58) has the credit transfer group |
+| `DE-R-023-2` | fatal | BG-17 | Credit transfer has no card or direct debit information |
+| `DE-R-024-1` | fatal | BG-18 | Card payment (48, 54, 55) has the card information |
+| `DE-R-024-2` | fatal | BG-18 | Card payment has no credit transfer or direct debit information |
+| `DE-R-025-1` | fatal | BG-19 | Direct debit (59) has the direct debit group |
+| `DE-R-025-2` | fatal | BG-19 | Direct debit has no credit transfer or card information |
+| `DE-R-026` | warning | BG-3 | Corrected invoice (384) references the corrected invoice |
+| `DE-R-027` | warning | BT-42 | Telephone number has at least three digits |
+| `DE-R-028` | warning | BT-43 | Email address: one @, a dot in the domain, no spaces |
+| `DE-R-030` | fatal | BT-90 | Direct debit: the seller or payee has a creditor identifier (scheme SEPA) |
+| `DE-R-031` | fatal | BT-91 | Direct debit: a debited account identifier |
+| `DE-R-T02` | fatal | BT-124 | External document location is an absolute URL with a scheme |
+
+## Germany: XRechnung
+
+`Country\De\XRechnungRules`, chosen when the specification identifier (BT-24) claims XRechnung (`urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_…`, any version and variant), whatever the countries; the Peppol BIS Billing 3.0 rules are then left out: 46 rules.
+
+The rules of KoSIT's XRechnung Schematron 2.6.0 (XRechnung 3.0). BR-DE-CVD-* and BR-TMP-CVD-01 run for the CVD variant (`…#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9`), BR-DEX-* for the Extension (`…#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0`).
+
+XRechnung also includes Peppol BIS Billing 3.0 rules; this rule set reports those of them this library implements, with XRechnung's changes, under their Peppol IDs (listed in the Peppol table above): PEPPOL-EN16931-R001, R005, R010, R020, R040, R041, R042, R044, R046, R055, R061, R110, R111, R120 (a warning in XRechnung), R121 and R130. For an invoice in forint (HUF), R040 and R120 allow 0.5 instead of 0.02.
+
+| Rule | Severity | Term | Checks |
+|---|---|---|---|
+| `BR-DE-1` | fatal | BG-16 | Payment instructions present |
+| `BR-DE-2` | fatal | BG-6 | Seller contact present (an empty contact counts as none) |
+| `BR-DE-3` | fatal | BT-37 | Seller city |
+| `BR-DE-4` | fatal | BT-38 | Seller post code |
+| `BR-DE-5` | fatal | BT-41 | Seller contact point |
+| `BR-DE-6` | fatal | BT-42 | Seller contact telephone number |
+| `BR-DE-7` | fatal | BT-43 | Seller contact email address |
+| `BR-DE-8` | fatal | BT-52 | Buyer city |
+| `BR-DE-9` | fatal | BT-53 | Buyer post code |
+| `BR-DE-10` | fatal | BT-77 | Deliver-to city, when there is a deliver-to address |
+| `BR-DE-11` | fatal | BT-78 | Deliver-to post code, when there is a deliver-to address |
+| `BR-DE-14` | fatal | BT-119 | Every VAT breakdown row has a rate |
+| `BR-DE-15` | fatal | BT-10 | Buyer reference present (the Leitweg-ID for public buyers) |
+| `BR-DE-16` | fatal | BT-31 | Categories S, Z, E, AE, K, G, L, M need the seller VAT identifier, tax registration identifier or a tax representative |
+| `BR-DE-17` | warning | BT-3 | Type code 326, 380, 384, 389, 381, 875, 876 or 877 |
+| `BR-DE-18` | fatal | BT-20 | Skonto lines `#SKONTO#TAGE=n#PROZENT=n.nn#[BASISBETRAG=n.nn#]`, each followed by a line break |
+| `BR-DE-19` | warning | BT-84 | SEPA credit transfer (58): the account is an IBAN (mod 97) |
+| `BR-DE-20` | warning | BT-91 | SEPA direct debit (59): the debited account is an IBAN (mod 97) |
+| `BR-DE-21` | warning | BT-24 | Specification identifier is one of XRechnung 3.0 (CIUS, Extension, CVD) |
+| `BR-DE-22` | fatal | BT-125 | Attached documents have different file names |
+| `BR-DE-23-a` | fatal | BG-17 | Credit transfer (30, 58) has the credit transfer group |
+| `BR-DE-23-b` | fatal | BG-17 | Credit transfer has no card or direct debit information |
+| `BR-DE-24-a` | fatal | BG-18 | Card payment (48, 54, 55) has the card information |
+| `BR-DE-24-b` | fatal | BG-18 | Card payment has no credit transfer or direct debit information |
+| `BR-DE-25-a` | fatal | BG-19 | Direct debit (59) has the direct debit group |
+| `BR-DE-25-b` | fatal | BG-19 | Direct debit has no credit transfer or card information |
+| `BR-DE-26` | warning | BG-3 | Corrected invoice (384) references the corrected invoice |
+| `BR-DE-27` | warning | BT-42 | Telephone number has at least three digits |
+| `BR-DE-28` | warning | BT-43 | Email address: one @, a dot in the domain, no spaces |
+| `BR-DE-30` | fatal | BT-90 | Direct debit: the seller or payee has a creditor identifier (scheme SEPA) |
+| `BR-DE-31` | fatal | BT-91 | Direct debit: a debited account identifier |
+| `BR-TMP-2` | fatal | BT-124 | External document location is an absolute URL with a scheme |
+| `BR-DE-CVD-01` | fatal | BT-12 | CVD: contract reference |
+| `BR-DE-CVD-02` | fatal | BT-17 | CVD: tender or lot reference |
+| `BR-DE-CVD-03` | fatal | BG-25 | CVD: a line with a classification in list CVD and an item attribute `cva` |
+| `BR-DE-CVD-04` | fatal | BT-158 | CVD: the vehicle category is M1, M2, M3, N1, N2 or N3 |
+| `BR-DE-CVD-05` | fatal | BT-161 | CVD: `cva` is clean, zero-emission or other |
+| `BR-DE-CVD-06-a` | fatal | BT-160 | CVD: a line with a CVD classification has exactly one `cva` attribute |
+| `BR-DE-CVD-06-b` | fatal | BT-158 | CVD: a line with a `cva` attribute has exactly one CVD classification |
+| `BR-TMP-CVD-01` | fatal | BT-158 | CVD: item classification scheme is CVD or in UNTDID 7143 |
+| `BR-DEX-01` | fatal | BT-125 | Extension: attachment MIME code from EN 16931 or application/xml |
+| `BR-DEX-04` | fatal | BT-29 | Extension: party identifier scheme in ISO 6523 ICD or XR01 to XR03 (SEPA for seller and payee) |
+| `BR-DEX-05` | fatal | BT-30 | Extension: legal registration identifier scheme in ISO 6523 ICD or XR01 to XR03 |
+| `BR-DEX-06` | fatal | BT-157 | Extension: item standard identifier scheme in ISO 6523 ICD or XR01 to XR03 |
+| `BR-DEX-07` | fatal | BT-34 | Extension: electronic address scheme in EAS or XR01 to XR03 |
+| `BR-DEX-08` | fatal | BT-71 | Extension: delivery location identifier scheme in ISO 6523 ICD or XR01 to XR03 |
 
 ## Our own checks (not in the default validator)
 
@@ -383,6 +479,12 @@ DK-R-002, -014 and -016 apply when the seller's postal country is DK, the others
 | `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references: syntax-level. The model holds one line object identifier (BT-128), read only from a line document reference with type code 130, so a second reference (R100) or one with another type code (R101) is not in the model; R080 counts the document references with type code 50. |
 | `PEPPOL-EN16931-R141` to `-R276` | Cardinality of UBL elements: syntax-level. |
 | `DE-R-*`, `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
+| `DK-R-*`, `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet. See "How to add a country" in the README. |
+| `BR-DE-TMP-32` | Severity information, which this library does not report: a delivery date (BT-72), an invoicing period (BG-14) or a period on every line (BG-26) is recommended. A forerunner of a rule of XRechnung 4.0. |
+| `BR-TMP-3`, `BR-TMP-4`, `BR-TMP-5` | Syntax-level CII rules of XRechnung: the same base quantity and unit on a line's gross and net price, at most one name and one attached object in a CII supporting document. The model holds one of each. |
+| `BR-TMP-6`, `BR-TMP-7` | The lexical form of dates in UBL and CII. The reader refuses a date it cannot read, as for PEPPOL-EN16931-F001. |
+| `BR-DEX-02`, `BR-DEX-03`, `BR-DEX-09` to `BR-DEX-15` | XRechnung Extension terms that are not in EN 16931 or the model: sub invoice lines, third party payments (BG-DEX-09), the extended attachment types. A document using them is read without them. |
+| `PEPPOL-EN16931-R008`, `-R043`, `-R053`, `-R054`, `-R101` in XRechnung | As in Peppol: syntax-level. |
 | `BR-SBDH-*` | Envelope rules: the reader unwraps the SBDH, it does not validate it. |
 
 ## Assumptions a reviewer should know

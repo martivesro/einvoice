@@ -20,7 +20,7 @@ final class RuleCatalogue
         if ($markdown === false) {
             throw new OracleException(\sprintf('Cannot read %s.', $rulesDoc));
         }
-        \preg_match_all('/^\| `([A-Z0-9-]+)` \| (fatal|warning) \|/m', $markdown, $matches, \PREG_SET_ORDER);
+        \preg_match_all('/^\| `([A-Za-z0-9-]+)` \| (fatal|warning) \|/m', $markdown, $matches, \PREG_SET_ORDER);
         $rules = [];
         foreach ($matches as [, $ruleId, $severity]) {
             if (!\str_starts_with($ruleId, 'MRT-')) {

@@ -48,6 +48,9 @@ final class CatalogueTest extends TestCase
         self::assertContains('da', $catalogue->locales());
         self::assertNotNull($catalogue->template('da', 'DK-R-002'));
         self::assertNotNull($catalogue->template('sk', 'DK-R-002'));
+        self::assertContains('de', $catalogue->locales());
+        self::assertNotNull($catalogue->template('de', 'BR-DE-15'), 'The German profile has German messages.');
+        self::assertNull($catalogue->template('de', 'BR-CO-15'), 'The core messages have no German catalogue yet.');
     }
 
     #[DataProvider('directories')]

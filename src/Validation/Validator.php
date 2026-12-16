@@ -34,12 +34,19 @@ final readonly class Validator
     /**
      * EN 16931 core rules, Peppol BIS Billing 3.0 rules, and the rules of the
      * seller's country when a profile for it is registered.
+     *
+     * A document that claims a national specification of a profile by its
+     * specification identifier (BT-24), such as XRechnung, gets the EN 16931
+     * rules and that specification's rules instead of the Peppol ones (see
+     * Country\SpecificationProfile).
      */
     public static function default(?CountryProfiles $profiles = null): self
     {
+        $profiles ??= CountryProfiles::builtIn();
+
         return new self(
             ...self::en16931()->ruleSets,
-            ...[new PeppolRules(), new CountryRules($profiles ?? CountryProfiles::builtIn())],
+            ...[new PeppolRules($profiles), new CountryRules($profiles)],
         );
     }
 

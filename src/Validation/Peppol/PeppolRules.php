@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Validation\Peppol;
 
 use Brick\Math\BigDecimal;
+use Martive\EInvoice\Country\CountryProfiles;
 use Martive\EInvoice\Model\AllowanceCharge;
 use Martive\EInvoice\Model\Identifier;
 use Martive\EInvoice\Model\Invoice;
@@ -61,6 +62,16 @@ final readonly class PeppolRules implements RuleSet
         'VATEX-EU-J' => ['PEPPOL-EN16931-P0111', 'E'],
     ];
 
+    public function __construct(
+        /**
+         * When given, a document that claims a national specification of one of
+         * these profiles (Country\SpecificationProfile, e.g. XRechnung) by its
+         * specification identifier (BT-24) is left alone: it is not a Peppol BIS
+         * Billing 3.0 document, and its own rules run through Validation\CountryRules.
+         */
+        private ?CountryProfiles $nationalSpecifications = null,
+    ) {}
+
     public function id(): string
     {
         return 'peppol';
@@ -68,6 +79,9 @@ final readonly class PeppolRules implements RuleSet
 
     public function validate(Invoice $invoice): iterable
     {
+        if ($this->nationalSpecifications?->forSpecification($invoice->customizationId) !== null) {
+            return;
+        }
         yield from $this->document($invoice);
         yield from $this->profile($invoice);
         yield from $this->allowancesCharges($invoice);

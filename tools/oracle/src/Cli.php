@@ -85,9 +85,20 @@ final readonly class Cli
             }
             $fired = [];
             $failed = [];
-            foreach (\array_keys($manifest->stylesheets) as $stylesheet) {
+            $excluded = $document->excludedStylesheets(\array_keys($manifest->stylesheets));
+            foreach ($manifest->stylesheets as $stylesheet => $definition) {
+                if (\in_array($stylesheet, $excluded, true)) {
+                    // Not a rule set of the specification this corpus's documents claim.
+                    continue;
+                }
+                if ($definition['syntax'] !== $document->syntax) {
+                    // A stylesheet for the other syntax: rules without a syntax-specific context (Peppol's
+                    // "no empty elements") would fire on the wrong document and count for rules both share.
+                    continue;
+                }
                 $svrl = @\file_get_contents($this->paths->svrl($stylesheet) . '/' . $document->file);
-                if ($svrl === false) {
+                if ($svrl === false || \trim($svrl) === '') {
+                    // No output, or the empty file Saxon leaves when the transformation fails.
                     $failed[] = $stylesheet;
                     continue;
                 }

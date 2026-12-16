@@ -20,6 +20,11 @@ Our rules are our own PHP code, written from the published rule definitions (see
 | `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 161 |
 | `written-cii-built` | The same builder scenarios, written as CII (`Format::Cii`) and checked with the CEN CII stylesheet | 16 |
 | `written-cii-rewritten` | The same documents as `written-rewritten`, UBL and CII alike, read and written back as CII | 161 |
+| `xrechnung-unit` | The xml-mutate unit tests of the KoSIT XRechnung Schematron, checked with the XRechnung stylesheets only | 1,754 (from 354 files) |
+| `xrechnung-testsuite` | The KoSIT XRechnung test suite (business cases, Extension, CVD) | 86 |
+| `own-xrechnung`, `own-xrechnung-variants` | Our German fixtures, and [tools/oracle/corpus/variants-de.php](../tools/oracle/corpus/variants-de.php) applied to `tests/fixtures/de-xrechnung.xml` | 3 + 44 |
+| `written-xrechnung-built`, `written-xrechnung-cii-built` | The XRechnung scenarios of [tests/Country/De/XRechnungInvoices.php](../tests/Country/De/XRechnungInvoices.php), written as UBL and as CII | 8 + 8 |
+| `written-xrechnung-rewritten`, `written-xrechnung-cii-rewritten` | The XRechnung documents above that are not unit tests, read and written back as UBL and as CII | 133 + 133 |
 
 Every document has a syntax, UBL, CII or other (ISDOC), and every stylesheet has one: the CEN UBL and Peppol stylesheets check UBL, the CEN CII stylesheet checks CII. A document is compared only on the rules of the stylesheets for its syntax, so a Peppol rule our validator fires on a CII invoice is not a difference. Nothing official checks ISDOC: our verdicts on it are not compared.
 
@@ -44,6 +49,33 @@ For each document and rule, a difference is one of:
 - **written fatal**: a built invoice breaks a fatal official rule;
 - **written changed**: a rewritten document gets a different official verdict on a rule than its source;
 - **writer exception**: `InvoiceWriter` refuses to write a model that `InvoiceBuilder` or `InvoiceReader` produced. The CII writer refuses four documents on purpose (two preceding invoices, a credit note type code on an Invoice, a tax representative named only by a registration name); they are listed.
+
+### National specifications (XRechnung)
+
+Some stylesheets apply only to the corpora that ask for them.
+
+- **Opt-in stylesheets.** A stylesheet marked `"opt-in": true` in the manifest
+  runs only on corpora that name it in their `stylesheets` list. A corpus with
+  a `stylesheets` list runs only those. The XRechnung stylesheets are opt-in,
+  so EN 16931 and Peppol documents are not compared with them.
+- **A merge step.** KoSIT builds its published XRechnung XSLT in two steps:
+  it merges the Peppol rules XRechnung adopts into its Schematron with
+  `src/xsl/peppol-into-xr.xsl`, then compiles the result. The source
+  Schematron alone lacks those rules. A stylesheet's `merge` entry does the
+  same from the pinned source:
+  - it names the XSL, its parameters and the files it reads
+    (`"build/bis/PEPPOL-EN16931-UBL.sch": "peppol:rules/sch/PEPPOL-EN16931-UBL.sch"`:
+    a path inside the artefact, then `<artifact>:<path>` to copy there);
+  - Saxon runs the XSL on the Schematron, and SchXslt compiles the result.
+- **xml-mutate unit tests** (corpus kind `mutate`). Each file of the KoSIT
+  unit tests carries `<?xmute ...?>` processing instructions. These name
+  mutations (`identity`, `remove`, `empty`, `code`, `whitespace`) and the
+  rule each result must fire (`schematron-invalid`) or not (`schematron-valid`).
+  The oracle applies each mutation and strips the instructions. Then it checks
+  the official side meets the expectation, like the vefa-validator tests above.
+  A file with no instruction is compared as it is.
+- **Syntax.** A stylesheet runs only on documents of its syntax, so the
+  XRechnung UBL stylesheet never sees CII, and the other way round.
 
 ## Running it
 
@@ -116,6 +148,7 @@ To look at one document, find its ID in `var/oracle/documents.json`. The file ne
 - one official stylesheet crash;
 - two official rules that cannot fire because of a bug in their XPath (BR-DEC-13, BR-DEC-15);
 - documents written as CII that CII cannot carry, and the places where the official UBL and CII rules differ (see above).
+- for XRechnung: CII structure the model does not keep (payment means split over several elements, an empty IBAN element, gross-price base quantities), documents that claim XRechnung but were written as Peppol tests, Extension terms the model does not have, and the CVD classification list EN 16931 does not know. [docs/countries/de.md](countries/de.md#checked-against-kosit) explains them.
 
 ## Updating the pins
 
@@ -124,7 +157,7 @@ To look at one document, find its ID in `var/oracle/documents.json`. The file ne
 - the Docker image, by digest;
 - Saxon-HE and xmlresolver, from Maven Central;
 - SchXslt;
-- the CEN and Peppol repositories, as archives of a tagged commit.
+- the CEN, Peppol and KoSIT XRechnung repositories, as archives of a tagged commit.
 
 Each one has a URL, a version and a SHA-256. To move to a new release:
 

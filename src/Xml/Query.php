@@ -61,6 +61,26 @@ final readonly class Query
         return $value === '' ? null : $value;
     }
 
+    /**
+     * Like string(), but a line break after the last text is kept, as one "\n".
+     * For free text whose line structure is data: the Skonto lines of
+     * XRechnung's payment terms (BT-20) must each end with a line break.
+     */
+    public function lines(\DOMNode $context, string $path): ?string
+    {
+        $element = $this->element($context, $path);
+        if ($element === null) {
+            return null;
+        }
+        $text = $element->textContent;
+        $value = \trim($text);
+        if ($value === '') {
+            return null;
+        }
+
+        return \str_contains(\substr($text, \strlen(\rtrim($text))), "\n") ? $value . "\n" : $value;
+    }
+
     /** @return list<string> every non-empty value, in document order */
     public function strings(\DOMNode $context, string $path): array
     {

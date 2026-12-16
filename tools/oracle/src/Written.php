@@ -6,6 +6,7 @@ namespace Martive\EInvoice\Tools\Oracle;
 
 use Martive\EInvoice\Exception\EInvoiceException;
 use Martive\EInvoice\Format;
+use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Reader\InvoiceReader;
 use Martive\EInvoice\Tests\Builder\BuiltInvoices;
 use Martive\EInvoice\Writer\InvoiceWriter;
@@ -20,13 +21,17 @@ final class Written
 {
     private function __construct() {}
 
-    /** @return array<string, array{xml: ?string, error: ?string}> scenario slug => the written document, or why it could not be written */
-    public static function built(string $syntax = Document::UBL): array
+    /**
+     * @param ?string $scenarios a class whose static all() returns array<string, Invoice>; BuiltInvoices when null
+     *
+     * @return array<string, array{xml: ?string, error: ?string}> scenario slug => the written document, or why it could not be written
+     */
+    public static function built(string $syntax = Document::UBL, ?string $scenarios = null): array
     {
         $writer = new InvoiceWriter();
         $format = self::format($syntax);
         $result = [];
-        foreach (BuiltInvoices::all() as $name => $invoice) {
+        foreach (self::scenarios($scenarios) as $name => $invoice) {
             $slug = \trim((string) \preg_replace('/[^a-z0-9]+/', '-', \strtolower($name)), '-');
             $result[$slug] = self::write(static fn(): string => $writer->write($invoice, $format));
         }
@@ -51,6 +56,31 @@ final class Written
         $format = self::format($syntax);
 
         return self::write(static fn(): string => $writer->write($invoice, $format));
+    }
+
+    /** @return array<string, Invoice> */
+    private static function scenarios(?string $class): array
+    {
+        if ($class === null) {
+            return BuiltInvoices::all();
+        }
+        $all = [$class, 'all'];
+        if (!\class_exists($class) || !\is_callable($all)) {
+            throw new OracleException(\sprintf('Scenario class %s has no static all().', $class));
+        }
+        $invoices = $all();
+        if (!\is_array($invoices)) {
+            throw new OracleException(\sprintf('%s::all() must return an array.', $class));
+        }
+        $result = [];
+        foreach ($invoices as $name => $invoice) {
+            if (!\is_string($name) || !$invoice instanceof Invoice) {
+                throw new OracleException(\sprintf('%s::all() must return invoices keyed by name.', $class));
+            }
+            $result[$name] = $invoice;
+        }
+
+        return $result;
     }
 
     /** The format to write for a syntax: null leaves UBL Invoice or CreditNote to the writer. */
