@@ -22,6 +22,7 @@ final readonly class Manifest
      *     base: ?string,
      *     variants: ?string,
      *     from: list<string>,
+     *     write: string,
      * }> $corpora
      */
     public function __construct(
@@ -104,7 +105,12 @@ final readonly class Manifest
                 'base' => Json::optionalString($corpus, 'base', $where),
                 'variants' => Json::optionalString($corpus, 'variants', $where),
                 'from' => isset($corpus['from']) ? Json::strings($corpus, 'from', $where) : [],
+                // The syntax a built or rewritten corpus is written in.
+                'write' => Json::optionalString($corpus, 'write', $where) ?? Document::UBL,
             ];
+            if (!\in_array($entry['write'], [Document::UBL, Document::CII], true)) {
+                throw new OracleException(\sprintf('%s: write must be "ubl" or "cii".', $where));
+            }
             switch ($entry['kind']) {
                 case Corpus::DOCUMENTS:
                 case Corpus::UNIT:

@@ -208,7 +208,7 @@ final class Comparison
 
     /**
      * The official verdict on a document this library wrote. A built invoice
-     * must break no fatal rule (warnings are listed); a rewritten document must
+     * must break no fatal rule of the stylesheets for its syntax (warnings are listed); a rewritten document must
      * get the same verdicts as its source on the rules both syntaxes check.
      * Only one change is not a failure: a rule we do not implement that the
      * source broke and the written document no longer does. Those rules are
@@ -227,6 +227,10 @@ final class Comparison
         $mismatches = [];
         if ($document->kind === Corpus::BUILT) {
             foreach ($result->official as $rule => $flag) {
+                if (!$applies($rule, $document->syntax, [])) {
+                    // A stylesheet for the other syntax: rules such as "no empty elements" match any XML.
+                    continue;
+                }
                 if ($flag === 'fatal') {
                     $mismatches[] = new Mismatch($rule, Mismatch::WRITTEN_FATAL, $document->id, 'official: fatal');
                 } else {

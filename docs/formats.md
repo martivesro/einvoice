@@ -2,15 +2,15 @@
 
 What `InvoiceReader` reads from each syntax, what it leaves out, and how terms are mapped. Every reader is lenient: a term that is missing in the document is `null` (or an empty list), and nothing is computed or guessed.
 
-| Format | `ReadResult::$format` | `ReadResult::$container` |
-|---|---|---|
-| UBL 2.1 Invoice | `Format::UblInvoice` | `null` |
-| UBL 2.1 CreditNote | `Format::UblCreditNote` | `null` |
-| UN/CEFACT CII D16B | `Format::Cii` | `null` |
-| Factur-X / ZUGFeRD 2.x / XRechnung in a PDF | `Cii` or `UblInvoice` (the embedded XML) | `Container::Pdf` |
-| ISDOC 6.x | `Format::Isdoc` | `null` |
-| ISDOC.PDF | `Format::Isdoc` | `Container::Pdf` |
-| ISDOCX archive | `Format::Isdoc` | `Container::Isdocx` |
+| Format | `ReadResult::$format` | `ReadResult::$container` | Writing |
+|---|---|---|---|
+| UBL 2.1 Invoice | `Format::UblInvoice` | `null` | `InvoiceWriter::write()`, the default for an invoice |
+| UBL 2.1 CreditNote | `Format::UblCreditNote` | `null` | `InvoiceWriter::write()`, the default for a credit note |
+| UN/CEFACT CII D16B | `Format::Cii` | `null` | `InvoiceWriter::write($invoice, Format::Cii)`, see [Writing CII](#writing-cii) |
+| Factur-X / ZUGFeRD 2.x / XRechnung in a PDF | `Cii` or `UblInvoice` (the embedded XML) | `Container::Pdf` | Not yet |
+| ISDOC 6.x | `Format::Isdoc` | `null` | No |
+| ISDOC.PDF | `Format::Isdoc` | `Container::Pdf` | No |
+| ISDOCX archive | `Format::Isdoc` | `Container::Isdocx` | No |
 
 `ReadResult::$containerEntry` names the file the XML was taken from (`factur-x.xml`, `invoice.isdoc`, ...).
 
@@ -56,6 +56,45 @@ Every term of the model that EN 16931 binds to CII is read, so a CII document an
 Every business term of EN 16931 has a place in the model. Not read: a gross price base quantity (see above), and anything outside EN 16931. Lines nested with `ParentLineID` (Factur-X EXTENDED) are read as flat lines.
 
 ZUGFeRD 1.0 (`urn:ferd:CrossIndustryDocument:invoice:1p0`) is a different, older schema and is refused as unsupported.
+
+## Writing CII
+
+`InvoiceWriter::write($invoice, Format::Cii)` writes the model as a `rsm:CrossIndustryInvoice` (D16B, EN 16931-3-3), the mirror image of the reader above: every term goes where the reader reads it from, in the element order of the D16B schema (the SCRDM subset EN 16931 uses). Read → write → read gives the same model; the tests show it for our fixtures, the CEN CII examples and the Factur-X / ZUGFeRD samples, and that the output is valid against the D16B XSD (`bin/fetch-cii-schemas`). `bin/oracle` runs the official CEN CII Schematron on what it writes ([oracle.md](oracle.md)).
+
+Like the UBL writer, it writes what the model holds and nothing else: null and blank terms are left out and no empty element is written, except the containers the schema requires (`ExchangedDocumentContext`, `ExchangedDocument`, the three header trade groups, a line's document and settlement). Amounts are written as held, with no `currencyID` except on the VAT totals (BT-110 in the invoice currency, BT-111 in the VAT accounting currency), as EN 16931 CII has it. Dates are `CCYYMMDD` with format `102`.
+
+Values the syntax wraps around a term:
+
+- **Specification identifier** (BT-24): the one the caller states (`new InvoiceWriter(ciiGuidelineId: ...)`), else the invoice's own (`Invoice::$customizationId`), else `urn:cen.eu:en16931:2017` (`CiiGuideline::EN16931`). The option exists for profiles: a Factur-X level or, later, a country profile (XRechnung CII) passes its identifier. It does not affect UBL.
+- `VAT` as the type code of every tax; `916` as the type code of a supporting document, `130` of an object identifier (BT-18, BT-128), `50` of the tender or lot reference (BT-17).
+- `Project reference` as `SpecifiedProcuringProject/Name`, which the schema requires next to the project reference (BT-11) and EN 16931 has no term for; it is the text the CEN CII examples use.
+
+Conversions, by the equivalences EN 16931 defines and the reader reads back:
+
+- **VAT point date code** (BT-8): UNTDID 2005 to 2475 (`3` → `5`, `35` → `29`, `432` → `72`; other values as held). It and the **VAT point date** (BT-7) are written once, on the first VAT breakdown row: the CII rules allow one `TaxPointDate` (CII-SR-461). Without a VAT breakdown row they cannot be written.
+- **Creditor identifier** (BT-90): the first party identifier with scheme `SEPA` of the payee, else of the seller, becomes `CreditorReferenceID`, and is not repeated as a party identifier. The reader appends it to that party's identifiers again, so it comes back last.
+- **Party identifiers** (BT-29, BT-46, BT-60): without a scheme as `ram:ID`, with one as `ram:GlobalID`; the schema puts every `ram:ID` first. The location identifier of a delivery (BT-71) likewise.
+- **Remittance information** (BT-83), **mandate reference** (BT-89) and a **due date on a payment means** (how UBL credit notes carry BT-9): CII has one place per document for each (`PaymentReference`, `SpecifiedTradePaymentTerms`). The one value is written there and read back onto every payment means, the due date onto the document.
+- **Account** (BT-84): `IBANID` when it has the shape of an IBAN (spaces ignored), else `ProprietaryID`. The debited account (BT-91) is `IBANID`.
+- **Payee and tax representative**: their name (BT-59, BT-62) is `ram:Name`, which the model holds, as for UBL, in `Party::$tradingName`.
+- **Gross price and price discount** (BT-148, BT-147): `GrossPriceProductTradePrice/ChargeAmount` and its `AppliedTradeAllowanceCharge`. The price base quantity (BT-149) is written on the net price only, where the reader reads it.
+- **Card network**: not an EN 16931 term and not in CII; not written.
+
+Refused with `UnwritableInvoiceException`, because CII has no place for it or would read it back as something else:
+
+| Model | Why |
+|---|---|
+| More than one preceding invoice (BG-3) | D16B has one `InvoiceReferencedDocument` |
+| `isCreditNote` true with a type code that is not a credit note code, or false with one | CII has one root; only the type code tells them apart |
+| Payment means with different remittance information, mandates or due dates, or a document due date and another on a payment means | One per document in CII |
+| A payee or tax representative with `Party::$name` | They are named only by `ram:Name`, which is `Party::$tradingName` |
+| More than one extra address line (`Address::$lines`) | CII has `LineThree` only |
+| A document reference with a type code other than 916 or 130, or a scheme on a supporting document | Not read back as an attachment or object identifier |
+| A price discount with a percentage, reason or VAT category | CII has only the gross price and the discount amount |
+| BT-111 without a VAT accounting currency (BT-6) or in the invoice currency | The two VAT totals are told apart by currency |
+| BT-7 or BT-8 without a VAT breakdown row; BT-8 on a line period | They live on the header VAT breakdown |
+| A note subject code (BT-21) without its note | Written with its note |
+| Text XML 1.0 cannot carry | As for UBL |
 
 ## Factur-X, ZUGFeRD 2.x, XRechnung in PDF, ISDOC.PDF
 

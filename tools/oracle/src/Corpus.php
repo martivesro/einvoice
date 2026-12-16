@@ -18,9 +18,11 @@ namespace Martive\EInvoice\Tools\Oracle;
  * - "variants": our own complete invoices, made by editing one of our samples
  *   (see Variants); every rule is compared.
  * - "built": every invoice of the builder scenarios (Tests\Builder\BuiltInvoices),
- *   written with InvoiceWriter. The official rules must find nothing fatal.
+ *   written with InvoiceWriter, as UBL or, with "write": "cii", as CII. The
+ *   official rules must find nothing fatal.
  * - "rewritten": the documents of other corpora, read with InvoiceReader and
- *   written back with InvoiceWriter. The official verdicts must not change.
+ *   written back with InvoiceWriter, as UBL or CII. The official verdicts must
+ *   not change.
  *
  * Each document records its syntax (UBL, CII or other), so it is compared
  * only on the rules of the stylesheets for that syntax.
@@ -47,8 +49,9 @@ final readonly class Corpus
         $documents = [];
         foreach ($this->manifest->corpora as $name => $corpus) {
             if ($corpus['kind'] === self::BUILT) {
-                foreach (Written::built() as $scenario => $written) {
-                    $documents[] = $this->written(\count($documents), new Document($name . '/' . $scenario, $name, self::BUILT, '', null, []), $written);
+                foreach (Written::built($corpus['write']) as $scenario => $written) {
+                    $document = new Document($name . '/' . $scenario, $name, self::BUILT, '', null, [], $corpus['write']);
+                    $documents[] = $this->written(\count($documents), $document, $written);
                 }
 
                 continue;
@@ -58,9 +61,9 @@ final readonly class Corpus
                     if ($source->kind !== self::DOCUMENTS || !\in_array($source->corpus, $corpus['from'], true)) {
                         continue;
                     }
-                    $written = Written::rewrite((string) \file_get_contents($this->paths->documents() . '/' . $source->file));
+                    $written = Written::rewrite((string) \file_get_contents($this->paths->documents() . '/' . $source->file), $corpus['write']);
                     if ($written !== null) {
-                        $document = new Document($name . '/' . $source->id, $name, self::REWRITTEN, '', null, [], source: $source->id);
+                        $document = new Document($name . '/' . $source->id, $name, self::REWRITTEN, '', null, [], $corpus['write'], $source->id);
                         $documents[] = $this->written(\count($documents), $document, $written);
                     }
                 }
@@ -191,7 +194,7 @@ final readonly class Corpus
     private function written(int $position, Document $document, array $written): Document
     {
         if ($written['xml'] === null) {
-            return new Document($document->id, $document->corpus, $document->kind, '', null, [], Document::UBL, $document->source, $written['error']);
+            return new Document($document->id, $document->corpus, $document->kind, '', null, [], $document->syntax, $document->source, $written['error']);
         }
 
         return $this->store($position, $document, $written['xml']);

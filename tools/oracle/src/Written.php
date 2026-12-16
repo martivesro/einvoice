@@ -5,27 +5,30 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Tools\Oracle;
 
 use Martive\EInvoice\Exception\EInvoiceException;
+use Martive\EInvoice\Format;
 use Martive\EInvoice\Reader\InvoiceReader;
 use Martive\EInvoice\Tests\Builder\BuiltInvoices;
 use Martive\EInvoice\Writer\InvoiceWriter;
 
 /**
- * Documents this library writes, for the "built" and "rewritten" corpora.
- * The builder scenarios are the ones the builder tests check by hand
- * (Tests\Builder\BuiltInvoices), so the oracle and the tests share them.
+ * Documents this library writes, for the "built" and "rewritten" corpora, in
+ * UBL (Document::UBL) or CII (Document::CII). The builder scenarios are the
+ * ones the builder tests check by hand (Tests\Builder\BuiltInvoices), so the
+ * oracle and the tests share them.
  */
 final class Written
 {
     private function __construct() {}
 
     /** @return array<string, array{xml: ?string, error: ?string}> scenario slug => the written document, or why it could not be written */
-    public static function built(): array
+    public static function built(string $syntax = Document::UBL): array
     {
         $writer = new InvoiceWriter();
+        $format = self::format($syntax);
         $result = [];
         foreach (BuiltInvoices::all() as $name => $invoice) {
             $slug = \trim((string) \preg_replace('/[^a-z0-9]+/', '-', \strtolower($name)), '-');
-            $result[$slug] = self::write(static fn(): string => $writer->write($invoice));
+            $result[$slug] = self::write(static fn(): string => $writer->write($invoice, $format));
         }
 
         return $result;
@@ -37,7 +40,7 @@ final class Written
      *
      * @return ?array{xml: ?string, error: ?string}
      */
-    public static function rewrite(string $bytes): ?array
+    public static function rewrite(string $bytes, string $syntax = Document::UBL): ?array
     {
         try {
             $invoice = (new InvoiceReader())->read($bytes)->invoice;
@@ -45,8 +48,15 @@ final class Written
             return null;
         }
         $writer = new InvoiceWriter();
+        $format = self::format($syntax);
 
-        return self::write(static fn(): string => $writer->write($invoice));
+        return self::write(static fn(): string => $writer->write($invoice, $format));
+    }
+
+    /** The format to write for a syntax: null leaves UBL Invoice or CreditNote to the writer. */
+    private static function format(string $syntax): ?Format
+    {
+        return $syntax === Document::CII ? Format::Cii : null;
     }
 
     /**
