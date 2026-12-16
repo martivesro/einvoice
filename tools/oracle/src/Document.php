@@ -31,7 +31,32 @@ final readonly class Document
         public ?string $source = null,
         /** Why a document that should have been written could not be. */
         public ?string $error = null,
+        /**
+         * The stylesheets whose verdict counts for this document (its corpus's "stylesheets");
+         * null: every stylesheet for its syntax.
+         *
+         * @var ?list<string>
+         */
+        public ?array $stylesheets = null,
     ) {}
+
+    /**
+     * The stylesheets of the manifest that give no verdict on this document.
+     *
+     * @param list<string> $all
+     *
+     * @return list<string>
+     */
+    public function excludedStylesheets(array $all): array
+    {
+        return $this->stylesheets === null ? [] : \array_values(\array_diff($all, $this->stylesheets));
+    }
+
+    /** @param ?list<string> $stylesheets */
+    public function withStylesheets(?array $stylesheets): self
+    {
+        return new self($this->id, $this->corpus, $this->kind, $this->file, $this->scope, $this->expected, $this->syntax, $this->source, $this->error, $stylesheets);
+    }
 
     /** The syntax of an XML document, from its root element. */
     public static function syntaxOf(string $xml): string
@@ -66,6 +91,7 @@ final readonly class Document
             'syntax' => $this->syntax,
             'source' => $this->source,
             'error' => $this->error,
+            'stylesheets' => $this->stylesheets,
         ];
     }
 
@@ -84,11 +110,12 @@ final readonly class Document
             syntax: Json::string($data, 'syntax', $what),
             source: Json::optionalString($data, 'source', $what),
             error: Json::optionalString($data, 'error', $what),
+            stylesheets: ($data['stylesheets'] ?? null) === null ? null : Json::strings($data, 'stylesheets', $what),
         );
     }
 
     public function withFile(string $file): self
     {
-        return new self($this->id, $this->corpus, $this->kind, $file, $this->scope, $this->expected, $this->syntax, $this->source, $this->error);
+        return new self($this->id, $this->corpus, $this->kind, $file, $this->scope, $this->expected, $this->syntax, $this->source, $this->error, $this->stylesheets);
     }
 }

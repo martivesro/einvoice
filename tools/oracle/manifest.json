@@ -43,6 +43,24 @@
       "type": "tar.gz",
       "url": "https://codeload.github.com/OpenPEPPOL/peppol-bis-invoice-3/tar.gz/35f81dfd97a01043af84e4c546686fd6ff824877",
       "sha256": "693000350f7d8880446d64699e072d9b14b5d197dbf45a69eb18150f22a86f85"
+    },
+    "xrechnung": {
+      "title": "KoSIT XRechnung Schematron (XRechnung 3.0.2), with its xml-mutate unit tests",
+      "version": "2.6.0",
+      "commit": "217c6cbf8ac9a99d780cefb4f044b2c2778d4744",
+      "licence": "Apache-2.0",
+      "type": "tar.gz",
+      "url": "https://codeload.github.com/itplr-kosit/xrechnung-schematron/tar.gz/217c6cbf8ac9a99d780cefb4f044b2c2778d4744",
+      "sha256": "3108e5279071a219c93649aec3b5d861bf24d870a823ca7abacbd03370e26b1d"
+    },
+    "xrechnung-testsuite": {
+      "title": "KoSIT XRechnung test suite (XRechnung 3.0.2)",
+      "version": "2026-08-31",
+      "commit": "44c3905c69ca236aa3b94c04be1b7e9bd066ba03",
+      "licence": "Apache-2.0",
+      "type": "tar.gz",
+      "url": "https://codeload.github.com/itplr-kosit/xrechnung-testsuite/tar.gz/44c3905c69ca236aa3b94c04be1b7e9bd066ba03",
+      "sha256": "8725979d096ce14433410eba0d829945322dec03ea3a4a2379b98d9488625f1a"
     }
   },
   "stylesheets": {
@@ -60,6 +78,34 @@
       "artifact": "cen",
       "xslt": "cii/xslt/EN16931-CII-validation.xslt",
       "syntax": "cii"
+    },
+    "xrechnung-ubl": {
+      "artifact": "xrechnung",
+      "schematron": "src/validation/schematron/ubl/XRechnung-UBL-validation.sch",
+      "merge": {
+        "stylesheet": "src/xsl/peppol-into-xr.xsl",
+        "parameters": {"syntax": "UBL"},
+        "files": {
+          "build/bis/PEPPOL-EN16931-UBL.sch": "peppol:rules/sch/PEPPOL-EN16931-UBL.sch",
+          "build/bis/PEPPOL-EN16931-CII.sch": "peppol:rules/sch/PEPPOL-EN16931-CII.sch"
+        }
+      },
+      "syntax": "ubl",
+      "opt-in": true
+    },
+    "xrechnung-cii": {
+      "artifact": "xrechnung",
+      "schematron": "src/validation/schematron/cii/XRechnung-CII-validation.sch",
+      "merge": {
+        "stylesheet": "src/xsl/peppol-into-xr.xsl",
+        "parameters": {"syntax": "CII"},
+        "files": {
+          "build/bis/PEPPOL-EN16931-UBL.sch": "peppol:rules/sch/PEPPOL-EN16931-UBL.sch",
+          "build/bis/PEPPOL-EN16931-CII.sch": "peppol:rules/sch/PEPPOL-EN16931-CII.sch"
+        }
+      },
+      "syntax": "cii",
+      "opt-in": true
     }
   },
   "corpora": {
@@ -186,6 +232,103 @@
         "own-variants-be",
         "own-dk-variants",
         "own-dk-credit-note-variants"
+      ]
+    },
+    "xrechnung-testsuite": {
+      "artifact": "xrechnung-testsuite",
+      "kind": "documents",
+      "patterns": [
+        "src/test/business-cases/*/*.xml",
+        "src/test/technical-cases/*/*.xml"
+      ],
+      "stylesheets": [
+        "cen",
+        "cen-cii",
+        "xrechnung-ubl",
+        "xrechnung-cii"
+      ]
+    },
+    "xrechnung-unit": {
+      "artifact": "xrechnung",
+      "kind": "mutate",
+      "patterns": [
+        "test/instances/*.xml",
+        "test/instances/*/*.xml"
+      ],
+      "stylesheets": ["xrechnung-ubl", "xrechnung-cii"]
+    },
+    "own-xrechnung": {
+      "root": "tests/fixtures",
+      "kind": "documents",
+      "patterns": [
+        "de-xrechnung*.xml"
+      ],
+      "stylesheets": [
+        "cen",
+        "cen-cii",
+        "xrechnung-ubl",
+        "xrechnung-cii"
+      ]
+    },
+    "own-xrechnung-variants": {
+      "kind": "variants",
+      "base": "tests/fixtures/de-xrechnung.xml",
+      "variants": "tools/oracle/corpus/variants-de.php",
+      "stylesheets": [
+        "cen",
+        "cen-cii",
+        "xrechnung-ubl",
+        "xrechnung-cii"
+      ]
+    },
+    "written-xrechnung-built": {
+      "kind": "built",
+      "scenarios": "Martive\\EInvoice\\Tests\\Country\\De\\XRechnungInvoices",
+      "stylesheets": [
+        "cen",
+        "cen-cii",
+        "xrechnung-ubl",
+        "xrechnung-cii"
+      ]
+    },
+    "written-xrechnung-cii-built": {
+      "kind": "built",
+      "write": "cii",
+      "scenarios": "Martive\\EInvoice\\Tests\\Country\\De\\XRechnungInvoices",
+      "stylesheets": [
+        "cen",
+        "cen-cii",
+        "xrechnung-ubl",
+        "xrechnung-cii"
+      ]
+    },
+    "written-xrechnung-rewritten": {
+      "kind": "rewritten",
+      "from": [
+        "xrechnung-testsuite",
+        "own-xrechnung",
+        "own-xrechnung-variants"
+      ],
+      "stylesheets": [
+        "cen",
+        "cen-cii",
+        "xrechnung-ubl",
+        "xrechnung-cii"
+      ]
+    },
+    "written-xrechnung-cii-rewritten": {
+      "kind": "rewritten",
+      "write": "cii",
+      "from": [
+        "xrechnung-testsuite",
+        "own-xrechnung",
+        "own-xrechnung-variants"
+      ],
+      "stylesheets": [
+        "cen",
+        "cen-cii",
+        "xrechnung-ubl",
+        "xrechnung-cii"
       ]
     }
   }

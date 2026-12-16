@@ -74,7 +74,7 @@ final class Comparison
             $document = $result->document;
             ++$comparison->documents;
             $comparison->corpora[$document->corpus] = ($comparison->corpora[$document->corpus] ?? 0) + 1;
-            $applies = self::applies($owners, $syntaxes);
+            $applies = self::applies($owners, $syntaxes, $document->excludedStylesheets(\array_keys($syntaxes)));
             $mismatches = $document->error !== null
                 ? [new Mismatch('*', Mismatch::WRITER_EXCEPTION, $document->id, $document->error)]
                 : $comparison->compareDocument($result, $implemented, $applies);
@@ -133,18 +133,20 @@ final class Comparison
 
     /**
      * Whether a rule has an official verdict on a document: some stylesheet for
-     * the document's syntax checks it and did not fail on the document.
+     * the document's syntax checks it, did not fail on the document and is not
+     * excluded by the document's corpus.
      *
      * @param array<string, list<string>> $owners
      * @param array<string, string>       $syntaxes
+     * @param list<string>                $excluded stylesheets that give no verdict on the document
      *
      * @return \Closure(string, string, list<string>): bool rule, syntax, failed stylesheets
      */
-    private static function applies(array $owners, array $syntaxes): \Closure
+    private static function applies(array $owners, array $syntaxes, array $excluded): \Closure
     {
-        return static function (string $rule, string $syntax, array $failed) use ($owners, $syntaxes): bool {
+        return static function (string $rule, string $syntax, array $failed) use ($owners, $syntaxes, $excluded): bool {
             foreach ($owners[$rule] ?? [] as $stylesheet) {
-                if (($syntaxes[$stylesheet] ?? null) === $syntax && !\in_array($stylesheet, $failed, true)) {
+                if (($syntaxes[$stylesheet] ?? null) === $syntax && !\in_array($stylesheet, $failed, true) && !\in_array($stylesheet, $excluded, true)) {
                     return true;
                 }
             }
@@ -277,6 +279,8 @@ final class Comparison
             $matches = match ($expected) {
                 'success' => $actual === 'success',
                 'error' => $actual === 'fatal',
+                // An XML Mutate test says only that the rule fires, whatever its flag.
+                'fired' => $actual !== 'success',
                 default => $actual === $expected,
             };
             if (!$matches) {

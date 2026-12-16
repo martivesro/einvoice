@@ -42,6 +42,9 @@ final readonly class Saxon
             if (!\is_file($source)) {
                 throw new OracleException(\sprintf('Stylesheet source %s is missing; run bin/oracle fetch.', $source));
             }
+            if ($stylesheet['merge'] !== null) {
+                $source = $this->merge($name, $stylesheet['artifact'], (string) $stylesheet['schematron'], $stylesheet['merge']);
+            }
             if ($stylesheet['xslt'] !== null) {
                 if (!\copy($source, $target)) {
                     throw new OracleException(\sprintf('Cannot copy %s.', $source));
@@ -54,7 +57,9 @@ final readonly class Saxon
                 Process::mustRun($this->docker(
                     [$this->paths->cache() => '/cache:ro', $this->paths->xslt() => '/xslt'],
                     self::java(
-                        '/cache/' . self::inside($this->paths->cache(), $source),
+                        $stylesheet['merge'] !== null
+                            ? '/xslt/' . self::inside($this->paths->xslt(), $source)
+                            : '/cache/' . self::inside($this->paths->cache(), $source),
                         '/cache/' . self::inside($this->paths->cache(), $schxslt),
                         '/xslt/' . $name . '.xslt',
                     ),
@@ -169,13 +174,77 @@ final readonly class Saxon
         return [...$args, $this->manifest->image, ...$command];
     }
 
-    /** @return list<string> */
-    private static function java(string $source, string $stylesheet, string $output): array
+    /**
+     * Runs the publisher's merge XSLT on a copy of the Schematron's artifact,
+     * with the files it needs from other artifacts put in place, and returns
+     * the merged Schematron. It is written next to the source, so relative
+     * includes still resolve.
+     *
+     * @param array{stylesheet: string, parameters: array<string, string>, files: array<string, string>} $merge
+     */
+    private function merge(string $name, string $artifact, string $schematron, array $merge): string
     {
-        return [
+        $work = $this->paths->xslt() . '/' . $name . '.src';
+        Fetcher::clean($work);
+        self::copyTree($this->paths->unpacked($artifact), $work);
+        foreach ($merge['files'] as $to => $from) {
+            [$fromArtifact, $fromPath] = \explode(':', $from, 2);
+            $source = $this->paths->unpacked($fromArtifact) . '/' . $fromPath;
+            Fetcher::mkdir(\dirname($work . '/' . $to));
+            if (!\is_file($source) || !\copy($source, $work . '/' . $to)) {
+                throw new OracleException(\sprintf('Cannot copy %s; run bin/oracle fetch.', $source));
+            }
+        }
+        $merged = \dirname($work . '/' . $schematron) . '/merged-' . \basename($schematron);
+        ($this->log)(\sprintf('merge    %s with %s', $schematron, $merge['stylesheet']));
+        Process::mustRun($this->docker(
+            [$this->paths->lib() => '/cache/lib:ro', $this->paths->xslt() => '/xslt'],
+            self::java(
+                '/xslt/' . self::inside($this->paths->xslt(), $work . '/' . $schematron),
+                '/xslt/' . self::inside($this->paths->xslt(), $work . '/' . $merge['stylesheet']),
+                '/xslt/' . self::inside($this->paths->xslt(), $merged),
+                $merge['parameters'],
+            ),
+        ), 'Merging ' . $name);
+
+        return $merged;
+    }
+
+    private static function copyTree(string $from, string $to): void
+    {
+        $items = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($from, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST,
+        );
+        foreach ($items as $item) {
+            if (!$item instanceof \SplFileInfo || $item->isLink()) {
+                continue;
+            }
+            $target = $to . '/' . self::inside($from, $item->getPathname());
+            if ($item->isDir()) {
+                Fetcher::mkdir($target);
+            } elseif (!\copy($item->getPathname(), $target)) {
+                throw new OracleException(\sprintf('Cannot copy %s.', $item->getPathname()));
+            }
+        }
+    }
+
+    /**
+     * @param array<string, string> $parameters stylesheet parameters
+     *
+     * @return list<string>
+     */
+    private static function java(string $source, string $stylesheet, string $output, array $parameters = []): array
+    {
+        $command = [
             'java', '-Xss8m', '-cp', '/cache/lib/saxon.jar:/cache/lib/xmlresolver.jar',
             'net.sf.saxon.Transform', '-s:' . $source, '-xsl:' . $stylesheet, '-o:' . $output,
         ];
+        foreach ($parameters as $parameter => $value) {
+            $command[] = $parameter . '=' . $value;
+        }
+
+        return $command;
     }
 
     private static function inside(string $base, string $path): string

@@ -17,15 +17,19 @@ namespace Martive\EInvoice\Tools\Oracle;
  *   warning assertions and the file's scope) are compared for it.
  * - "variants": our own complete invoices, made by editing one of our samples
  *   (see Variants); every rule is compared.
- * - "built": every invoice of the builder scenarios (Tests\Builder\BuiltInvoices),
- *   written with InvoiceWriter, as UBL or, with "write": "cii", as CII. The
- *   official rules must find nothing fatal.
+ * - "built": every invoice of the builder scenarios (Tests\Builder\BuiltInvoices,
+ *   or the class named by "scenarios"), written with InvoiceWriter, as UBL or,
+ *   with "write": "cii", as CII. The official rules must find nothing fatal.
  * - "rewritten": the documents of other corpora, read with InvoiceReader and
  *   written back with InvoiceWriter, as UBL or CII. The official verdicts must
  *   not change.
+ * - "mutate": documents with XML Mutate instructions (the KoSIT XRechnung
+ *   unit tests), one complete document per mutation (see Mutations); every
+ *   rule is compared, and the expectations are checked on the official side.
  *
  * Each document records its syntax (UBL, CII or other), so it is compared
- * only on the rules of the stylesheets for that syntax.
+ * only on the rules of the stylesheets for that syntax, and, when its corpus
+ * names "stylesheets", only on the rules of those.
  */
 final readonly class Corpus
 {
@@ -34,6 +38,7 @@ final readonly class Corpus
     public const VARIANTS = 'variants';
     public const BUILT = 'built';
     public const REWRITTEN = 'rewritten';
+    public const MUTATE = 'mutate';
     public const TEST_NS = 'http://difi.no/xsd/vefa/validator/1.0';
 
     public function __construct(
@@ -49,7 +54,7 @@ final readonly class Corpus
         $documents = [];
         foreach ($this->manifest->corpora as $name => $corpus) {
             if ($corpus['kind'] === self::BUILT) {
-                foreach (Written::built($corpus['write']) as $scenario => $written) {
+                foreach (Written::built($corpus['write'], $corpus['scenarios']) as $scenario => $written) {
                     $document = new Document($name . '/' . $scenario, $name, self::BUILT, '', null, [], $corpus['write']);
                     $documents[] = $this->written(\count($documents), $document, $written);
                 }
@@ -87,11 +92,22 @@ final readonly class Corpus
                     $documents[] = $this->store(\count($documents), new Document($id, $name, self::DOCUMENTS, '', null, []), $bytes);
                     continue;
                 }
+                if ($corpus['kind'] === self::MUTATE) {
+                    foreach (Mutations::expand($bytes, $id) as [$mutation, $xml, $expected]) {
+                        $document = new Document($id . '#' . $mutation, $name, self::DOCUMENTS, '', null, $expected);
+                        $documents[] = $this->store(\count($documents), $document, $xml);
+                    }
+
+                    continue;
+                }
                 foreach (self::unitTests($bytes, $id) as $index => [$xml, $scope, $expected]) {
                     $document = new Document(\sprintf('%s#%d', $id, $index + 1), $name, self::UNIT, '', $scope, $expected);
                     $documents[] = $this->store(\count($documents), $document, $xml);
                 }
             }
+        }
+        foreach ($documents as $index => $document) {
+            $documents[$index] = $document->withStylesheets($this->manifest->stylesheetsOf($document->corpus));
         }
         Json::writeFile($this->paths->index(), \array_map(static fn(Document $d): array => $d->toArray(), $documents));
 

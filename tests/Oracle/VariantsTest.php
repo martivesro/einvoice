@@ -52,4 +52,16 @@ final class VariantsTest extends TestCase
             self::assertSame('FV-2026/000123', $invoice->number, $name);
         }
     }
+
+    public function testEveryGermanVariantAppliesToItsSampleAndStaysReadable(): void
+    {
+        $sample = (string) \file_get_contents(self::ROOT . '/tests/fixtures/de-xrechnung.xml');
+        $variants = Variants::load(self::ROOT . '/tools/oracle/corpus/variants-de.php');
+
+        self::assertGreaterThan(40, \count($variants));
+        foreach ($variants as $name => $edits) {
+            $invoice = (new InvoiceReader())->read(Variants::apply($sample, $edits, $name))->invoice;
+            self::assertNotSame('', $invoice->number, $name);
+        }
+    }
 }

@@ -26,6 +26,9 @@ $unit = 'peppol-unit/rules/unit-UBL-PEPPOL/';
 // in a few places. Each difference below was checked in the two rule files of validation artefacts 1.3.17.
 $cii = 'written-cii-rewritten/';
 
+// The KoSIT XRechnung unit tests, mutated as their xml-mutate instructions say (Mutations).
+$xr = 'xrechnung-unit/test/instances/';
+
 return [
     [
         'rule' => '*',
@@ -132,6 +135,12 @@ return [
             . 'documents carries the VAT total and passes; the CII we write keeps the source as it is.',
     ],
     [
+        'rule' => 'PEPPOL-EN16931-R120',
+        'kind' => 'false-positive',
+        'document' => $xr . 'cii/cii-br-tmp-3-test.xml#cii-br-tmp-3-case-1-2-only-grossprice',
+        'reason' => 'As above: the base quantity is only on the gross price, which the CII rule uses and the model does not hold.',
+    ],
+    [
         'rule' => 'PEPPOL-EN16931-R044',
         'kind' => 'false-negative',
         'document' => $unit . 'PEPPOL-EN16931-R044.xml#3',
@@ -235,5 +244,152 @@ return [
         'kind' => 'false-positive',
         'document' => $cii . 'own-variants/payee-named-as-the-seller',
         'reason' => 'As above: the CII rule compares the payee with the seller\'s registered name, the UBL rule and ours with its trading name.',
+    ],
+
+    // XRechnung (KoSIT Schematron 2.6.0, its unit tests and test suite); see docs/countries/de.md.
+    [
+        'rule' => '*',
+        'kind' => 'reader-exception',
+        'document' => $xr . '*/*-br-tmp-[67]-test.xml#*',
+        'reason' => 'BR-TMP-6 and BR-TMP-7 test dates that are not calendar dates (2018-04-31, 201804, format 203). The reader '
+            . 'rejects an unreadable date instead of guessing, so the document gets an exception rather than the date rules.',
+    ],
+    [
+        'rule' => 'BR-DE-23-a',
+        'kind' => 'false-positive',
+        'document' => $xr . 'cii/cii-br-de-19-iban-tests.xml#cii-empty-iban',
+        'reason' => 'The IBAN element is present but empty. The official rule only asks that the credit transfer group exists; '
+            . 'our reader reads an empty account identifier as no account, so we report the missing account (BR-DE-19 '
+            . 'warns about the empty IBAN on both sides).',
+    ],
+    [
+        'rule' => 'BR-DEX-04',
+        'kind' => 'false-positive',
+        'document' => $xr . 'cii/cii-br-dex-05-schemeid-test-[2-4].xml#*',
+        'reason' => 'A CII party identifier written as ram:ID with a schemeID. The CII rules pick the rule by element (BR-DEX-04 '
+            . 'for ram:GlobalID, BR-DEX-05 for ram:ID); the model keeps a party identifier with its scheme and reports '
+            . 'BR-DEX-04, as the UBL rules do for every party identifier.',
+    ],
+    [
+        'rule' => 'BR-CL-13',
+        'kind' => 'written-fatal',
+        'document' => 'written-xrechnung*-built/xrechnung-cvd',
+        'reason' => 'XRechnung CVD reports the vehicle category as an item classification in list "CVD", which is not in '
+            . 'UNTDID 7143 as the CEN rule BR-CL-13 wants. The CVD rules require it; KoSIT\'s own CVD test case '
+            . '(technical-cases/cvd) fails BR-CL-13 in the same way.',
+    ],
+    [
+        'rule' => ['BR-CO-14', 'BR-CO-15'],
+        'kind' => 'false-positive',
+        'document' => '*xrechnung-testsuite/src/test/technical-cases/cius/01.05_minimal_test_uncefact.xml',
+        'reason' => 'As for the CEN CII examples above: the CII leaves out the VAT total (BT-110), which CII allows when '
+            . 'the totals with and without VAT are equal; our rules follow UBL.',
+    ],
+    [
+        'rule' => '*',
+        'kind' => 'writer-exception',
+        'document' => [
+            'written-xrechnung-cii-rewritten/xrechnung-testsuite/src/test/business-cases/extension/04.03a-INVOICE_*.xml',
+            'written-xrechnung-cii-rewritten/xrechnung-testsuite/src/test/technical-cases/cius/01.01_comprehensive_test_ubl.xml',
+        ],
+        'reason' => 'The invoice references two or three preceding invoices (BG-3); CII D16B has room for one, and the CII '
+            . 'writer refuses instead of dropping the others.',
+    ],
+    [
+        'rule' => 'BR-DEX-09',
+        'kind' => 'written-changed',
+        'document' => 'written-xrechnung-rewritten/xrechnung-testsuite/src/test/business-cases/extension/05.01a-INVOICE_ubl.xml',
+        'reason' => 'The source has a third party payment (BG-DEX-09, an XRechnung Extension group that is not in EN 16931 or '
+            . 'the model), which the written UBL leaves out, so its amount due no longer adds up for the Extension rule. '
+            . 'BR-CO-16 fails on the source and the written document alike.',
+    ],
+    [
+        'rule' => ['PEPPOL-EN16931-R120', 'PEPPOL-EN16931-R121', 'PEPPOL-EN16931-R130'],
+        'kind' => 'false-negative',
+        'document' => [
+            $xr . 'cii/cii-br-tmp-[23]-test.xml#*',
+            $xr . 'cii/cii-peppol-en16931-r04*.xml#*',
+            $xr . 'cii/cii-peppol-en16931-r1[23]*.xml#*',
+        ],
+        'reason' => 'CII has a base quantity on the gross price as well as on the net price. KoSIT\'s CII rules take it from '
+            . 'the gross price when the net price has none (R120) and check both (R121, R130); EN 16931 binds the item price '
+            . 'base quantity (BT-149) to the net price, which is the one the model holds, as in UBL.',
+    ],
+    [
+        'rule' => 'PEPPOL-EN16931-R044',
+        'kind' => 'false-negative',
+        'document' => [$xr . 'cii/cii-peppol-en16931-r04[34].xml#*', $xr . 'ubl-*/ubl-*-peppol-en16931-r044.xml#*'],
+        'reason' => 'The price discount\'s ChargeIndicator is written "0", "no" or "123" instead of false. The official rule '
+            . 'wants the literal false; the reader reads the indicator as a boolean (as for the Peppol R044 entry above) '
+            . 'and the spelling is left to the schema.',
+    ],
+    [
+        'rule' => 'PEPPOL-EN16931-R046',
+        'kind' => 'false-positive',
+        'document' => $xr . 'cii/cii-peppol-en16931-r046-2.xml#*',
+        'reason' => 'A gross price without a price discount amount. The CII rule counts the missing discount as 0, the UBL '
+            . 'rule, which ours follows, cannot add up without it.',
+    ],
+    [
+        'rule' => 'PEPPOL-EN16931-R055',
+        'kind' => 'false-positive',
+        'document' => [$xr . 'cii/cii-peppol-en16931-r053-1.xml#*', $xr . 'cii/cii-peppol-en16931-r055.xml#*'],
+        'reason' => 'KoSIT changed R055 for CII so that the VAT total in the invoice currency (BT-110) may be left out, '
+            . 'which CII allows (see the BR-CO-14 entry); the model cannot tell the syntax, and ours follows UBL.',
+    ],
+    [
+        'rule' => ['BR-DE-23-b', 'BR-DE-24-b', 'BR-DE-30', 'BR-DE-31'],
+        'kind' => 'false-negative',
+        'document' => [
+            $xr . 'cii/cii-br-de-2[34]-test-bg-1[78]-with-bg-19-bt-89.xml#*',
+            $xr . 'cii/cii-br-de-2[34]-test-bg-1[78]-with-bg-19-bt-91.xml#*',
+        ],
+        'reason' => 'In CII the direct debit (BG-19) is spread over the document: the mandate (BT-89) in the payment terms, the '
+            . 'creditor identifier (BT-90) in the settlement, the debited account (BT-91) on the payment means. KoSIT\'s CII '
+            . 'rules count any of them, BT-90 included, as a direct debit. The UBL rules, which ours follow, look at the payment '
+            . 'mandate (BT-89, BT-91) of the payment means; BT-90 is a party identifier there and in the model.',
+    ],
+    [
+        'rule' => 'BR-DE-25-b',
+        'kind' => 'false-negative',
+        'document' => $xr . 'cii/cii-br-de-25-test-bg-19-with-bt-86-[123].xml#*',
+        'reason' => 'A direct debit with the BIC of a payment service provider (BT-86) but no account. The model keeps BT-86 '
+            . 'with the account (BG-17) it belongs to, so a BIC alone is not read and there is no credit transfer for the '
+            . 'rule to refuse.',
+    ],
+    [
+        'rule' => 'BR-DEX-05',
+        'kind' => 'false-negative',
+        'document' => $xr . 'cii/cii-br-dex-05-schemeid-test-[34].xml#*',
+        'reason' => 'The other side of the BR-DEX-04 entry above: the CII rules report a party identifier written as ram:ID '
+            . 'under BR-DEX-05.',
+    ],
+    [
+        'rule' => 'BR-DE-21',
+        'kind' => 'false-negative',
+        'document' => $xr . 'ubl-inv/ubl-inv-br-dex-01-extension_mime_code_test.xml#*-customization-id',
+        'reason' => 'The specification identifier (BT-24) is empty or not XRechnung. This library applies the XRechnung rules '
+            . 'to a document that claims XRechnung in BT-24; the KoSIT validator applies them to whatever it is given.',
+    ],
+    [
+        'rule' => 'DE-R-T02',
+        'kind' => 'false-negative',
+        'document' => 'peppol-unit/rules/unit-UBL-DE/UBL-IN_DE-R-T02.xml#[45]',
+        'reason' => 'The Peppol test documents claim XRechnung 3.0 in BT-24, so this library applies the XRechnung rules, which '
+            . 'report the same check as BR-TMP-2. The Peppol Schematron applies its German rules whatever BT-24 says.',
+    ],
+    [
+        'rule' => 'BR-61',
+        'kind' => 'written-changed',
+        'document' => 'written-xrechnung-cii-rewritten/own-xrechnung-variants/credit-transfer-without-account',
+        'reason' => 'A credit transfer without an account. The CEN CII rule BR-61 is checked on the account element '
+            . '(PayeePartyCreditorFinancialAccount), so it cannot fire when the account is missing; the UBL rule, which '
+            . 'ours follows, is checked on the payment means.',
+    ],
+    [
+        'rule' => 'BR-61',
+        'kind' => 'false-positive',
+        'document' => 'written-xrechnung-cii-rewritten/own-xrechnung-variants/credit-transfer-without-account',
+        'reason' => 'As above: the written CII has no account element, so the CEN CII rule BR-61 has nothing to check.',
     ],
 ];
