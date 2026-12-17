@@ -8,6 +8,12 @@ are changing.
 For anything bigger than a small fix, open an issue first and describe what you
 want to change. It saves you work if the change does not fit the library.
 
+You do not have to write the code yourself. If you need another country, use
+the [country request](https://github.com/martivesro/einvoice/issues/new?template=country_request.yml)
+form; for a format, a framework, a Peppol provider or anything else,
+[open an issue](https://github.com/martivesro/einvoice/issues/new). Requests
+decide what is added next.
+
 ## Licensing: read this first
 
 Electronic invoicing comes with official artefacts: Schematron and XSLT
@@ -158,7 +164,8 @@ These are the rules the code already follows. Reviews check them.
 **Dependencies**
 
 - No framework in the core. Framework integration lives in separate bridge
-  repositories.
+  repositories: [einvoice-symfony](https://github.com/martivesro/einvoice-symfony)
+  and [einvoice-laravel](https://github.com/martivesro/einvoice-laravel).
 - I/O goes through PSR interfaces only: PSR-18 / PSR-17 / PSR-7 for HTTP,
   PSR-20 for the clock. The library never requires a concrete HTTP client.
 - A new runtime dependency needs a strong reason; discuss it in an issue first.

@@ -159,4 +159,7 @@ $translator = (new MessageTranslator())
 
 ## Framework integration
 
-The Symfony and Laravel bridges are separate packages. They read `Finding::$message` today. To show findings in the user's language they hand the current locale to a `MessageTranslator`: Symfony the translator's (request) locale, Laravel `App::getLocale()`. An application's own catalogues are added with `with()`.
+Both bridges register a `MessageTranslator` service with the application's own catalogue directories added on top of the built-in ones, and use it for their upload check and their `einvoice:inspect` command:
+
+- [Symfony](https://github.com/martivesro/einvoice-symfony#messages-in-the-users-language): directories in `martive_einvoice.messages.catalogue_dirs`; the locale is the translator's (set from the request), else the request's, else `en`.
+- [Laravel](https://github.com/martivesro/einvoice-laravel#messages-in-other-languages): directories in `einvoice.messages.catalogues`; the locale is `App::getLocale()`.

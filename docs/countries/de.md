@@ -183,6 +183,14 @@ by BT-24, so `Country\SpecificationProfile` (extends `CountryProfile`) adds
 | `ParticipantId` | Peppol participant `0204:<Leitweg-ID>`, `9930:<USt-IdNr>`, `0246:<GEBA>` | The scheme's own check. For GEBA (`DE` + 9 digits + optional `-nnnnn` + optional `.suffix`, scheme 0246, code lists 9.5 and later), the number is checked like a USt-IdNr |
 | `GermanParty` | `seller()`, `buyer()`, `publicBuyer()` for the builder | The seller's electronic address is `9930:<USt-IdNr>`, or its email (`EM`) when it has only a Steuernummer. A public buyer's is `0204:<Leitweg-ID>` |
 
+```php
+use Martive\EInvoice\Country\De\{LeitwegId, ParticipantId, UstIdNr};
+
+LeitwegId::isValid('991-99999-78');                     // structure and MOD 97-10 check digits
+(string) UstIdNr::fromString('DE 987 654 328');         // "DE987654328"
+(string) ParticipantId::fromLeitwegId('991-99999-78');  // "0204:991-99999-78"
+```
+
 All identifier classes have `fromString()` (throws `InvalidValueException`)
 and `parse()` (returns null).
 

@@ -226,3 +226,13 @@ The rounding and country paragraphs of the validation entry above described the 
 **Denmark: Peppol BIS only, no OIOUBL.** OIOUBL 2.1 is a national syntax profile with its own code lists and rules, not an EN 16931 CIUS, and OIOUBL 3.0 was cancelled; Denmark plans to move to Peppol BIS 4 with Danish additions. The CVR modulus-11 check digit is a separate plausibility helper, not part of `Cvr::isValid()`, because neither the Peppol code list nor PEPPOL-COMMON-R042 uses it ([countries/dk.md](countries/dk.md)).
 
 **Germany: a national specification is chosen by BT-24, not by the seller's country.** XRechnung applies to whoever claims it, so `Country\SpecificationProfile` extends `CountryProfile` with `specificationRules()`, and `PeppolRules` takes the profile registry to leave such documents alone: XRechnung is not a Peppol BIS document, and the Peppol rules it adopts run inside `XRechnungRules` with XRechnung's severities. Existing profiles, `CountryRuleSet` and the bridges are unchanged. The German Peppol rules (DE-R-*) stay a seller-country rule set, as in Peppol ([countries/de.md](countries/de.md#when-the-rules-apply)).
+
+## 2026-12-17: documentation for 0.2
+
+**Both framework bridges are released.** `martive/einvoice-symfony` and `martive/einvoice-laravel` 0.2.0 are on Packagist, for core 0.2. Supported: Symfony 6.4, 7.x and 8.x; Laravel 12 and 13; PHP 8.2 to 8.5, as each bridge's CI matrix tests it. The README presents them side by side; neither is planned or behind the other.
+
+**Earlier entries that no longer describe the current state.** The "Not covered yet" list of the writer and builder entry (2026-12-14) is partly done: BT-15, BT-16, BT-17, BT-128 and the list version of an item classification (BT-158-2) are in the model since 0.2.0 (see "the last EN 16931 terms"), and written documents are checked with the official Schematron by `bin/oracle` (see "validation oracle"). The other items of that list are unchanged; the README roadmap lists the scheme of a non-VAT tax registration and a second VAT identifier or tax registration on a party as next. Nothing written by this library has been sent through a real provider yet.
+
+**Requests decide what comes next.** The README asks users to request a country, format, framework or provider through an issue (the "Country request" form for countries) and names no dates.
+
+**SAPI-SK reference moved out of the README** into [sapi-sk.md](sapi-sk.md), so the README stays short; the README keeps the status, one example and the link.

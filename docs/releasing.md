@@ -35,12 +35,12 @@ check):
 ## Every release
 
 1. **Prepare the changelog in a pull request.** On a branch such as
-   `chore/release-0.2.0`, rename `## [Unreleased]` in CHANGELOG.md to
+   `chore/release-X.Y.Z`, rename `## [Unreleased]` in CHANGELOG.md to
    `## [X.Y.Z] - YYYY-MM-DD` (today's date) and add a new, empty
    `## [Unreleased]` above it. Read the section once more as a user would:
    every `Changed` entry must say what to do. Check that
    `extra.branch-alias` in composer.json names the line being released
-   (`dev-main` → `X.Y.x-dev`; it is `0.2.x-dev` for 0.2.0).
+   (`dev-main` → `X.Y.x-dev`, for example `0.2.x-dev` for 0.2.0).
 2. **Merge** the pull request when `CI passed` is green. Check that the last
    "Oracle" workflow run on `main` (weekly, or started by hand under
    Actions → Oracle → Run workflow) is green too: the release workflow runs
@@ -79,9 +79,9 @@ check):
 
 - [Semantic Versioning](https://semver.org/). Tags are `vX.Y.Z`; pre-releases
   `vX.Y.Z-alpha.N`, `-beta.N`, `-rc.N`.
-- **Before 1.0:** a breaking change raises the minor version (0.1 → 0.2); new
-  features and fixes that break nothing raise the patch version (0.1.0 → 0.1.1).
-  Users are expected to require `^0.1`, which Composer reads as `>=0.1.0 <0.2.0`.
+- **Before 1.0:** a breaking change raises the minor version (0.2 → 0.3); new
+  features and fixes that break nothing raise the patch version (0.2.0 → 0.2.1).
+  Users are expected to require `^0.2`, which Composer reads as `>=0.2.0 <0.3.0`.
   Every break is listed in CHANGELOG.md under `Changed` or `Removed`.
 - **From 1.0:** breaking changes only in a major version.
 - `extra.branch-alias` names the minor line `main` is heading for. After
@@ -102,8 +102,8 @@ check):
 `martive/einvoice-laravel` (`martivesro/einvoice-laravel`) are released from
 their own repositories, with their own changelogs and tags, in the same way.
 
-- A bridge's **minor version follows the core's minor version**: bridge 0.1.x
-  requires `martive/einvoice: ^0.1`, bridge 0.2.x requires `^0.2`. When the core
+- A bridge's **minor version follows the core's minor version**: bridge 0.2.x
+  requires `martive/einvoice: ^0.2`, bridge 0.3.x will require `^0.3`. When the core
   releases a new minor version, release the matching bridge minor version
   after the core is on Packagist, even if the bridge needs no code change
   (only the constraint).

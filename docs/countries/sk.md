@@ -31,7 +31,7 @@ This page is a technical summary, not tax advice. The Slovak legislation itself 
 | Identifiers | `Ico`, `Dic`, `IcDph`, `ParticipantId` (0245), `TaxIds` (the three numbers of a party) |
 | Payment | `VariableSymbol` (read, with where it came from), `SlovakPayment::bankTransfer()` |
 | Building | `SlovakParty::seller()` / `buyer()` |
-| API client | `Sapi\SapiClient` and `Sapi\SapiClientFactory` for SAPI-SK 1.0.0: list, fetch and acknowledge received documents, send a UBL document ([README](../../README.md#send-and-receive-through-a-slovak-provider-sapi-sk), [sapi-testing.md](../sapi-testing.md)) |
+| API client | `Sapi\SapiClient` and `Sapi\SapiClientFactory` for SAPI-SK 1.0.0: list, fetch and acknowledge received documents, send a UBL document ([sapi-sk.md](../sapi-sk.md), [sapi-testing.md](../sapi-testing.md)) |
 | Opt-in checks | `Validation\Extra\SanityRules`: MRT-004 (IČO check digit), MRT-005 (IČ DPH divisible by 11), MRT-006 (an endpoint in scheme 0245 is a ten-digit DIČ); warnings, not part of `Validator::default()` |
 | Messages | English and Slovak, for the Slovak rules and for every EN 16931, Peppol and `MRT-` rule ([messages.md](../messages.md)) |
 | HTML view | Labels in Slovak; IČO, DIČ, IČ DPH and the variable symbol are shown for Slovak parties |
