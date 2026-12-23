@@ -8,6 +8,29 @@ what to do about them.
 
 ## [Unreleased]
 
+### Fixed
+
+- The UBL writer wrote a price allowance without its mandatory `cbc:Amount`
+  when the model has a gross price (BT-148) but no price discount (BT-147),
+  as models read from CII and Factur-X often do, so the UBL was not
+  schema-valid and broke PEPPOL-EN16931-R046. It now writes the discount
+  EN 16931 implies, gross − net price (usually `0.00`); a gross price below
+  the net price is refused with `UnwritableInvoiceException`
+  (docs/formats.md).
+- The ISDOC reader gave an alternate bank account
+  (`AlternateBankAccounts/AlternateBankAccount`) a payment means without a
+  code (BT-81), so BR-49 fired and the UBL written from it was not
+  schema-valid. It now has code 42, ISDOC's and UNCL 4461's code for a
+  payment to a bank account.
+
+### Changed
+
+- The UBL writer's handling of incomplete models is documented and tested:
+  an invoice without lines (Factur-X MINIMUM and BASIC WL) or a payment
+  means without a code is written as it is, without inventing a line or a
+  code, and is then not valid UBL; the validator reports BR-16 or BR-49.
+  Write such documents as CII.
+
 ### Added
 
 - Validation messages in German (`de`), Danish (`da`) and Czech (`cs`) for

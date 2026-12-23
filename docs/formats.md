@@ -59,11 +59,24 @@ Every business term of EN 16931 has a place in the model. Not read: a gross pric
 
 ZUGFeRD 1.0 (`urn:ferd:CrossIndustryDocument:invoice:1p0`) is a different, older schema and is refused as unsupported.
 
+### Writing UBL from another format
+
+`InvoiceWriter::write($invoice)` writes every term where `UblReader` reads it from. A model read from CII, ISDOC or a PDF can need what UBL requires and the source did not give; the tests check every input format, and every invoice after a trip through CII, against the UBL 2.1 XSD (`bin/fetch-ubl-schemas`). Two values are derived, by the definitions of EN 16931, and nothing else:
+
+- **VAT total** (BT-110), which CII may leave out when it is zero: the sum of the VAT breakdown (BR-CO-14).
+- **Price discount** (BT-147) next to a gross price (BT-148): CII has a gross price without a discount, UBL requires `cbc:Amount` in the price allowance. EN 16931 defines the net price as the gross price minus the discount, so the discount written is gross − net (BT-148 − BT-146), usually `0.00`, with the scale of the larger operand; PEPPOL-EN16931-R046 holds by construction. It reads back as that discount, not as null: the one difference from the source model. A gross price below the net price would need a negative discount (a price charge, which PEPPOL-EN16931-R044 forbids), so it is refused with `UnwritableInvoiceException`. Leaving the allowance out instead would lose BT-148.
+
+An incomplete model is written as it is, as for any missing term, and is then not valid UBL; validate it first, the validator names what is missing. No value is invented:
+
+- **No invoice lines** (BR-16): a Factur-X MINIMUM or BASIC WL document has none. UBL requires at least one `cac:InvoiceLine`, so its UBL lacks it. Write such a document as CII, which allows it.
+- **No payment means code** (BT-81, BR-49): `cbc:PaymentMeansCode` is left out. No `ZZZ` ("mutually defined") is written, since nothing was agreed. The ISDOC reader gives the code its source implies (an alternate bank account is code 42, see [ISDOC](#isdoc-6x)).
+- **No net price** (BT-146, BR-26) next to a gross price: the price allowance is written without its amount.
+
 ## Writing CII
 
 `InvoiceWriter::write($invoice, Format::Cii)` writes the model as a `rsm:CrossIndustryInvoice` (D16B, EN 16931-3-3), the mirror image of the reader above: every term goes where the reader reads it from, in the element order of the D16B schema (the SCRDM subset EN 16931 uses). Read → write → read gives the same model; the tests show it for our fixtures, the CEN CII examples and the Factur-X / ZUGFeRD samples, and that the output is valid against the D16B XSD (`bin/fetch-cii-schemas`). `bin/oracle` runs the official CEN CII Schematron on what it writes ([oracle.md](oracle.md)).
 
-Like the UBL writer, it writes what the model holds and nothing else: null and blank terms are left out and no empty element is written, except the containers the schema requires (`ExchangedDocumentContext`, `ExchangedDocument`, the three header trade groups, a line's document and settlement). Amounts are written as held, with no `currencyID` except on the VAT totals (BT-110 in the invoice currency, BT-111 in the VAT accounting currency), as EN 16931 CII has it. Dates are `CCYYMMDD` with format `102`.
+Like the UBL writer, it writes what the model holds and nothing else (an invoice without lines, such as Factur-X MINIMUM, is valid CII as it is): null and blank terms are left out and no empty element is written, except the containers the schema requires (`ExchangedDocumentContext`, `ExchangedDocument`, the three header trade groups, a line's document and settlement). Amounts are written as held, with no `currencyID` except on the VAT totals (BT-110 in the invoice currency, BT-111 in the VAT accounting currency), as EN 16931 CII has it. Dates are `CCYYMMDD` with format `102`.
 
 Values the syntax wraps around a term:
 
@@ -196,7 +209,7 @@ ISDOC is not an EN 16931 syntax. Only terms with a clear counterpart are read; t
 | `Payment/Details/PaymentDueDate` | `PaymentMeans::$dueDate`, so `Invoice::effectiveDueDate()` finds it |
 | `Payment/Details/IBAN`, else `ID` + `/` + `BankCode` | `account->id` (BT-84) |
 | `Payment/Details/BIC` | `account->institutionId` (BT-86) |
-| `PaymentMeans/AlternateBankAccounts/AlternateBankAccount` | one more `PaymentMeans` each, with only the account |
+| `PaymentMeans/AlternateBankAccounts/AlternateBankAccount` | one more `PaymentMeans` each, with the account and payment means code `42`: ISDOC lists them as further accounts the invoice may be paid to, which is what ISDOC's own code 42 (payment to a bank account, as in UNCL 4461) says |
 | `SupplementsList/Supplement/Filename` | `attachments` (BG-24): content only from an ISDOCX archive |
 
 **Variable symbol.** ISDOC's `VariableSymbol` goes into the remittance information (BT-83), which is where `Country\Sk\VariableSymbol::fromInvoice()` looks first; it is then reported with source `Remittance`.
