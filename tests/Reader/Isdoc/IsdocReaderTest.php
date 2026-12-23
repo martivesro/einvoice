@@ -111,6 +111,7 @@ final class IsdocReaderTest extends TestCase
         self::assertEquals(new BankAccount('SK0000000000000000000000', null, 'XXXXSKBX'), $means->account);
         self::assertEquals(new BankAccount('9876543210/1100'), $invoice->paymentMeans[1]->account);
         self::assertNull($invoice->paymentMeans[1]->remittance);
+        self::assertSame('42', $invoice->paymentMeans[1]->code, 'An alternate bank account is a payment to a bank account.');
 
         self::assertCount(1, $invoice->attachments);
         self::assertSame('FV-2026-000123.pdf', $invoice->attachments[0]->filename);

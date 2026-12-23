@@ -41,9 +41,18 @@ use Martive\EInvoice\Validation\Support\Amounts;
  * (BT-128), "#CODE#" in front of a note with a subject code (BT-21), "NA"
  * as the purchase order number when only a sales order is referenced, as
  * Peppol prescribes, and "NA" as the card network of a card without one
- * (Peppol's value for this element without a business term). A term the
- * syntax has no place for throws UnwritableInvoiceException rather than
- * being dropped.
+ * (Peppol's value for this element without a business term). It derives
+ * two values EN 16931 defines from others: the VAT total (BT-110) as the sum
+ * of the breakdown, and a price discount (BT-147) as gross minus net price
+ * (BT-148 - BT-146) when only the gross price is given, because UBL has no
+ * gross price without a discount amount. A term the syntax has no place
+ * for throws UnwritableInvoiceException rather than being dropped.
+ *
+ * An incomplete model is written as it is, like every other missing term:
+ * an invoice without lines (BR-16, e.g. Factur-X MINIMUM or BASIC WL) has no
+ * cac:InvoiceLine, a payment means without a code (BR-49) no
+ * cbc:PaymentMeansCode. Such a document is not valid UBL, and the validator
+ * reports the missing term; no line or code is invented.
  *
  * @internal use InvoiceWriter
  */
@@ -493,11 +502,54 @@ final readonly class UblWriter
                     $line->priceBaseQuantity === null ? null : (string) $line->priceBaseQuantity,
                     ['unitCode' => $line->priceBaseQuantityUnitCode],
                 );
-                if ($line->priceAllowanceCharge !== null) {
-                    $this->allowanceCharge($price, 'cac:AllowanceCharge', $line->priceAllowanceCharge);
+                $discount = $this->priceDiscount($line);
+                if ($discount !== null) {
+                    $this->allowanceCharge($price, 'cac:AllowanceCharge', $discount);
                 }
             });
         });
+    }
+
+    /**
+     * The price allowance as UBL needs it: cbc:Amount (BT-147) is mandatory
+     * there, while CII and the model may give the gross price (BT-148)
+     * alone. EN 16931 defines the net price as the gross price minus the
+     * price discount, so the missing discount is gross - net (often 0), as
+     * PEPPOL-EN16931-R046 checks it. Without a net price the model is
+     * incomplete and written as it is; a gross price below the net price
+     * would need a negative discount, which UBL cannot carry as a discount
+     * (a price charge is not allowed, PEPPOL-EN16931-R044), so it throws.
+     */
+    private function priceDiscount(InvoiceLine $line): ?AllowanceCharge
+    {
+        $discount = $line->priceAllowanceCharge;
+        if ($discount === null || $discount->amount !== null || $discount->baseAmount === null) {
+            return $discount;
+        }
+        $net = $line->unitPrice;
+        if ($net === null) {
+            // Incomplete (BR-26): written as it is, like the missing net price itself.
+            return $discount;
+        }
+        if ($discount->baseAmount->isLessThan($net)) {
+            throw new UnwritableInvoiceException(\sprintf(
+                'Line %s has a gross price (BT-148) of %s below its net price (BT-146) of %s and no price discount (BT-147): UBL needs the discount with the gross price, and gross - net would be a negative discount.',
+                $line->id ?? '',
+                $discount->baseAmount,
+                $net,
+            ));
+        }
+
+        return new AllowanceCharge(
+            isCharge: $discount->isCharge,
+            amount: $discount->baseAmount->minus($net),
+            baseAmount: $discount->baseAmount,
+            percentage: $discount->percentage,
+            reasonCode: $discount->reasonCode,
+            reason: $discount->reason,
+            vatCategory: $discount->vatCategory,
+            vatRate: $discount->vatRate,
+        );
     }
 
     private function item(\DOMElement $line, InvoiceLine $model): void

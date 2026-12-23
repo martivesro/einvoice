@@ -694,7 +694,6 @@ fixture/sk-invoice.isdoc	BR-12	fatal	BT-106	-	The sum of invoice line net amount
 fixture/sk-invoice.isdoc	BR-64	fatal	BT-157	line 2	The item standard identifier (BT-157) "9780000000002" has no scheme identifier.
 fixture/sk-invoice.isdoc	BR-47	fatal	BT-118	VAT breakdown ? 23%	The VAT breakdown has no VAT category code (BT-118).
 fixture/sk-invoice.isdoc	BR-47	fatal	BT-118	VAT breakdown ? 5%	The VAT breakdown has no VAT category code (BT-118).
-fixture/sk-invoice.isdoc	BR-49	fatal	BT-81	payment means #2	The payment instruction (BG-16) has no payment means type code (BT-81).
 fixture/sk-invoice.isdoc	BR-CO-04	fatal	BT-151	line 1	The invoice line has no VAT category code (BT-151).
 fixture/sk-invoice.isdoc	BR-CO-04	fatal	BT-151	line 2	The invoice line has no VAT category code (BT-151).
 fixture/sk-invoice.isdoc	BR-CO-10	fatal	BT-106	-	The sum of invoice line net amounts (BT-106) is missing, but the line net amounts (BT-131) add up to 780.00.
