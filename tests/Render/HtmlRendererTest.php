@@ -23,9 +23,13 @@ use Martive\EInvoice\Model\Period;
 use Martive\EInvoice\Model\Totals;
 use Martive\EInvoice\Model\VatSubtotal;
 use Martive\EInvoice\Reader\InvoiceReader;
+use Martive\EInvoice\Render\Html;
 use Martive\EInvoice\Render\HtmlRenderer;
 use Martive\EInvoice\Render\Locale;
 use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Messages\Catalogue;
+use Martive\EInvoice\Validation\Messages\Message;
+use Martive\EInvoice\Validation\Messages\MessageTranslator;
 use Martive\EInvoice\Validation\ValidationReport;
 use Martive\EInvoice\Validation\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -41,7 +45,7 @@ final class HtmlRendererTest extends TestCase
     public static function goldenCases(): iterable
     {
         foreach (['sk-invoice.xml', 'sk-credit-note.xml', 'sk-invoice-cii.xml', 'sk-invoice.isdoc', 'sk-invoice-terms.xml'] as $fixture) {
-            foreach (['en', 'sk'] as $locale) {
+            foreach (Locale::available() as $locale) {
                 yield $fixture . ' ' . $locale => [$fixture, $locale, false];
             }
         }
@@ -147,6 +151,47 @@ final class HtmlRendererTest extends TestCase
         self::assertStringContainsString('<code>BR-01</code>', $html);
         self::assertStringContainsString('1 fatal finding(s)', $html);
         self::assertStringContainsString('ei-valid', (new HtmlRenderer())->render(self::sample(), new ValidationReport()));
+    }
+
+    public function testShowsTheFindingsInTheLanguageOfTheView(): void
+    {
+        $finding = Finding::fatal('BR-24', Message::of('BR-24'), 'BT-131', 'line 2');
+        $report = new ValidationReport([$finding, Finding::warning('XX-1', 'A plain <message>.', null, 'line 1')]);
+
+        $slovak = HtmlRenderer::forLocale('sk_SK')->render(self::sample(), $report);
+        $translator = new MessageTranslator();
+        foreach (['sk', 'de', 'da', 'cs'] as $locale) {
+            $html = HtmlRenderer::forLocale($locale)->render(self::sample(), $report);
+            self::assertStringContainsString(Html::text($translator->translate($finding, $locale)), $html, $locale);
+            self::assertStringContainsString(Html::text((string) $translator->translateLocation('line 2', $locale)), $html, $locale);
+            self::assertStringNotContainsString(Html::text($finding->message), $html, $locale);
+            self::assertStringContainsString('A plain &lt;message&gt;.', $html, 'A finding without a key stays English.');
+        }
+        self::assertStringContainsString('Položka faktúry nemá čistú sumu (BT-131).', $slovak);
+        self::assertStringContainsString(Html::text($finding->message), (new HtmlRenderer())->render(self::sample(), $report));
+        self::assertStringContainsString(Html::text($finding->message), HtmlRenderer::forLocale('fi')->render(self::sample(), $report), 'No Finnish: English.');
+    }
+
+    public function testShowsTheFindingsWithTheCataloguesOfTheTranslatorGiven(): void
+    {
+        $report = new ValidationReport([Finding::fatal('BR-02', Message::of('BR-02'), 'BT-1')]);
+        $translator = (new MessageTranslator())->with(Catalogue::fromArray('sk', ['BR-02' => 'Faktúra nemá <číslo>.']));
+
+        $html = HtmlRenderer::forLocale('sk', $translator)->render(self::sample(), $report);
+        self::assertStringContainsString('Faktúra nemá &lt;číslo&gt;.', $html);
+        self::assertStringContainsString('Faktúra nemá &lt;číslo&gt;.', (new HtmlRenderer(Locale::load('sk'), $translator))->renderFragment(self::sample(), $report));
+    }
+
+    public function testEscapesHostileValuesInsideATranslatedFinding(): void
+    {
+        $evil = '<script>alert(1)</script>';
+        $report = new ValidationReport([Finding::fatal('BR-CO-15', Message::of('BR-CO-15', ['total' => $evil, 'net' => '1', 'vat' => '1', 'expected' => '2']), 'BT-112', 'line ' . $evil)]);
+
+        $html = HtmlRenderer::forLocale('de')->render(self::sample(), $report);
+
+        self::assertStringNotContainsString($evil, $html);
+        self::assertStringContainsString('&lt;script&gt;', $html);
+        RenderedHtml::assertInert(RenderedHtml::parse($html));
     }
 
     /** @return iterable<string, array{string}> */
