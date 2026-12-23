@@ -8,7 +8,7 @@
 Read, validate and build European e-invoices (EN 16931 / Peppol BIS Billing 3.0) in PHP.
 
 - **Read** UBL, CII, Factur-X / ZUGFeRD PDFs and ISDOC into one typed invoice model.
-- **Validate** against the EN 16931 and Peppol BIS Billing 3.0 rules plus the rules of the seller's country, or against a national specification such as XRechnung when the invoice claims it. Messages in English and Slovak; a country's rules also in its own language.
+- **Validate** against the EN 16931 and Peppol BIS Billing 3.0 rules plus the rules of the seller's country, or against a national specification such as XRechnung when the invoice claims it. Messages in English, Czech, Danish, German and Slovak.
 - **Build** an invoice with totals and VAT calculated, and **write** it as UBL or CII, or embed it in a PDF/A as Factur-X / ZUGFeRD (experimental).
 - **Show** an invoice as a safe, self-contained HTML page, or work with files from the command line (`vendor/bin/einvoice`).
 - **Look up** a Peppol participant before sending: SML and SMP, with the SMP's signature checked.
@@ -184,14 +184,7 @@ $report->describe('sk');  // ["[BR-24] položka 2: Položka faktúry nemá čist
 (new MessageTranslator())->translate($finding, 'sk_SK');
 ```
 
-| Rules | Locales |
-|---|---|
-| EN 16931, Peppol, `MRT-` checks | English, Slovak |
-| Slovakia (SK-R-*) | English, Slovak |
-| Denmark (DK-R-*) | English, Danish, Slovak |
-| Germany (DE-R-*, XRechnung) | English, German, Slovak |
-
-Belgium has no rules of its own, so no messages. A Danish or German user gets the country's rules in Danish or German and the EN 16931 and Peppol rules in English. Catalogues are plain PHP arrays, one file per locale. How to add a language, reword a message, or ship the messages of your own country rules: [docs/messages.md](docs/messages.md).
+Every rule of the library (EN 16931, Peppol, `MRT-` checks, and the rules of Slovakia, Denmark and Germany, XRechnung included) has its message in English (`en`), Czech (`cs`), Danish (`da`), German (`de`) and Slovak (`sk`); a test makes sure no shipped language lacks a message. German uses the terms of the German EN 16931 and XRechnung (Rechnungsnummer, Umsatzsteuer), Danish those of the Danish e-invoicing guidance. A regional locale uses its language (`de_AT` is German), and any other locale gets English: nothing throws. Catalogues are plain PHP arrays, one file per locale. How to add a language, reword a message, or ship the messages of your own country rules: [docs/messages.md](docs/messages.md).
 
 ### What is covered, honestly
 
@@ -310,7 +303,7 @@ $css  = HtmlRenderer::stylesheet();                          // its CSS, scoped 
 
 The page is self-contained: inline CSS, no JavaScript, no external resource, light or dark after the reader's system setting, readable on a phone and printable on A4. Every value comes from a file a stranger sent, so the renderer treats it as hostile: text is escaped, control and bidirectional override characters are removed, only `http`/`https` URLs become links (`mailto:` for a plain e-mail address), embedded attachments are listed by name and never written, and a Content-Security-Policy `<meta>` allows nothing but the page's own style sheet. A fragment has no policy of its own: embed it in a page that has one.
 
-Labels come in English and Slovak; the validation findings in the page are always in English. A language is a PHP file returning an array of labels and formats (`src/Render/translations/en.php` lists the keys); `Locale::load('de', '/path/to/your/translations')` loads your own, and a missing label falls back to English. Numbers and dates are formatted without `ext-intl`, so the output is the same everywhere.
+Labels come in the languages of the messages (`cs`, `da`, `de`, `en`, `sk`), and the validation findings in the page are in the page's language too. A language without labels is English, as for the messages: `Locale::load('fi')` gives English labels, `Locale::has('fi')` tells you so. A language is a PHP file returning an array of labels and formats (`src/Render/translations/en.php` lists the keys); `Locale::load('fi', '/path/to/your/translations')` loads your own, and a missing label falls back to English. Pass a `MessageTranslator` with your own catalogues as the second argument of `HtmlRenderer::forLocale()` or the constructor to show your wording of the findings. Numbers and dates are formatted without `ext-intl`, so the output is the same everywhere.
 
 ## Command line
 
@@ -318,7 +311,7 @@ Labels come in English and Slovak; the validation findings in the page are alway
 
 ```bash
 vendor/bin/einvoice inspect invoice.xml            # format, number, parties, totals (--json for scripts)
-vendor/bin/einvoice validate invoice.xml           # EN 16931, Peppol and the seller's country rules
+vendor/bin/einvoice validate invoice.xml           # EN 16931, Peppol and the seller's country rules (--locale=de)
 vendor/bin/einvoice render invoice.pdf view.html   # a readable page, also of a Factur-X PDF (--locale=sk)
 vendor/bin/einvoice convert invoice-cii.xml out.xml --to=ubl   # or --to=cii
 vendor/bin/einvoice extract factur-x.pdf invoice.xml           # the XML inside a PDF or ISDOCX
@@ -447,7 +440,7 @@ Something you need is not listed? [Ask](#need-another-country-format-or-framewor
 | Next | XRechnung 4.0 | When KoSIT publishes the final version (announced for spring 2027, on EN 16931-1:2026); until then a 4.0 document gets the 3.0 rules and a BR-DE-21 warning |
 | Next | Nemhandel BIS 4 / Peppol BIS 4 (PINT) | When the artefacts are published; Denmark plans to move from OIOUBL to it in 2028 |
 | Next | PINT wildcard document types in the Peppol lookup | Document type identifiers are compared exactly for now |
-| Next | The core message catalogue in more languages | EN 16931 and Peppol messages in German, Danish and others; contributions welcome |
+| Next | Messages in more languages | Czech, Danish, German and Slovak are there; others are welcome as contributions ([docs/messages.md](docs/messages.md#add-a-locale)) |
 | Next | More country profiles | On request: [country request](https://github.com/martivesro/einvoice/issues/new?template=country_request.yml) |
 | Next | UBL details outside EN 16931 | The scheme of a non-VAT tax registration (written as "TAX"), a second VAT identifier or tax registration on a party |
 | Next | Validating the XML against the UBL 2.1 schema | As a separate, optional package; the schemas are not MIT ([docs/decisions.md](docs/decisions.md)) |

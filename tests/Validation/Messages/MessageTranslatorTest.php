@@ -65,15 +65,17 @@ final class MessageTranslatorTest extends TestCase
     {
         $finding = Finding::fatal('BR-02', Message::of('BR-02'), 'BT-1');
 
-        self::assertSame('The invoice number (BT-1) is missing.', (new MessageTranslator())->translate($finding, 'de'));
+        self::assertSame('The invoice number (BT-1) is missing.', (new MessageTranslator())->translate($finding, 'fi'));
+        self::assertSame('The invoice number (BT-1) is missing.', (new MessageTranslator())->translate($finding, '../../etc/passwd'));
+        self::assertSame('line 2', (new MessageTranslator())->translateLocation('line 2', 'fi_FI'));
     }
 
     public function testFallsBackToEnglishForAKeyTheLocaleLacks(): void
     {
-        $translator = new MessageTranslator(Catalogue::builtIn()->with(Catalogue::fromArray('de', ['BR-01' => 'Die Spezifikationskennung (BT-24) fehlt.'])));
+        $translator = new MessageTranslator(Catalogue::builtIn()->with(Catalogue::fromArray('fi', ['BR-01' => 'Määrittelyn tunniste (BT-24) puuttuu.'])));
 
-        self::assertSame('Die Spezifikationskennung (BT-24) fehlt.', $translator->translate(Finding::fatal('BR-01', Message::of('BR-01')), 'de'));
-        self::assertSame('The invoice number (BT-1) is missing.', $translator->translate(Finding::fatal('BR-02', Message::of('BR-02')), 'de_AT'));
+        self::assertSame('Määrittelyn tunniste (BT-24) puuttuu.', $translator->translate(Finding::fatal('BR-01', Message::of('BR-01')), 'fi'));
+        self::assertSame('The invoice number (BT-1) is missing.', $translator->translate(Finding::fatal('BR-02', Message::of('BR-02')), 'fi_FI'));
     }
 
     public function testLeavesAPlainMessageOfAThirdPartyRuleAsItIs(): void
@@ -99,8 +101,16 @@ final class MessageTranslatorTest extends TestCase
         $finding = Finding::warning('CZ-R-002', $czech->message('CZ-R-002', ['role' => Message::of('role.seller'), 'value' => null]), 'BT-37');
 
         self::assertSame('The seller address has no city (BT-37), the value is missing.', $finding->message);
-        // The role and "missing" come from the built-in catalogue, which has no Czech: they stay English.
-        self::assertSame('Adresa (seller) nemá obec (BT-37), hodnota: missing.', $translator->translate($finding, 'cs'));
+        // The role and "missing" come from the built-in Czech catalogue.
+        self::assertSame(\sprintf(
+            'Adresa (%s) nemá obec (BT-37), hodnota: %s.',
+            Catalogue::builtIn()->template('cs', 'role.seller'),
+            Catalogue::builtIn()->template('cs', 'missing'),
+        ), $translator->translate($finding, 'cs'));
+        // In a language the built-in catalogues lack, they stay English.
+        self::assertSame('Osoite (seller) … missing.', $translator->with(Catalogue::fromArray('fi', [
+            'CZ-R-002' => 'Osoite ({role}) … {value}.',
+        ]))->translate($finding, 'fi'));
         self::assertSame('Adresa (dodávateľ) nemá obec (BT-37), hodnota: chýba.', $translator->with(Catalogue::fromArray('sk', [
             'CZ-R-002' => 'Adresa ({role}) nemá obec (BT-37), hodnota: {value}.',
         ]))->translate($finding, 'sk'));
@@ -166,24 +176,27 @@ final class MessageTranslatorTest extends TestCase
         self::assertSame(\array_map(\strval(...), $report->findings), $report->describe());
     }
 
+    /** @return iterable<string, array{string}> */
+    public static function shippedLocales(): iterable
+    {
+        foreach (CatalogueTest::SHIPPED as $locale) {
+            if ($locale !== Catalogue::ENGLISH) {
+                yield $locale => [$locale];
+            }
+        }
+    }
+
     /**
      * Over every invoice the English messages are pinned for, and every
      * violation of the rule tests (a new country profile's included): each
-     * finding has a key, its English rendering is Finding::$message, and where
-     * its catalogue has Slovak, Slovak has its template, its words and its
-     * location.
+     * finding has a key, its English rendering is Finding::$message, and
+     * every shipped language has its template, its words and its location.
      */
-    public function testEveryFindingOfTheRulesIsTranslatedIntoSlovakWithoutFallingBack(): void
+    #[DataProvider('shippedLocales')]
+    public function testEveryFindingOfTheRulesIsTranslatedIntoEveryShippedLanguageWithoutFallingBack(string $locale): void
     {
         $translator = new MessageTranslator();
         $catalogue = Catalogue::builtIn();
-        $slovak = [];
-        foreach (Catalogue::builtInDirectories() as $directory) {
-            $messages = Catalogue::fromDirectory($directory);
-            if (\in_array('sk', $messages->locales(), true)) {
-                $slovak += $messages->templates('en');
-            }
-        }
         $problems = [];
         $keys = [];
         foreach (self::findings() as $source => $finding) {
@@ -197,15 +210,15 @@ final class MessageTranslatorTest extends TestCase
             if ($translator->translate($finding, 'en') !== $finding->message) {
                 $problems[] = $source . ': ' . $key . ' renders differently';
             }
-            if (isset($slovak[$key]) && $catalogue->template('sk', $key) === null) {
-                $problems[] = $source . ': ' . $key . ' has no Slovak template';
+            if ($catalogue->template($locale, $key) === null) {
+                $problems[] = $source . ': ' . $key . ' has no template';
             }
             foreach ($finding->parameters as $parameter) {
-                if ($parameter instanceof Message && $catalogue->template('sk', $parameter->key) === null) {
-                    $problems[] = $source . ': ' . $parameter->key . ' has no Slovak template';
+                if ($parameter instanceof Message && $catalogue->template($locale, $parameter->key) === null) {
+                    $problems[] = $source . ': ' . $parameter->key . ' has no template';
                 }
             }
-            if ($finding->location !== null && $translator->translateLocation($finding->location, 'sk') === $finding->location) {
+            if ($finding->location !== null && $translator->translateLocation($finding->location, $locale) === $finding->location) {
                 $problems[] = $source . ': location "' . $finding->location . '" is not translated';
             }
         }
@@ -214,21 +227,30 @@ final class MessageTranslatorTest extends TestCase
         self::assertGreaterThan(250, \count($keys));
     }
 
+    /** @var ?list<array{string, Finding}> source and finding, computed once for every locale */
+    private static ?array $findings = null;
+
     /** @return iterable<string, Finding> */
     private static function findings(): iterable
     {
-        $validator = Validator::default()->with(new SanityRules(today: new \DateTimeImmutable('2026-12-16')));
-        foreach (EnglishMessagesTest::invoices() as $source => $invoice) {
-            foreach ($validator->validate($invoice) as $finding) {
-                yield $source => $finding;
-            }
-        }
-        foreach (RuleCoverageTest::TESTS as $test) {
-            foreach ($test::violations() as $name => [, $invoice]) {
-                foreach ($test::ruleSet()->validate($invoice) as $finding) {
-                    yield $name => $finding;
+        if (self::$findings === null) {
+            self::$findings = [];
+            $validator = Validator::default()->with(new SanityRules(today: new \DateTimeImmutable('2026-12-16')));
+            foreach (EnglishMessagesTest::invoices() as $source => $invoice) {
+                foreach ($validator->validate($invoice) as $finding) {
+                    self::$findings[] = [$source, $finding];
                 }
             }
+            foreach (RuleCoverageTest::TESTS as $test) {
+                foreach ($test::violations() as $name => [, $invoice]) {
+                    foreach ($test::ruleSet()->validate($invoice) as $finding) {
+                        self::$findings[] = [$name, $finding];
+                    }
+                }
+            }
+        }
+        foreach (self::$findings as [$source, $finding]) {
+            yield $source => $finding;
         }
     }
 }

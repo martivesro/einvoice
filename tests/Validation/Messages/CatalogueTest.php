@@ -38,19 +38,46 @@ final class CatalogueTest extends TestCase
         }
     }
 
-    public function testTheBuiltInCatalogueHasTheCoreAndTheSlovakMessagesInEnglishAndSlovak(): void
-    {
-        $catalogue = Catalogue::builtIn();
+    /** The languages the library ships, each for every rule. */
+    public const SHIPPED = ['cs', 'da', 'de', 'en', 'sk'];
 
-        self::assertSame(['en', 'sk'], \array_slice($catalogue->locales(), 0, 2));
-        self::assertNotNull($catalogue->template('en', 'BR-CO-15'));
-        self::assertNotNull($catalogue->template('sk', 'SK-R-003'));
-        self::assertContains('da', $catalogue->locales());
-        self::assertNotNull($catalogue->template('da', 'DK-R-002'));
-        self::assertNotNull($catalogue->template('sk', 'DK-R-002'));
-        self::assertContains('de', $catalogue->locales());
-        self::assertNotNull($catalogue->template('de', 'BR-DE-15'), 'The German profile has German messages.');
-        self::assertNull($catalogue->template('de', 'BR-CO-15'), 'The core messages have no German catalogue yet.');
+    /** @return iterable<string, array{string, string}> every built-in directory with every locale the built-in catalogue has */
+    public static function shippedLocales(): iterable
+    {
+        foreach (Catalogue::builtInDirectories() as $directory) {
+            foreach (Catalogue::builtIn()->locales() as $locale) {
+                if ($locale !== Catalogue::ENGLISH) {
+                    yield self::caseName($directory) . ' ' . $locale => [$directory, $locale];
+                }
+            }
+        }
+    }
+
+    public function testTheBuiltInCatalogueShipsCzechDanishGermanEnglishAndSlovak(): void
+    {
+        $locales = Catalogue::builtIn()->locales();
+        \sort($locales);
+
+        self::assertSame(self::SHIPPED, $locales);
+        foreach (['BR-CO-15', 'PEPPOL-EN16931-R001', 'MRT-004', 'SK-R-003', 'DK-R-002', 'BR-DE-15', 'location.line'] as $key) {
+            foreach (self::SHIPPED as $locale) {
+                self::assertNotNull(Catalogue::builtIn()->template($locale, $key), $locale . ' ' . $key);
+            }
+        }
+    }
+
+    /**
+     * A locale shipped anywhere is shipped everywhere: every built-in
+     * directory, the core and each country, has a complete file for it, so
+     * no message of a shipped language falls back to English.
+     */
+    #[DataProvider('shippedLocales')]
+    public function testEveryShippedLocaleHasEveryKeyOfEveryDirectory(string $directory, string $locale): void
+    {
+        self::assertFileExists($directory . '/' . $locale . '.php');
+        $catalogue = Catalogue::fromDirectory($directory);
+
+        self::assertSame([], \array_values(\array_diff(\array_keys($catalogue->templates('en')), \array_keys($catalogue->templates($locale)))), 'keys missing from ' . $locale);
     }
 
     #[DataProvider('directories')]
@@ -240,6 +267,92 @@ final class CatalogueTest extends TestCase
         $this->expectException(MessageException::class);
 
         Catalogue::fromDirectory(__DIR__ . '/no-such-directory');
+    }
+
+    public function testReadsOnlyTheFilesNamedAfterALocale(): void
+    {
+        $directory = self::directory([
+            'en.php' => "<?php return ['XX-1' => 'One.'];",
+            'pt_BR.php' => "<?php return ['XX-1' => 'Um.'];",
+            'de-AT.php' => "<?php return ['XX-1' => 'Eins.'];",
+            'helpers.php' => '<?php file_put_contents(__DIR__ . "/ran", "helpers"); return ["XX-1" => "ran"];',
+            'en.php.dist' => '<?php file_put_contents(__DIR__ . "/ran", "dist"); return [];',
+            'x.php' => '<?php file_put_contents(__DIR__ . "/ran", "x"); return [];',
+        ]);
+
+        try {
+            $catalogue = Catalogue::fromDirectory($directory);
+
+            self::assertSame(['de_at', 'en', 'pt_br'], self::sorted($catalogue->locales()));
+            self::assertSame('Um.', $catalogue->template('pt-BR', 'XX-1'));
+            self::assertFileDoesNotExist($directory . '/ran');
+        } finally {
+            self::remove($directory);
+        }
+    }
+
+    public function testRefusesAFileNamedAfterALocaleThatIsNotACatalogueWithoutRunningIt(): void
+    {
+        $directory = self::directory([
+            'en.php' => "<?php return ['XX-1' => 'One.'];",
+            'fr.php' => '<?php file_put_contents(__DIR__ . "/ran", "fr"); return ["XX-1" => "Un."];',
+        ]);
+
+        try {
+            Catalogue::fromDirectory($directory);
+            self::fail('A file that runs code was read as a catalogue.');
+        } catch (MessageException $e) {
+            self::assertStringContainsString('fr.php', $e->getMessage());
+            self::assertStringContainsString('not a translation file', $e->getMessage());
+        } finally {
+            self::assertFileDoesNotExist($directory . '/ran');
+            self::remove($directory);
+        }
+    }
+
+    public function testRefusesAFileOfTheRightShapeWhoseKeysAreNotStrings(): void
+    {
+        $directory = self::directory(['en.php' => "<?php return ['1' => 'One.'];"]);
+
+        try {
+            $this->expectException(MessageException::class);
+            Catalogue::fromDirectory($directory);
+        } finally {
+            self::remove($directory);
+        }
+    }
+
+    /** @param array<string, string> $files name => content */
+    private static function directory(array $files): string
+    {
+        $directory = \sys_get_temp_dir() . '/einvoice-catalogue-' . \bin2hex(\random_bytes(6));
+        \mkdir($directory);
+        foreach ($files as $name => $content) {
+            \file_put_contents($directory . '/' . $name, $content);
+        }
+
+        return $directory;
+    }
+
+    private static function remove(string $directory): void
+    {
+        $files = \glob($directory . '/*');
+        foreach ($files === false ? [] : $files as $file) {
+            \unlink($file);
+        }
+        \rmdir($directory);
+    }
+
+    /**
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private static function sorted(array $values): array
+    {
+        \sort($values);
+
+        return $values;
     }
 
     private static function caseName(string $directory): string

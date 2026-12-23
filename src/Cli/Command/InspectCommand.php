@@ -40,7 +40,7 @@ final class InspectCommand implements Command
               --json                   print JSON (amounts as exact decimal strings)
               --validate               also validate and list the findings
 
-            TXT . Support::VALIDATION_HELP . Support::READ_HELP . <<<'TXT'
+            TXT . Support::localeHelp('the findings') . Support::VALIDATION_HELP . Support::READ_HELP . <<<'TXT'
 
             Exit codes: 0 read (and valid with --validate), 1 invalid with --validate,
             2 usage error or unreadable file.
@@ -50,7 +50,7 @@ final class InspectCommand implements Command
 
     public function options(): array
     {
-        return ['json' => false, 'validate' => false] + Support::VALIDATION_OPTIONS + Support::READ_OPTIONS;
+        return ['json' => false, 'validate' => false] + Support::LOCALE_OPTION + Support::VALIDATION_OPTIONS + Support::READ_OPTIONS;
     }
 
     public function run(Arguments $arguments, Console $console): int
@@ -60,6 +60,7 @@ final class InspectCommand implements Command
             throw CliException::usage('inspect takes exactly one file.');
         }
         $validator = $arguments->flag('validate') ? Support::validator($arguments) : null;
+        $locale = Support::locale($arguments, $console);
         $result = Support::readInvoice($file, $arguments, $console);
         $report = $validator?->validate($result->invoice);
         $failed = $report !== null && Support::fails($report, $arguments);
@@ -67,7 +68,7 @@ final class InspectCommand implements Command
         if ($arguments->flag('json')) {
             $summary = Support::summary($result);
             if ($report !== null) {
-                $summary['validation'] = Support::validation($report);
+                $summary['validation'] = Support::validation($report, $locale);
             }
             $console->out(Support::json($summary));
         } else {
@@ -77,7 +78,7 @@ final class InspectCommand implements Command
                 if (\count($report) === 0) {
                     $console->out($console->colour('No findings.', 'green'));
                 } else {
-                    Support::printReport($report, $console);
+                    Support::printReport($report, $console, '', $locale);
                     $console->out();
                 }
                 if (\count($report) > 0) {

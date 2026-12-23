@@ -17,6 +17,7 @@ use Martive\EInvoice\Model\Party;
 use Martive\EInvoice\Model\PaymentMeans;
 use Martive\EInvoice\Model\Period;
 use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Messages\MessageTranslator;
 use Martive\EInvoice\Validation\ValidationReport;
 
 /**
@@ -33,8 +34,11 @@ use Martive\EInvoice\Validation\ValidationReport;
  * renderFragment() returns the markup alone, to embed in a page of your own
  * together with stylesheet().
  *
- * The output depends only on the invoice, the report and the locale, so the
- * same input always gives the same bytes.
+ * Findings are shown in the view's language where their messages have a
+ * translation (see docs/messages.md), else in English.
+ *
+ * The output depends only on the invoice, the report, the locale and the
+ * catalogues, so the same input always gives the same bytes.
  */
 final readonly class HtmlRenderer
 {
@@ -46,17 +50,30 @@ final readonly class HtmlRenderer
 
     private Locale $locale;
 
-    public function __construct(?Locale $locale = null)
+    private MessageTranslator $translator;
+
+    /**
+     * @param ?Locale            $locale     the labels; English when null
+     * @param ?MessageTranslator $translator puts the findings of a report into the locale's language
+     *                                       (Locale::$code); the built-in catalogues when null. Pass
+     *                                       your own to add catalogues (MessageTranslator::with())
+     */
+    public function __construct(?Locale $locale = null, ?MessageTranslator $translator = null)
     {
         $this->locale = $locale ?? Locale::load(Locale::DEFAULT);
+        $this->translator = $translator ?? new MessageTranslator();
     }
 
     /**
-     * @throws UnknownLocaleException
+     * A view in a language: its labels (Locale::load(), English when there is
+     * no translation) and its findings (MessageTranslator, English where a
+     * message has no translation).
+     *
+     * @throws UnknownLocaleException a translation file for the code is not a translation file
      */
-    public static function forLocale(string $code): self
+    public static function forLocale(string $code, ?MessageTranslator $translator = null): self
     {
-        return new self(Locale::load($code));
+        return new self(Locale::load($code), $translator);
     }
 
     /** A complete, self-contained HTML document. */
@@ -192,12 +209,13 @@ final readonly class HtmlRenderer
     private function findingRow(Finding $finding): array
     {
         $severity = $finding->isFatal() ? 'fatal' : 'warning';
+        $location = $this->translator->translateLocation($finding->location, $this->locale->code);
 
         return [
             ['validation.rule', '<code>' . Html::text($finding->ruleId) . '</code>', 'ei-' . $severity],
             ['validation.severity', $this->t('validation.' . $severity), 'ei-' . $severity],
-            ['validation.where', \implode(', ', \array_map(Html::value(...), \array_values(\array_filter([$finding->location, $finding->term], static fn(?string $v): bool => $v !== null)))), ''],
-            ['validation.message', Html::value($finding->message), ''],
+            ['validation.where', \implode(', ', \array_map(Html::value(...), \array_values(\array_filter([$location, $finding->term], static fn(?string $v): bool => $v !== null)))), ''],
+            ['validation.message', Html::value($this->translator->translate($finding, $this->locale->code)), ''],
         ];
     }
 

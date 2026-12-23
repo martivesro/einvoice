@@ -55,7 +55,8 @@ Attachments        1
 
 A `Container` row follows `Format` for a PDF or ISDOCX. `--validate` adds
 the findings (with the validation options below) and exits 1 when the
-document fails. `--json` prints the same as JSON.
+document fails. `--locale` gives their messages and locations in another
+language (see [validate](#validate)). `--json` prints the same as JSON.
 
 The JSON has exactly the keys of the Symfony bridge's
 `einvoice:inspect --format=json`: `format`, `container`, `container_entry`,
@@ -64,7 +65,10 @@ The JSON has exactly the keys of the Symfony bridge's
 `tax_inclusive`, `payable`, as exact decimal strings), `lines`,
 `attachments`, and with `--validate` a `validation` object (`valid`,
 `fatal_count`, `warning_count`, `findings` with `rule_id`, `severity`,
-`message`, `term`, `location`). An error is `{"error": "..."}`.
+`message`, `term`, `location`, `message_key`). `message` and `location` are
+in the `--locale` language (English without it); `message_key` is the key of
+the message in the catalogues ([messages.md](messages.md)), null for a
+finding without one. An error is `{"error": "..."}`.
 
 Two differences from the bridge: the text output has a `Credit note` row,
 and a file that cannot be read exits with 2 here (the bridge exits with 1),
@@ -86,6 +90,7 @@ invoices/b.xml: invalid (1 fatal, 0 warnings)
 | `--preset=en16931` | EN 16931 only (`Validator::en16931()`) |
 | `--country=SK` | Run this country's rules (BE, DE, DK or SK) whatever the seller's country (they still apply only where their own conditions hold); `--country=none` runs none. A document that claims a national specification (XRechnung) still gets that specification's rules instead of the Peppol and country rules, as without the option; with `--country=none` such a document gets the EN 16931 rules only |
 | `--sanity` | Add the library's own plausibility checks (`MRT-`, warnings) |
+| `--locale=de` | The messages and locations of the findings in Czech (`cs`), Danish (`da`), German (`de`), English (`en`, the default) or Slovak (`sk`), in the text and the JSON output. A regional code uses its language (`de_AT` is German); a language without a translation gives English and a note on standard error, as the library does. A value that is not a language code at all is a usage error. The headings and the verdict stay English |
 | `--fail-on=fatal` | Default: a file fails on a fatal finding |
 | `--fail-on=warning` | A file fails on any finding |
 | `--json` | `{"valid": bool, "files": [{"file", "format", "number", "validation": {...}} or {"file", "error"}]}`; the `validation` object is the one of `inspect --json --validate` |
@@ -118,12 +123,13 @@ PDF to embed the invoice in, which this command does not take. Use
 ## render
 
 ```console
-$ vendor/bin/einvoice render --locale=sk --validate invoice.xml view.html
+$ vendor/bin/einvoice render --locale=de --validate invoice.xml view.html
 ```
 
 Writes the page described in the README ("View an invoice as HTML"):
 self-contained, without JavaScript, printable on A4, light or dark.
-`--locale=en|sk` picks the labels, `--fragment` writes only the
+`--locale=cs|da|de|en|sk` picks the language of the labels and of the
+findings (as for `validate`), `--fragment` writes only the
 `<article class="einvoice">` element (style it with
 `HtmlRenderer::stylesheet()`), `--validate` adds the findings at the top
 (with the validation options above). Rendering succeeds whatever the

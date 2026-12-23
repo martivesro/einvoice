@@ -24,6 +24,9 @@ final class Catalogue
 
     private const PLACEHOLDER = '/\{([A-Za-z][A-Za-z0-9_]*)\}/';
 
+    /** The name of a catalogue file without ".php": a locale. */
+    private const LOCALE_FILE = '/^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})?$/';
+
     private static ?self $builtIn = null;
 
     /** @var array<string, array<string, string>> normalised locale => key => template */
@@ -71,22 +74,35 @@ final class Catalogue
     }
 
     /**
-     * Reads every `<locale>.php` file of a directory.
+     * Reads the catalogue files of a directory: the files named after a
+     * locale (`en.php`, `sk.php`, `pt_br.php`, `de-AT.php`). Other files are
+     * not read at all, and a file named after a locale is checked before it
+     * is included: it must be nothing but `return ['key' => 'template', …];`
+     * with constant strings, so a stray PHP file is never run as a catalogue.
      *
-     * @throws MessageException when a file does not return an array of strings keyed by strings
+     * @throws MessageException when the directory has no catalogue file, or a file named after a locale is not a catalogue
      */
     public static function fromDirectory(string $directory): self
     {
         $files = \glob(\rtrim($directory, '/\\') . '/*.php');
-        if ($files === false || $files === []) {
-            throw new MessageException(\sprintf('The directory "%s" has no catalogue files (<locale>.php).', $directory));
-        }
         $templates = [];
-        foreach ($files as $file) {
-            $templates[\basename($file, '.php')] = self::readFile($file);
+        foreach ($files === false ? [] : $files as $file) {
+            $locale = \basename($file, '.php');
+            if (\preg_match(self::LOCALE_FILE, $locale) === 1) {
+                $templates[$locale] = self::readFile($file);
+            }
+        }
+        if ($templates === []) {
+            throw new MessageException(\sprintf('The directory "%s" has no catalogue files (<locale>.php).', $directory));
         }
 
         return new self($templates);
+    }
+
+    /** Whether a code has the form of a locale: a language of two or three letters, optionally a region or script ("sk", "pt_BR", "de-AT", "sr_latn"). */
+    public static function isLocale(string $code): bool
+    {
+        return \preg_match(self::LOCALE_FILE, $code) === 1;
     }
 
     /** @param array<string, string> $templates key => template */
@@ -228,18 +244,10 @@ final class Catalogue
     /** @return array<string, string> */
     private static function readFile(string $file): array
     {
-        $messages = (static fn(string $path): mixed => require $path)($file);
-        if (!\is_array($messages)) {
-            throw new MessageException(\sprintf('The catalogue file "%s" must return an array.', $file));
+        try {
+            return TranslationFile::read($file);
+        } catch (\UnexpectedValueException $e) {
+            throw new MessageException('The catalogue file ' . $e->getMessage(), 0, $e);
         }
-        $templates = [];
-        foreach ($messages as $key => $template) {
-            if (!\is_string($key) || !\is_string($template)) {
-                throw new MessageException(\sprintf('The catalogue file "%s" must map string keys to string templates.', $file));
-            }
-            $templates[$key] = $template;
-        }
-
-        return $templates;
     }
 }

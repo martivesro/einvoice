@@ -98,7 +98,7 @@ The rule tables are in [rules.md](../rules.md#germany-peppol-national-rules).
 | Identifiers | `UstIdNr`, `LeitwegId`, `Steuernummer`, `ParticipantId` (0204, 9930, 0246) |
 | Building | `GermanParty::seller()`, `buyer()`, `publicBuyer()`; `XRechnung` holds the specification identifiers |
 | Syntaxes | XRechnung in UBL and CII: read, validated and written; an XRechnung CII embedded in a PDF/A as the ZUGFeRD profile XRECHNUNG (`FacturXWriter::fromXml()`, experimental) |
-| Messages | English, German and Slovak for the DE-R and XRechnung rules; the EN 16931 and Peppol messages stay English in German ([messages.md](../messages.md)) |
+| Messages | German, with the terms of the German EN 16931 and XRechnung, for the DE-R and XRechnung rules and for every EN 16931, Peppol and `MRT-` rule; also English, Czech, Danish and Slovak ([messages.md](../messages.md)) |
 | Fixtures | `tests/fixtures/de-xrechnung.xml`, `de-xrechnung-cii.xml`, `de-xrechnung-credit-note.xml` (invented companies) |
 
 Rules:

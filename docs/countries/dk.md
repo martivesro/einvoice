@@ -2,7 +2,7 @@
 
 ## In short
 
-**What a Danish user gets:** the Danish national rules of Peppol BIS Billing 3.0 (DK-R-002 to DK-R-017, all 14 of them), checked against the official Peppol Schematron. You also get helpers for Danish identifiers (CVR, SE and P numbers, GLN / EAN location numbers, Peppol participant identifiers), for payment slips (FIK and giro, `+71<…+…<`), bank transfers and direct debits, for UNSPSC classification and for non-VAT taxes (afgifter), and messages in English, Danish and Slovak. Reading, validating, building and writing Danish invoices in Peppol BIS Billing 3.0 works end to end.
+**What a Danish user gets:** the Danish national rules of Peppol BIS Billing 3.0 (DK-R-002 to DK-R-017, all 14 of them), checked against the official Peppol Schematron. You also get helpers for Danish identifiers (CVR, SE and P numbers, GLN / EAN location numbers, Peppol participant identifiers), for payment slips (FIK and giro, `+71<…+…<`), bank transfers and direct debits, for UNSPSC classification and for non-VAT taxes (afgifter), and messages in Danish (and English, Czech, German and Slovak) for every rule. Reading, validating, building and writing Danish invoices in Peppol BIS Billing 3.0 works end to end.
 
 What it does not get, in short: no OIOUBL, no Nemhandel client, no certification ([Not covered](#not-covered)).
 
@@ -91,7 +91,7 @@ Every statement on this page links its source where it is made. The main ones, r
 | Payment | `DanishPayment` (bank account, direct debit), `PaymentSlip` (FIK and giro payment lines) |
 | Building | `DanishParty::seller()` / `buyer()`, `Unspsc`, `NonVatTax` |
 | Lookup | The general Peppol participant lookup ([peppol-lookup.md](../peppol-lookup.md)) works for Danish participants; there is no Nemhandel register client |
-| Messages | English, Danish and Slovak for the DK-R rules; the EN 16931 and Peppol messages stay English in Danish ([messages.md](../messages.md)) |
+| Messages | Danish for the DK-R rules and for every EN 16931, Peppol and `MRT-` rule; also English, Czech, German and Slovak ([messages.md](../messages.md)) |
 | Fixtures | `tests/fixtures/dk-invoice.xml`, `dk-credit-note.xml` (UBL, invented companies) |
 
 ## When the rules apply
