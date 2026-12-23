@@ -38,6 +38,9 @@ final readonly class IsdocReader
     /** Credit note (2) and credit note for an advance invoice (6). */
     private const CREDIT_NOTE_TYPES = ['2', '6'];
 
+    /** ISDOC's and UNCL 4461's code for a payment to a bank account, given to the alternate bank accounts. */
+    private const BANK_ACCOUNT_PAYMENT = '42';
+
     private Query $q;
     private bool $foreign;
 
@@ -181,7 +184,9 @@ final readonly class IsdocReader
 
     /**
      * Each Payment becomes one PaymentMeans; each alternate bank account one
-     * more, with only the account. The variable symbol goes into the
+     * more, with the account and code 42: ISDOC lists alternate accounts as
+     * further bank accounts the invoice may be paid to, which is what its
+     * own code 42 ("payment to bank account", the UNCL 4461 code) says. The variable symbol goes into the
      * remittance information (BT-83), where Country\Sk\VariableSymbol looks
      * first. A domestic account without IBAN is written "number/bank code",
      * the way Czech and Slovak invoices print it.
@@ -204,7 +209,7 @@ final readonly class IsdocReader
         foreach ($q->elements($this->root, 'i:PaymentMeans/i:AlternateBankAccounts/i:AlternateBankAccount') as $alternate) {
             $account = $this->account($alternate);
             if ($account !== null) {
-                $result[] = new PaymentMeans(account: $account);
+                $result[] = new PaymentMeans(code: self::BANK_ACCOUNT_PAYMENT, account: $account);
             }
         }
 
