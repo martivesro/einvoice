@@ -7,7 +7,9 @@ namespace Martive\EInvoice\Tests\Writer;
 use Brick\Math\BigDecimal;
 use Martive\EInvoice\Exception\UnwritableInvoiceException;
 use Martive\EInvoice\Format;
+use Martive\EInvoice\Model\AllowanceCharge;
 use Martive\EInvoice\Model\Attachment;
+use Martive\EInvoice\Model\BankAccount;
 use Martive\EInvoice\Model\Invoice;
 use Martive\EInvoice\Model\Party;
 use Martive\EInvoice\Model\PaymentMeans;
@@ -16,6 +18,8 @@ use Martive\EInvoice\Reader\InvoiceReader;
 use Martive\EInvoice\Reader\Ubl\UblNamespaces;
 use Martive\EInvoice\Tests\Validation\Copy;
 use Martive\EInvoice\Tests\Validation\ValidInvoices;
+use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Validator;
 use Martive\EInvoice\Writer\InvoiceWriter;
 use Martive\EInvoice\Xml\SafeXml;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -343,6 +347,84 @@ final class UblWriterTest extends TestCase
         $root = self::root($invoice);
 
         self::assertSame(['66.70'], self::texts($root, 'cac:TaxTotal/cbc:TaxAmount'));
+    }
+
+    /** @return iterable<string, array{string, ?string, string}> gross price, net price, the discount written */
+    public static function grossPricesWithoutADiscount(): iterable
+    {
+        yield 'gross equals net' => ['10.00', '10.00', '0.00'];
+        yield 'gross above net' => ['12.50', '10.00', '2.50'];
+        yield 'scales differ' => ['12.5', '10.0000', '2.5000'];
+    }
+
+    /**
+     * CII and the model may give a gross price (BT-148) without a price
+     * discount (BT-147); UBL requires cbc:Amount with cbc:BaseAmount, and
+     * EN 16931 defines net = gross - discount (PEPPOL-EN16931-R046).
+     */
+    #[DataProvider('grossPricesWithoutADiscount')]
+    public function testWritesTheDerivedDiscountForAGrossPriceWithoutOne(string $gross, string $net, string $discount): void
+    {
+        $invoice = self::withPrice(BigDecimal::of($net), new AllowanceCharge(isCharge: false, baseAmount: BigDecimal::of($gross)));
+        $root = self::root($invoice);
+
+        self::assertSame([$discount], self::texts($root, 'cac:InvoiceLine/cac:Price/cac:AllowanceCharge/cbc:Amount'));
+        self::assertSame([$gross], self::texts($root, 'cac:InvoiceLine/cac:Price/cac:AllowanceCharge/cbc:BaseAmount'));
+        $read = (new InvoiceReader())->read((new InvoiceWriter())->write($invoice))->invoice->lines[0]->priceAllowanceCharge;
+        self::assertNotNull($read);
+        self::assertSame($discount, (string) $read->amount);
+        self::assertSame([], \array_filter(
+            \iterator_to_array(Validator::default()->validate((new InvoiceReader())->read((new InvoiceWriter())->write($invoice))->invoice)),
+            static fn(Finding $f): bool => $f->ruleId === 'PEPPOL-EN16931-R046',
+        ));
+    }
+
+    public function testRefusesAGrossPriceBelowTheNetPriceWithoutADiscount(): void
+    {
+        $invoice = self::withPrice(BigDecimal::of('10.00'), new AllowanceCharge(isCharge: false, baseAmount: BigDecimal::of('9.00')));
+
+        $this->expectException(UnwritableInvoiceException::class);
+        $this->expectExceptionMessage('BT-148');
+
+        (new InvoiceWriter())->write($invoice);
+    }
+
+    public function testWritesAGivenDiscountAsItIsAndAGrossPriceWithoutANetPriceAsItIs(): void
+    {
+        $given = self::root(self::withPrice(BigDecimal::of('10.00'), new AllowanceCharge(isCharge: false, amount: BigDecimal::of('1.00'), baseAmount: BigDecimal::of('12.00'))));
+        // Inconsistent, so PEPPOL-EN16931-R046 reports it; the writer does not correct it.
+        self::assertSame(['1.00'], self::texts($given, 'cac:InvoiceLine/cac:Price/cac:AllowanceCharge/cbc:Amount'));
+
+        // Incomplete (BR-26): nothing to derive from, written as it is.
+        $incomplete = self::root(self::withPrice(null, new AllowanceCharge(isCharge: false, baseAmount: BigDecimal::of('12.00'))));
+        self::assertSame([], self::texts($incomplete, 'cac:InvoiceLine/cac:Price/cac:AllowanceCharge/cbc:Amount'));
+        self::assertSame(['12.00'], self::texts($incomplete, 'cac:InvoiceLine/cac:Price/cac:AllowanceCharge/cbc:BaseAmount'));
+    }
+
+    /**
+     * An incomplete model is written as it is, like any missing term: no
+     * line or payment means code is invented, and the validator reports
+     * what is missing (BR-16, BR-49).
+     */
+    public function testWritesAnInvoiceWithoutLinesOrPaymentMeansCodeAsItIs(): void
+    {
+        $base = ValidInvoices::domestic();
+        $invoice = Copy::with($base, ['lines' => [], 'paymentMeans' => [new PaymentMeans(account: new BankAccount('SK3112000000198742637541'))]]);
+        $root = self::root($invoice);
+
+        self::assertSame([], self::texts($root, 'cac:InvoiceLine/cbc:ID'));
+        self::assertSame([], self::texts($root, 'cac:PaymentMeans/cbc:PaymentMeansCode'));
+        self::assertSame(['SK3112000000198742637541'], self::texts($root, 'cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID'));
+        $rules = \array_map(static fn(Finding $f): string => $f->ruleId, \iterator_to_array(Validator::en16931()->validate($invoice), false));
+        self::assertContains('BR-16', $rules);
+        self::assertContains('BR-49', $rules);
+    }
+
+    private static function withPrice(?BigDecimal $net, AllowanceCharge $price): Invoice
+    {
+        $base = ValidInvoices::domestic();
+
+        return Copy::with($base, ['lines' => [Copy::with($base->lines[0], ['unitPrice' => $net, 'priceAllowanceCharge' => $price])]]);
     }
 
     public function testWritesAPayeeNameAsThePartyName(): void

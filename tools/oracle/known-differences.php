@@ -193,6 +193,14 @@ return [
         'reason' => 'As above: the CII rule has no tolerance, the UBL rule, which ours follows, one currency unit.',
     ],
     [
+        'rule' => 'PEPPOL-EN16931-R046',
+        'kind' => 'written-changed',
+        'document' => 'written-rewritten/own-variants/gross-price-without-discount',
+        'reason' => 'The variant has a gross price (BT-148) without the price discount (BT-147) that UBL requires next to it. '
+            . 'The writer writes the discount EN 16931 implies, gross - net, so the written document is complete and '
+            . 'passes R046, which the source breaks (docs/formats.md, "Writing UBL from another format").',
+    ],
+    [
         'rule' => 'BR-CO-17',
         'kind' => 'written-changed',
         'document' => $cii . 'own-variants/vat-one-unit-above',
