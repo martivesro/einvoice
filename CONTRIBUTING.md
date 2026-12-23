@@ -235,7 +235,7 @@ country with the ISO code `XX`:
 | The rules: `final readonly class XxRules implements CountryRuleSet`, `id()` returning `"xx"` (see below) | `src/Country/Xx/XxRules.php` |
 | Identifier and tax-ID helpers, builder conveniences (like `Ico`, `IcDph`, `SlovakParty`) | `src/Country/Xx/` |
 | Registration as a built-in profile | `Country\CountryProfiles::builtIn()` |
-| The messages: `en.php` and, if you can, `sk.php` and the country's language | `src/Country/Xx/translations/` (see step 3) |
+| The messages: `en.php` and every language the library ships (`cs.php`, `da.php`, `de.php`, `sk.php`) | `src/Country/Xx/translations/` (see step 3) |
 | Builder scenarios: `XxInvoices::all()`, invented invoices the builder makes with the helpers, added to `Tests\Builder\BuiltInvoices::all()` | `tests/Country/Xx/XxInvoices.php` (see step 5) |
 
 The rules implement `Country\CountryRuleSet`, not `RuleSet` directly. It is a
@@ -285,9 +285,15 @@ return [
   `Y-m-d`), a missing value as `null`, a party as `Message::of('role.seller')`.
   Never pass an English word as a value (`'seller'`, `'street name'`): it
   cannot be translated. Use one key per wording instead.
-- Add the locales you can: `sk.php`, the country's own language (`de.php`).
-  A locale file must have every key of `en.php` with the same placeholders;
-  one you leave out falls back to English.
+- Add a file for every language the library ships (`cs.php`, `da.php`,
+  `de.php`, `sk.php`; `CatalogueTest::SHIPPED`), each with every key of
+  `en.php` and the same placeholders: a shipped language must never fall
+  back to English, and the tests check it. If you cannot write one of them,
+  say so in the pull request. The country's own language, if the library
+  does not ship it yet, is a new locale: it then needs the core catalogue
+  and the labels of the HTML view too ([docs/messages.md](docs/messages.md#add-a-locale)).
+- A catalogue file is plain data: `return ['KEY' => 'template', …];` with
+  constant strings and nothing else. Any other code in it is refused.
 - The directory is found automatically; nothing to register. `CatalogueTest`
   and `MessageTranslatorTest` check keys, placeholders and that every
   violation in your test has a message key.

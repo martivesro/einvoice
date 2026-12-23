@@ -8,6 +8,59 @@ what to do about them.
 
 ## [Unreleased]
 
+### Added
+
+- Validation messages in German (`de`), Danish (`da`) and Czech (`cs`) for
+  every rule: EN 16931, Peppol, the `MRT-` checks, the shared words and
+  locations, and the Slovak, Danish and German country rules (XRechnung
+  included). German uses the terms of the German EN 16931 and XRechnung,
+  Danish those of the Danish e-invoicing guidance. The Slovak, Danish and
+  German country rules gained the languages they lacked. A test now fails
+  when any locale the library ships lacks a key or a placeholder in any
+  built-in catalogue (docs/messages.md).
+- Labels of the HTML view in German, Danish and Czech (`Render\Locale`).
+- `HtmlRenderer` shows the findings of a report in the view's language: the
+  constructor and `forLocale()` take an optional `MessageTranslator` as their
+  last argument (the built-in catalogues when left out), so an application's
+  own catalogues apply too. A finding without a translation stays English.
+- `Render\Locale::has()`: whether there is a translation for a code or its
+  language. `Catalogue::isLocale()`: whether a code has the form of a locale.
+- CLI: `--locale=CODE` for `validate` and `inspect` (messages and locations
+  of the findings, in text and JSON); `render --locale` now also translates
+  the findings. The JSON findings gained `message_key`, as in the Symfony
+  bridge's `einvoice:inspect`.
+
+### Changed
+
+- `Render\Locale::load()` and `HtmlRenderer::forLocale()` no longer throw
+  `UnknownLocaleException` for a locale without labels: like
+  `MessageTranslator`, they fall back from the locale to its language to
+  English (`de_AT` → `de` → `en`), also for a code that is not a language
+  code (no file name is built from it then). `Locale::$code` stays the code
+  given. Use `Locale::has()` if you need to know whether a translation
+  exists. `UnknownLocaleException` is now thrown only for a translation file
+  that is not one. Code that caught the exception to fall back to English
+  can drop the `try`.
+- `Catalogue::fromDirectory()` reads only the files named after a locale
+  (`en.php`, `pt_BR.php`, `de-AT.php`); other `*.php` files in the directory
+  are no longer loaded. A file named after a locale is checked before it is
+  included and must be nothing but `return ['key' => 'template', …];` with
+  constant strings (joined with `.` if you like), optionally after
+  `declare(strict_types=1);` and comments. A catalogue or label file with any
+  other code (a function call, a constant, `array()`, a variable) is refused
+  with a `MessageException` (`UnknownLocaleException` for the labels of the
+  HTML view) and is never run. Rewrite such a file as a plain array.
+- CLI: `render --locale` with a language that has no labels writes the
+  English page and a note on standard error instead of failing with exit
+  code 2; a value that is not a language code is still a usage error.
+
+### Fixed
+
+- CLI help: `convert` writes UBL or CII, not only UBL; `--country` lists
+  every built-in country (BE, DE, DK, SK), not only SK.
+- docs/cli.md said the JSON had exactly the keys of the Symfony bridge; it
+  lacked `message_key`, which is now there.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

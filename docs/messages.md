@@ -2,17 +2,19 @@
 
 Every finding has an English message, `Finding::$message`. The findings of this library's rules also carry that message as data: a key and named parameters. `Validation\Messages\MessageTranslator` uses them to say the same thing in another language.
 
-The built-in locales, by rule set:
+The built-in locales are English (`en`), Czech (`cs`), Danish (`da`), German (`de`) and Slovak (`sk`), each for every rule:
 
-| Rules | Catalogue | Locales |
-|---|---|---|
-| EN 16931, Peppol BIS Billing 3.0, `MRT-` checks, shared words and locations | `src/Validation/Messages/translations/` | `en`, `sk` |
-| Slovakia (SK-R-*) | `src/Country/Sk/translations/` | `en`, `sk` |
-| Denmark (DK-R-*) | `src/Country/Dk/translations/` | `en`, `da`, `sk` |
-| Germany (DE-R-*, and the XRechnung rules BR-DE-*, BR-TMP-*, BR-DEX-*; the Peppol rules XRechnung adopts use the core messages) | `src/Country/De/translations/` | `en`, `de`, `sk` |
-| Belgium | none: the profile has no rules | |
+| Rules | Catalogue |
+|---|---|
+| EN 16931, Peppol BIS Billing 3.0, `MRT-` checks, shared words and locations | `src/Validation/Messages/translations/` |
+| Slovakia (SK-R-*) | `src/Country/Sk/translations/` |
+| Denmark (DK-R-*) | `src/Country/Dk/translations/` |
+| Germany (DE-R-*, and the XRechnung rules BR-DE-*, BR-TMP-*, BR-DEX-*; the Peppol rules XRechnung adopts use the core messages) | `src/Country/De/translations/` |
+| Belgium | none: the profile has no rules |
 
-So Slovak covers every rule. In Danish or German, only that country's rules are translated; the EN 16931 and Peppol messages, the shared words and the locations stay English until someone contributes `da.php` or `de.php` for the core catalogue ([Add a locale](#add-a-locale)).
+A locale the library ships is complete in every one of these directories: a test fails when a message, a word or a location of a shipped language would fall back to English.
+
+The terms follow the language's own EN 16931 vocabulary. German uses the names of the German EN 16931 and XRechnung (KoSIT): Rechnungsnummer, Verkäufer, Käufer, Umsatzsteuer, Aufschlüsselung der Umsatzsteuer, Fälliger Zahlungsbetrag. Danish uses the terms of the Danish e-invoicing guidance (OIOUBL and Peppol BIS through Nemhandel): sælger, køber, moms, fakturalinje. Czech uses the terms of the Czech VAT act and invoicing practice: dodavatel, odběratel, DPH, rekapitulace DPH. Each catalogue's header comment lists its terms.
 
 ```php
 use Martive\EInvoice\Validation\Messages\MessageTranslator;
@@ -32,6 +34,8 @@ foreach ($report as $finding) {
 
 A locale is written `sk`, `sk_SK`, `sk-SK` or `SK`. A regional locale uses its own catalogue when one exists, else the language's. **Anything without a translation stays English**: a locale with no catalogue, a key the locale lacks, a word inside a message, and the plain-string findings of rule sets that do not use catalogues. Nothing throws because a translation is missing.
 
+The HTML view does the same: `Render\Locale::load()` and `HtmlRenderer::forLocale()` take the locale as given, then its language, then English (`de_AT` → `de` → `en`), and never throw for a locale they have no labels for (`Locale::has()` tells whether there are any). The view shows the findings of a report in its language with a `MessageTranslator`: `HtmlRenderer::forLocale('de', $translator)` uses yours, with your catalogues, else the built-in one. The only exception either throws is for a translation file that is not one (see below), a programming error.
+
 ## What a finding carries
 
 ```php
@@ -46,7 +50,7 @@ $finding->parameters;  // ["total" => "865.51", "net" => "730.00", "vat" => "135
 
 ## Catalogues
 
-A catalogue is a directory with one plain PHP file per locale, each returning `key => template`:
+A catalogue is a directory with one plain PHP file per locale, named after the locale (`en.php`, `sk.php`, `pt_br.php`), each returning `key => template`:
 
 ```php
 // src/Validation/Messages/translations/sk.php
@@ -56,6 +60,8 @@ return [
     // …
 ];
 ```
+
+**A catalogue file is data, not code.** `Catalogue::fromDirectory()` reads only the files whose name is a locale (two or three letters, optionally a region or script: `de`, `pt_BR`, `de-AT`); any other file in the directory (`helpers.php`, `en.php.dist`) is not read at all. Before a file is included, its PHP tokens are checked: nothing but an opening tag, an optional `declare(strict_types=1);`, comments, and `return [ 'key' => 'template', … ];` with constant strings (joined with `.` if you like). A file named like a locale that holds anything else (a function call, a variable, a second statement) is refused with a `MessageException` naming the file, and is never run. The labels of the HTML view (`Render\Locale`) are read the same way.
 
 A template is a sentence with named placeholders in braces, `{total}`. That is all the syntax there is: no plural forms, no ICU, no `ext-intl`. Placeholders may appear in any order and any number of times, except in the `location.*` templates, where each appears once.
 
@@ -75,19 +81,22 @@ Lower-case keys are not rules: `missing`, `none`, `unknown-country` and `role.*`
 `tests/Validation/Messages` fails when:
 
 - a locale of a built-in directory lacks a key of its `en.php`, or has one `en.php` does not;
+- a locale the library ships (one that any built-in directory has) has no complete file in some built-in directory;
 - a translated template does not use exactly the placeholders of the English one, or has a stray brace;
 - two built-in directories define the same key;
 - a rule uses a key that is not in `en.php` (literal keys are found in the source; every rule is also run by the rule tests, where an unknown key throws);
-- any finding of the rule tests, our fixtures, the oracle variants or the built invoices has no key, renders an English text other than its message, or has no Slovak template for its message, a word in it or its location;
+- any finding of the rule tests, our fixtures, the oracle variants or the built invoices has no key, renders an English text other than its message, or has no template in a shipped language for its message, a word in it or its location;
+- a built-in translation file is not of the shape described above;
 - the English text of any of those findings changes. `english-messages.txt` was written before the messages moved into catalogues; it pins rule, severity, term, location and message of 885 findings. Change an English message on purpose by running `EINVOICE_WRITE_MESSAGES=1 vendor/bin/phpunit --filter EnglishMessagesTest` and reviewing the diff.
 
 ## Add a locale
 
 1. Copy `src/Validation/Messages/translations/en.php` to `<locale>.php` in the same directory (lower case, `de.php`, `pt_br.php`), and translate every template. Keep rule IDs, `BT-`/`BG-` references, codes and the placeholders exactly as they are.
-2. Do the same in every `src/Country/<Xx>/translations/` directory you can, or leave a country out: its messages then stay English in your locale. A locale file that exists must be complete.
-3. Write sentences that work for every value a placeholder can take. A value the document lacks is the `missing` word (`chýba` in Slovak), so the Slovak catalogue says `v doklade {total}`, which reads well both as `v doklade 865.51` and `v doklade chýba`. Numbers like `{count}` or `{decimals}` can be any number, so avoid wording that needs a plural form.
-4. Use the terms accountants in that language use, and the same term for the same business term in every message. The Slovak catalogue lists its terms in its header comment.
-5. `vendor/bin/phpunit --filter Messages` tells you which keys or placeholders are wrong.
+2. Do the same in every `src/Country/<Xx>/translations/` directory. A locale the library ships must be complete everywhere, so that no rule's message falls back to English; the tests check it. (In an application's own catalogue, added with `with()`, a partial locale is fine: what it lacks stays English.)
+3. Add `src/Render/translations/<locale>.php` for the labels of the HTML view (`en.php` there lists the keys and formats), and add the locale to `CatalogueTest::SHIPPED`.
+4. Write sentences that work for every value a placeholder can take. A value the document lacks is the `missing` word (`chýba` in Slovak), so the Slovak catalogue says `v doklade {total}`, which reads well both as `v doklade 865.51` and `v doklade chýba`. Numbers like `{count}` or `{decimals}` can be any number, so avoid wording that needs a plural form.
+5. Use the terms accountants in that language use, and the same term for the same business term in every message. The Slovak catalogue lists its terms in its header comment.
+6. `vendor/bin/phpunit --filter 'Messages|Locale'` tells you which keys or placeholders are wrong.
 
 ## A country profile's messages
 
@@ -113,7 +122,7 @@ return [
 - Pass a value that may be missing as `null` (it becomes the `missing` word), and a party as `Message::of('role.seller')`. Do not pass English words as parameters (`'seller'`, `'street name'`): they cannot be translated. Use a key per wording instead.
 - Locations come from `Validation\Support\Locations`, so they are translated as well.
 - Keys must not repeat a key of another directory; `CatalogueTest` checks it.
-- A locale file in your directory must have every key of your `en.php`. A Slovak file is welcome but not required; without one, Slovak users get the profile's messages in English.
+- A locale file in your directory must have every key of your `en.php`, and a built-in profile ships every language the library ships (`cs`, `da`, `de`, `sk`), so that no message of a shipped language falls back to English; the tests check both. A file for a language the library does not ship yet makes it a shipped language, which then needs the core catalogue too ([Add a locale](#add-a-locale)).
 
 ### A profile outside this library
 
