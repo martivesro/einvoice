@@ -12,9 +12,9 @@ use PHPUnit\Framework\TestCase;
 
 final class LocaleTest extends TestCase
 {
-    public function testShipsEnglishAndSlovak(): void
+    public function testShipsTheLanguagesOfTheMessages(): void
     {
-        self::assertSame(['en', 'sk'], Locale::available());
+        self::assertSame(['cs', 'da', 'de', 'en', 'sk'], Locale::available());
     }
 
     public function testEveryLanguageHasEveryEnglishKey(): void
@@ -72,36 +72,50 @@ final class LocaleTest extends TestCase
 
     public function testLoadsALanguageFromADirectoryOfYourOwn(): void
     {
-        $directory = \sys_get_temp_dir() . '/einvoice-locale-' . \bin2hex(\random_bytes(6));
-        \mkdir($directory);
+        $directory = self::directory();
 
         try {
-            \file_put_contents($directory . '/de.php', "<?php return ['document.invoice' => 'Rechnung', '@decimal' => ',', '@thousands' => '.'];");
-            $locale = Locale::load('de', $directory);
+            \file_put_contents($directory . '/fi.php', "<?php return ['document.invoice' => 'Lasku', '@decimal' => ',', '@thousands' => ' '];");
+            $locale = Locale::load('fi', $directory);
 
-            self::assertSame('Rechnung', $locale->text('document.invoice'));
-            self::assertSame('1.234,50', $locale->number(BigDecimal::of('1234.50')));
+            self::assertSame('Lasku', $locale->text('document.invoice'));
+            self::assertSame('1 234,50', $locale->number(BigDecimal::of('1234.50')));
             self::assertSame('Credit note', $locale->text('document.credit_note'));
-            self::assertSame(['de', 'en', 'sk'], Locale::available($directory));
+            self::assertSame(['cs', 'da', 'de', 'en', 'fi', 'sk'], Locale::available($directory));
             self::assertSame('Faktúra', Locale::load('sk', $directory)->text('document.invoice'));
+            self::assertTrue(Locale::has('fi_FI', $directory));
+            self::assertFalse(Locale::has('fi'));
 
             \file_put_contents($directory . '/bad.php', '<?php return "x";');
             \file_put_contents($directory . '/ba.php', '<?php return [1 => 2];');
             $this->expectException(UnknownLocaleException::class);
             Locale::load('ba', $directory);
         } finally {
-            $files = \glob($directory . '/*');
-            foreach ($files === false ? [] : $files as $file) {
-                \unlink($file);
-            }
-            \rmdir($directory);
+            self::remove($directory);
+        }
+    }
+
+    public function testRefusesALanguageFileThatRunsCodeWithoutRunningIt(): void
+    {
+        $directory = self::directory();
+
+        try {
+            \file_put_contents($directory . '/fi.php', '<?php file_put_contents(__DIR__ . "/ran", "x"); return [];');
+            Locale::load('fi', $directory);
+            self::fail('The file was loaded.');
+        } catch (UnknownLocaleException $e) {
+            self::assertStringContainsString('not a translation file', $e->getMessage());
+        } finally {
+            self::assertFileDoesNotExist($directory . '/ran');
+            self::remove($directory);
         }
     }
 
     /** @return iterable<string, array{string}> */
-    public static function badCodes(): iterable
+    public static function codesWithoutATranslation(): iterable
     {
-        yield 'unknown' => ['de'];
+        yield 'a language without a file' => ['fi'];
+        yield 'a region of it' => ['fi_FI'];
         yield 'a path' => ['../../etc/passwd'];
         yield 'a dot path' => ['en/../sk'];
         yield 'a NUL byte' => ["en\0"];
@@ -109,12 +123,56 @@ final class LocaleTest extends TestCase
         yield 'a stream wrapper' => ['php://filter'];
     }
 
-    #[DataProvider('badCodes')]
-    public function testRefusesCodesItHasNoFileFor(string $code): void
+    /**
+     * As MessageTranslator does for findings: a code without a translation
+     * is English, and a code that is not a language code is never used to
+     * build a file name.
+     */
+    #[DataProvider('codesWithoutATranslation')]
+    public function testFallsBackToEnglishForACodeWithoutATranslation(string $code): void
     {
-        $this->expectException(UnknownLocaleException::class);
+        $locale = Locale::load($code);
 
-        Locale::load($code);
+        self::assertFalse(Locale::has($code));
+        self::assertSame($code, $locale->code);
+        self::assertSame('Invoice', $locale->text('document.invoice'));
+        self::assertSame('en', $locale->htmlLang());
+        self::assertSame('1,234.50', $locale->number(BigDecimal::of('1234.50')));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function regionalCodes(): iterable
+    {
+        yield 'German in Austria' => ['de_AT', 'de'];
+        yield 'with a dash' => ['de-AT', 'de'];
+        yield 'upper case' => ['DE', 'de'];
+        yield 'Danish in Greenland' => ['da_GL', 'da'];
+        yield 'Czech' => ['cs_CZ', 'cs'];
+    }
+
+    #[DataProvider('regionalCodes')]
+    public function testFallsBackFromARegionToTheLanguageItShips(string $code, string $language): void
+    {
+        self::assertTrue(Locale::has($code));
+        self::assertSame($language, Locale::load($code)->htmlLang());
+        self::assertSame($code, Locale::load($code)->code);
+    }
+
+    private static function directory(): string
+    {
+        $directory = \sys_get_temp_dir() . '/einvoice-locale-' . \bin2hex(\random_bytes(6));
+        \mkdir($directory);
+
+        return $directory;
+    }
+
+    private static function remove(string $directory): void
+    {
+        $files = \glob($directory . '/*');
+        foreach ($files === false ? [] : $files as $file) {
+            \unlink($file);
+        }
+        \rmdir($directory);
     }
 
     /** @return list<string> */

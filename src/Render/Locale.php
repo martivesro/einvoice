@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Martive\EInvoice\Render;
 
 use Brick\Math\BigDecimal;
+use Martive\EInvoice\Validation\Messages\Catalogue;
+use Martive\EInvoice\Validation\Messages\TranslationFile;
 
 /**
  * Labels and number and date formats for one language of the HTML view.
@@ -12,14 +14,15 @@ use Brick\Math\BigDecimal;
  * Each language is a PHP file returning an array of strings, in
  * src/Render/translations or a directory of your own (see en.php there for
  * the keys). A key missing from a language falls back to English, so a new
- * label never breaks an older translation. Formatting is done here, without
+ * label never breaks an older translation, and a language without a file is
+ * English. A file must be nothing but `return ['key' => 'label', …];` with
+ * constant strings; it is checked before it is included, so no other code in
+ * a translation directory runs (see docs/messages.md). Formatting is done here, without
  * ext-intl, so the output is the same on every system.
  */
 final readonly class Locale
 {
     public const DEFAULT = 'en';
-
-    private const CODE_PATTERN = '/^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})?$/';
 
     /**
      * @param array<string, string> $messages
@@ -32,36 +35,32 @@ final readonly class Locale
     ) {}
 
     /**
-     * Loads a language by its code ("en", "sk", or a regional "sk-SK", which
-     * falls back to "sk"). A directory of your own is searched first, then
-     * the built-in translations.
+     * Loads a language by its code: "en", "sk", a regional "sk-SK" or
+     * "sk_SK", which falls back to "sk", and any code without a translation
+     * falls back to English ("de_AT" → "de" → "en"), the way
+     * MessageTranslator treats findings. A directory of your own is searched
+     * first, then the built-in translations. Use has() to tell whether a
+     * translation exists.
      *
-     * @throws UnknownLocaleException no file for the code, or the file does not return labels
+     * $code is kept as given, also when the labels fall back to English.
+     *
+     * @throws UnknownLocaleException a translation file for the code exists but is not a translation file
      */
     public static function load(string $code, ?string $directory = null): self
     {
-        if (\preg_match(self::CODE_PATTERN, $code) !== 1) {
-            throw new UnknownLocaleException(\sprintf('"%s" is not a language code such as "en" or "sk".', self::printable($code)));
-        }
-        $candidates = [$code];
-        $primary = \strtolower(\explode('-', \str_replace('_', '-', $code))[0]);
-        if ($primary !== $code) {
-            $candidates[] = $primary;
-        }
-        foreach ($candidates as $candidate) {
-            foreach ($directory === null ? [self::builtInDirectory()] : [$directory, self::builtInDirectory()] as $dir) {
-                $file = $dir . \DIRECTORY_SEPARATOR . $candidate . '.php';
-                if (\is_file($file)) {
-                    return self::fromArray($code, self::readFile($file));
-                }
-            }
-        }
+        $file = self::file($code, $directory);
 
-        throw new UnknownLocaleException(\sprintf(
-            'No translation for "%s"; available: %s.',
-            $code,
-            \implode(', ', self::available($directory)),
-        ));
+        return $file === null ? self::fromArray($code, self::english()) : self::fromArray($code, self::readFile($file));
+    }
+
+    /**
+     * Whether there is a translation for the code or its language (in the
+     * directory of your own or the built-in ones); when there is none,
+     * load() gives English.
+     */
+    public static function has(string $code, ?string $directory = null): bool
+    {
+        return self::file($code, $directory) !== null;
     }
 
     /**
@@ -86,7 +85,7 @@ final readonly class Locale
             $files = \glob($dir . \DIRECTORY_SEPARATOR . '*.php');
             foreach ($files === false ? [] : $files as $file) {
                 $code = \basename($file, '.php');
-                if (\preg_match(self::CODE_PATTERN, $code) === 1) {
+                if (Catalogue::isLocale($code)) {
                     $codes[$code] = true;
                 }
             }
@@ -152,6 +151,31 @@ final readonly class Locale
         return $date->format($this->text('@date'));
     }
 
+    /**
+     * The file for a code: the code as given, then normalised ("sk_sk"),
+     * then its language, each in the directory of your own and then the
+     * built-in one. Null when there is none, or the code is not a language
+     * code (no file name is ever built from it then).
+     */
+    private static function file(string $code, ?string $directory): ?string
+    {
+        if (!Catalogue::isLocale($code)) {
+            return null;
+        }
+        $normalised = Catalogue::normalise($code);
+        $candidates = \array_unique([$code, $normalised, \explode('_', $normalised)[0]]);
+        foreach ($candidates as $candidate) {
+            foreach ($directory === null ? [self::builtInDirectory()] : [$directory, self::builtInDirectory()] as $dir) {
+                $file = $dir . \DIRECTORY_SEPARATOR . $candidate . '.php';
+                if (\is_file($file)) {
+                    return $file;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static function builtInDirectory(): string
     {
         return __DIR__ . \DIRECTORY_SEPARATOR . 'translations';
@@ -166,23 +190,10 @@ final readonly class Locale
     /** @return array<string, string> */
     private static function readFile(string $file): array
     {
-        $messages = (static fn(string $path): mixed => require $path)($file);
-        if (!\is_array($messages)) {
-            throw new UnknownLocaleException(\sprintf('The translation file "%s" does not return an array.', $file));
+        try {
+            return TranslationFile::read($file);
+        } catch (\UnexpectedValueException $e) {
+            throw new UnknownLocaleException('The translation file ' . $e->getMessage(), 0, $e);
         }
-        $valid = [];
-        foreach ($messages as $key => $value) {
-            if (!\is_string($key) || !\is_string($value)) {
-                throw new UnknownLocaleException(\sprintf('The translation file "%s" holds an entry that is not a string.', $file));
-            }
-            $valid[$key] = $value;
-        }
-
-        return $valid;
-    }
-
-    private static function printable(string $value): string
-    {
-        return \substr(\preg_replace('/[^\x20-\x7E]/', '?', $value) ?? '', 0, 40);
     }
 }
