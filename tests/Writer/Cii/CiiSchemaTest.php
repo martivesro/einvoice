@@ -6,10 +6,7 @@ namespace Martive\EInvoice\Tests\Writer\Cii;
 
 use Martive\EInvoice\Format;
 use Martive\EInvoice\Model\Invoice;
-use Martive\EInvoice\Reader\InvoiceReader;
-use Martive\EInvoice\Tests\Builder\BuiltInvoices;
-use Martive\EInvoice\Tests\Validation\ValidInvoices;
-use Martive\EInvoice\Tests\Writer\Samples;
+use Martive\EInvoice\Tests\Writer\WrittenSources;
 use Martive\EInvoice\Writer\InvoiceWriter;
 use Martive\EInvoice\Xml\SafeXml;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,38 +24,16 @@ use PHPUnit\Framework\TestCase;
 final class CiiSchemaTest extends TestCase
 {
     private const SCHEMA = __DIR__ . '/../../../build/cii-d16b/data/standard/CrossIndustryInvoice_100pD16B.xsd';
-    private const FIXTURES = __DIR__ . '/../../fixtures';
 
-    /** @return iterable<string, array{Invoice}> */
+    /**
+     * Every input format (WrittenSources), and each invoice also after a trip
+     * through UBL.
+     *
+     * @return iterable<string, array{Invoice}>
+     */
     public static function invoices(): iterable
     {
-        yield 'invoice with every term' => [CiiSamples::everyTerm(creditNote: false)];
-        yield 'credit note with every term' => [CiiSamples::everyTerm(creditNote: true)];
-        yield 'UBL every-term invoice' => [Samples::everyTerm(creditNote: false)];
-        yield 'domestic sample' => [ValidInvoices::domestic()];
-        foreach (ValidInvoices::categories() as $name => [$category]) {
-            yield $name => [ValidInvoices::inCategory($category)];
-        }
-        foreach (BuiltInvoices::all() as $name => $invoice) {
-            yield 'built: ' . $name => [$invoice];
-        }
-        $files = [
-            ...self::files('/*.xml'),
-            ...self::files('/official/*.xml'),
-            ...self::files('/official/cii/*.xml'),
-            ...self::files('/official/pdf/*.pdf'),
-        ];
-        foreach ($files as $file) {
-            yield 'rewritten ' . \basename($file) => [(new InvoiceReader())->read((string) \file_get_contents($file))->invoice];
-        }
-    }
-
-    /** @return list<string> */
-    private static function files(string $pattern): array
-    {
-        $files = \glob(self::FIXTURES . $pattern);
-
-        return $files === false ? [] : $files;
+        return WrittenSources::withTripThrough(Format::UblInvoice);
     }
 
     #[DataProvider('invoices')]
