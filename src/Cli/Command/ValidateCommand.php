@@ -39,7 +39,7 @@ final class ValidateCommand implements Command
             Options:
               --json                   print JSON: {"valid": ..., "files": [...]}
 
-            TXT . Support::VALIDATION_HELP . Support::READ_HELP . <<<'TXT'
+            TXT . Support::localeHelp('the messages') . Support::VALIDATION_HELP . Support::READ_HELP . <<<'TXT'
 
             Exit codes: 0 every file valid, 1 a file invalid (see --fail-on),
             2 usage error or a file that cannot be read (wins over 1).
@@ -49,7 +49,7 @@ final class ValidateCommand implements Command
 
     public function options(): array
     {
-        return ['json' => false] + Support::VALIDATION_OPTIONS + Support::READ_OPTIONS;
+        return ['json' => false] + Support::LOCALE_OPTION + Support::VALIDATION_OPTIONS + Support::READ_OPTIONS;
     }
 
     public function run(Arguments $arguments, Console $console): int
@@ -63,6 +63,7 @@ final class ValidateCommand implements Command
         $validator = Support::validator($arguments);
         $arguments->choice('fail-on', Support::FAIL_ON, 'fatal'); // a wrong value is a usage error before any file is read
         $json = $arguments->flag('json');
+        $locale = Support::locale($arguments, $console);
 
         $exit = Application::EXIT_OK;
         $files = [];
@@ -87,7 +88,7 @@ final class ValidateCommand implements Command
                 'file' => $name,
                 'format' => $result->format->value,
                 'number' => $result->invoice->number,
-                'validation' => Support::validation($report),
+                'validation' => Support::validation($report, $locale),
             ];
             if (!$json) {
                 $verdict = $report->isValid() ? $console->colour('valid', 'green') : $console->colour('invalid', 'red');
@@ -99,7 +100,7 @@ final class ValidateCommand implements Command
                     \count($report->warnings()),
                     \count($report->warnings()) === 1 ? '' : 's',
                 ));
-                Support::printReport($report, $console, '  ');
+                Support::printReport($report, $console, '  ', $locale);
             }
         }
 

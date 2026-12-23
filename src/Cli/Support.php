@@ -9,8 +9,11 @@ use Martive\EInvoice\Exception\EInvoiceException;
 use Martive\EInvoice\Reader\InvoiceReader;
 use Martive\EInvoice\Reader\Pdf\EmbeddedXmlExtractor;
 use Martive\EInvoice\Reader\ReadResult;
+use Martive\EInvoice\Render\Locale;
 use Martive\EInvoice\Validation\Extra\SanityRules;
 use Martive\EInvoice\Validation\Finding;
+use Martive\EInvoice\Validation\Messages\Catalogue;
+use Martive\EInvoice\Validation\Messages\MessageTranslator;
 use Martive\EInvoice\Validation\Peppol\PeppolRules;
 use Martive\EInvoice\Validation\Severity;
 use Martive\EInvoice\Validation\ValidationReport;
@@ -32,6 +35,9 @@ final class Support
     /** @var array<string, bool> */
     public const VALIDATION_OPTIONS = ['preset' => true, 'country' => true, 'sanity' => false, 'fail-on' => true];
 
+    /** @var array<string, bool> */
+    public const LOCALE_OPTION = ['locale' => true];
+
     public const PRESETS = ['peppol', 'en16931'];
 
     public const FAIL_ON = ['fatal', 'warning'];
@@ -46,7 +52,7 @@ final class Support
           --preset=NAME            peppol (default): EN 16931, Peppol BIS Billing 3.0 and the
                                    rules of the seller's country; en16931: EN 16931 only
           --country=CODE           run this country's rules whatever the seller's country
-                                   (SK), or none
+                                   (BE, DE, DK, SK), or none
           --sanity                 add the library's own plausibility checks (MRT-, warnings)
           --fail-on=LEVEL          fatal (default): fail on a fatal finding;
                                    warning: fail on any finding
@@ -54,6 +60,55 @@ final class Support
         TXT;
 
     private function __construct() {}
+
+    /** The help line of --locale, listing the languages of the messages. */
+    public static function localeHelp(string $what): string
+    {
+        return \sprintf("  --locale=CODE            language of %s (default en):\n%s%s\n", $what, \str_repeat(' ', 27), \implode(', ', self::locales()));
+    }
+
+    /**
+     * The languages there are messages for: the built-in catalogues and the
+     * labels of the HTML view.
+     *
+     * @return list<string>
+     */
+    public static function locales(): array
+    {
+        $locales = \array_values(\array_unique([...Catalogue::builtIn()->locales(), ...Locale::available()]));
+        \sort($locales);
+
+        return $locales;
+    }
+
+    /**
+     * The value of --locale, "en" without it. A language with no translation
+     * is not an error, as in the library: the output is English (with a note
+     * on standard error), and a regional code uses its language ("de_AT" is
+     * "de"). Only a value that is not a language code at all is refused.
+     *
+     * @throws CliException
+     */
+    public static function locale(Arguments $arguments, Console $console): string
+    {
+        $code = $arguments->value('locale');
+        if ($code === null) {
+            return Locale::DEFAULT;
+        }
+        if (!Catalogue::isLocale($code)) {
+            throw CliException::usage(\sprintf('"%s" is not a language code such as "en", "de" or "sk_SK".', Console::printable($code)));
+        }
+        $language = \explode('_', Catalogue::normalise($code))[0];
+        if (!\in_array($language, self::locales(), true)) {
+            $console->err($console->errColour('einvoice: ', 'yellow') . \sprintf(
+                'no translation for "%s", so the output is in English; available: %s.',
+                Console::printable($code),
+                \implode(', ', self::locales()),
+            ));
+        }
+
+        return $code;
+    }
 
     /** @throws CliException */
     public static function reader(Arguments $arguments): InvoiceReader
@@ -173,12 +228,16 @@ final class Support
     }
 
     /**
-     * The "validation" object of the bridge's JSON.
+     * The "validation" object of the bridge's JSON: message and location in
+     * the locale (English where there is no translation), and the message key
+     * for translating it yourself (null for a finding without one).
      *
      * @return array{valid: bool, fatal_count: int, warning_count: int, findings: list<array<string, ?string>>}
      */
-    public static function validation(ValidationReport $report): array
+    public static function validation(ValidationReport $report, string $locale = Locale::DEFAULT): array
     {
+        $translator = new MessageTranslator();
+
         return [
             'valid' => $report->isValid(),
             'fatal_count' => \count($report->fatals()),
@@ -186,9 +245,10 @@ final class Support
             'findings' => \array_map(static fn(Finding $finding): array => [
                 'rule_id' => $finding->ruleId,
                 'severity' => $finding->severity->value,
-                'message' => $finding->message,
+                'message' => $translator->translate($finding, $locale),
                 'term' => $finding->term,
-                'location' => $finding->location,
+                'location' => $translator->translateLocation($finding->location, $locale),
+                'message_key' => $finding->messageKey,
             ], $report->findings),
         ];
     }
@@ -223,9 +283,10 @@ final class Support
         }
     }
 
-    /** Findings grouped by severity, then the verdict. */
-    public static function printReport(ValidationReport $report, Console $console, string $indent = ''): void
+    /** Findings grouped by severity, their messages and locations in the locale (English where there is no translation). */
+    public static function printReport(ValidationReport $report, Console $console, string $indent = '', string $locale = Locale::DEFAULT): void
     {
+        $translator = new MessageTranslator();
         foreach ([Severity::Fatal, Severity::Warning] as $severity) {
             $findings = $severity === Severity::Fatal ? $report->fatals() : $report->warnings();
             if ($findings === []) {
@@ -234,7 +295,7 @@ final class Support
             $heading = \sprintf('%s (%d)', $severity === Severity::Fatal ? 'Fatal' : 'Warnings', \count($findings));
             $console->out($indent . $console->colour($heading, $severity === Severity::Fatal ? 'red' : 'yellow'));
             foreach ($findings as $finding) {
-                $console->out($indent . ' * ' . Console::printable((string) $finding));
+                $console->out($indent . ' * ' . Console::printable($translator->describe($finding, $locale)));
             }
         }
     }

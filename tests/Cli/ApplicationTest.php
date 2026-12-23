@@ -6,8 +6,12 @@ namespace Martive\EInvoice\Tests\Cli;
 
 use Martive\EInvoice\Cli\Application;
 use Martive\EInvoice\Cli\Console;
+use Martive\EInvoice\Country\CountryProfiles;
 use Martive\EInvoice\Reader\InvoiceReader;
+use Martive\EInvoice\Render\Html;
 use Martive\EInvoice\Tests\Reader\Pdf\PdfBuilder;
+use Martive\EInvoice\Validation\Messages\MessageTranslator;
+use Martive\EInvoice\Validation\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -63,7 +67,11 @@ final class ApplicationTest extends TestCase
         self::assertStringContainsString('Usage: einvoice convert', self::cli(['convert', '--help'])[1]);
         self::assertStringContainsString('Usage: einvoice render', self::cli(['render', '-h'])[1]);
         self::assertStringContainsString('--to=FORMAT', self::cli(['convert', '--help'])[1]);
-        self::assertStringContainsString('en, sk', self::cli(['render', '--help'])[1]);
+        self::assertStringContainsString('Convert an invoice to UBL or CII', $out);
+        foreach (['render', 'validate', 'inspect'] as $command) {
+            self::assertStringContainsString('cs, da, de, en, sk', self::cli([$command, '--help'])[1], $command);
+        }
+        self::assertStringContainsString('(' . \implode(', ', self::sorted(CountryProfiles::builtIn()->countryCodes())) . '), or none', self::cli(['validate', '--help'])[1]);
     }
 
     /** @return iterable<string, array{list<string>, string}> */
@@ -83,9 +91,9 @@ final class ApplicationTest extends TestCase
         yield 'unknown country' => [['validate', '--country=XX', 'x.xml'], 'No country profile for "XX"; available: SK, '];
         yield 'bad size' => [['inspect', '--max-bytes=12abc', 'x.xml'], 'positive whole number'];
         yield 'zero size' => [['inspect', '--max-bytes=0', 'x.xml'], 'positive whole number'];
-        yield 'unknown locale' => [['render', '--locale=de', self::FIXTURES . '/sk-invoice.xml'], 'No translation for "de"'];
-        yield 'locale path' => [['render', '--locale=../../x', self::FIXTURES . '/sk-invoice.xml'], 'not a language code'];
         yield 'stdin twice' => [['validate', '-', '-'], 'only once'];
+        yield 'locale path' => [['render', '--locale=../../x', self::FIXTURES . '/sk-invoice.xml'], 'not a language code'];
+        yield 'locale with a NUL byte' => [['validate', "--locale=de\0", self::FIXTURES . '/sk-invoice.xml'], 'not a language code'];
     }
 
     /** @param list<string> $arguments */
@@ -144,7 +152,7 @@ final class ApplicationTest extends TestCase
         self::assertFalse($validation['valid']);
         self::assertIsArray($validation['findings']);
         self::assertIsArray($validation['findings'][0]);
-        self::assertSame(['rule_id', 'severity', 'message', 'term', 'location'], \array_keys($validation['findings'][0]));
+        self::assertSame(['rule_id', 'severity', 'message', 'term', 'location', 'message_key'], \array_keys($validation['findings'][0]));
     }
 
     public function testInspectReadsStandardInput(): void
@@ -409,6 +417,80 @@ final class ApplicationTest extends TestCase
         self::assertStringContainsString('ei-validation ei-invalid', $out);
     }
 
+    public function testPrintsTheFindingsInTheLocale(): void
+    {
+        $broken = $this->file('broken.xml', self::broken());
+        $translator = new MessageTranslator();
+        $report = Validator::default()->validate((new InvoiceReader())->read(self::broken())->invoice);
+        self::assertGreaterThan(0, \count($report));
+
+        foreach (['sk', 'de', 'da_DK', 'cs-CZ'] as $locale) {
+            [$exit, $out, $err] = self::cli(['validate', '--locale=' . $locale, $broken]);
+            self::assertSame(1, $exit, $locale);
+            self::assertSame('', $err, $locale);
+            foreach ($report as $finding) {
+                self::assertStringContainsString(' * ' . $translator->describe($finding, $locale) . "\n", $out, $locale);
+                self::assertStringNotContainsString($finding->message, $out, $locale);
+            }
+
+            [$exit, $out] = self::cli(['inspect', '--validate', '--locale', $locale, $broken]);
+            self::assertSame(1, $exit, $locale);
+            self::assertStringContainsString(' * ' . $translator->describe($report->findings[0], $locale) . "\n", $out, $locale);
+
+            [$exit, $out] = self::cli(['render', '--validate', '--locale=' . $locale, $broken]);
+            self::assertSame(0, $exit, $locale);
+            self::assertStringContainsString(Html::text($translator->translate($report->findings[0], $locale)), $out, $locale);
+        }
+
+        foreach ([['validate', '--json', '--locale=de', $broken], ['inspect', '--json', '--validate', '--locale=de', $broken]] as $arguments) {
+            [, $out] = self::cli($arguments);
+            $json = self::decode($out);
+            if ($arguments[0] === 'validate') {
+                self::assertIsArray($json['files']);
+                self::assertIsArray($json['files'][0]);
+                $json = $json['files'][0];
+            }
+            $validation = $json['validation'];
+            self::assertIsArray($validation);
+            self::assertIsArray($validation['findings']);
+            self::assertSame([
+                'rule_id' => $report->findings[0]->ruleId,
+                'severity' => 'fatal',
+                'message' => $translator->translate($report->findings[0], 'de'),
+                'term' => $report->findings[0]->term,
+                'location' => $translator->translateLocation($report->findings[0]->location, 'de'),
+                'message_key' => $report->findings[0]->messageKey,
+            ], $validation['findings'][0], $arguments[0]);
+        }
+    }
+
+    /** @return iterable<string, array{list<string>}> */
+    public static function localesWithoutATranslation(): iterable
+    {
+        yield 'render, a language' => [['render', '--locale=fi', self::FIXTURES . '/sk-invoice.xml']];
+        yield 'validate' => [['validate', '--locale=fi_FI', self::FIXTURES . '/sk-invoice.xml']];
+        yield 'inspect' => [['inspect', '--validate', '--locale=xx', self::FIXTURES . '/sk-invoice.xml']];
+    }
+
+    /**
+     * As in the library, a language without a translation is not an error:
+     * the output is English, and standard error says so.
+     *
+     * @param list<string> $arguments
+     */
+    #[DataProvider('localesWithoutATranslation')]
+    public function testFallsBackToEnglishForALocaleWithoutATranslation(array $arguments): void
+    {
+        [$exit, $out, $err] = self::cli($arguments);
+
+        self::assertSame(0, $exit, $err);
+        self::assertNotSame('', $out);
+        self::assertStringContainsString('so the output is in English; available: cs, da, de, en, sk.', $err);
+        if ($arguments[0] === 'render') {
+            self::assertStringContainsString('<title>Invoice FV-2026/000123</title>', $out);
+        }
+    }
+
     // ----------------------------------------------------------------- extract
 
     public function testExtractsTheXmlFromAPdf(): void
@@ -602,6 +684,18 @@ final class ApplicationTest extends TestCase
     }
 
     /** The UBL fixture with a wrong total with VAT, which breaks BR-CO-15. */
+    /**
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private static function sorted(array $values): array
+    {
+        \sort($values);
+
+        return $values;
+    }
+
     private static function broken(): string
     {
         $xml = \preg_replace('#<cbc:TaxInclusiveAmount currencyID="EUR">865.50</cbc:TaxInclusiveAmount>#', '<cbc:TaxInclusiveAmount currencyID="EUR">865.51</cbc:TaxInclusiveAmount>', self::fixture('sk-invoice.xml'), 1, $count);

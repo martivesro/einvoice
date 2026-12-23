@@ -26,7 +26,7 @@ final class ConvertCommand implements Command
 
     public function summary(): string
     {
-        return 'Convert an invoice to UBL';
+        return 'Convert an invoice to UBL or CII';
     }
 
     public function help(): string
