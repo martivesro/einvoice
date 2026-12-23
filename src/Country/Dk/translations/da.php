@@ -6,9 +6,8 @@ declare(strict_types=1);
  * Danske meddelelser for de danske regler (DanishRules). Samme nøgler og
  * pladsholdere som en.php. Se docs/messages.md.
  *
- * Kun de danske regler har en dansk tekst. EN 16931- og Peppol-reglerne og
- * de fælles ord (fx "missing" for en værdi, dokumentet mangler) har endnu
- * intet dansk katalog og vises på engelsk.
+ * De fælles ord (fx "missing" for en værdi, dokumentet mangler, som vises
+ * som »ikke angivet«) står i src/Validation/Messages/translations/da.php.
  *
  * Begreber: sælger (seller), køber (buyer), betalingsmiddelkode (payment
  * means code), betalings-ID (BT-83), kortartskode (card type), kreditornummer
@@ -19,7 +18,7 @@ declare(strict_types=1);
 
 return [
     'DK-R-002' => 'En dansk sælger skal angive sit CVR-nummer som juridisk registreringsnummer (BT-30).',
-    'DK-R-003' => 'Varen er klassificeret i UNSPSC (skema TST) som {code}, så UNSPSC-versionen (BT-158-2) skal være 19.05.01 eller 26.08.01; linjen har {version}.',
+    'DK-R-003' => 'Varen er klassificeret i UNSPSC (skema TST) som {code}, så UNSPSC-versionen (BT-158-2) skal være 19.05.01 eller 26.08.01; på linjen er den {version}.',
     'DK-R-004' => 'En rabat eller et gebyr med årsagskode ZZZ er en afgift (ikke moms) mellem danske parter: årsagen skal være den 4-cifrede afgiftskategori eller en tekst med »#«, der hverken begynder eller slutter med »#«. Årsagen er {reason}.',
     'DK-R-005' => 'Mellem danske parter skal betalingsmiddelkoden (BT-81) være 1, 10, 31, 42, 48, 49, 50, 58, 59, 93 eller 97; den er {code}.',
     'DK-R-006' => 'Betalingsmiddelkode {code} er en betaling til en dansk bankkonto: både kontonummeret (BT-84) og bankens registreringsnummer (BT-86) skal angives. Konto: {account}, registreringsnummer: {branch}.',

@@ -10,7 +10,7 @@ use Martive\EInvoice\Validation\Finding;
  * Puts findings into another language.
  *
  * ```php
- * $translator = new MessageTranslator();             // the built-in catalogues: en, sk
+ * $translator = new MessageTranslator();             // the built-in catalogues: cs, da, de, en, sk
  * $translator->translate($finding, 'sk');            // "Celková suma faktúry s DPH (BT-112) je …"
  * $translator->translateLocation($finding->location, 'sk'); // "riadok 3"
  * ```
