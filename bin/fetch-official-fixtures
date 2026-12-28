@@ -9,6 +9,6 @@ mkdir -p "$target"
 for name in Allowance-example Vat-category-S base-creditnote-correction base-example \
             base-example_profile02 base-negative-inv-correction sales-order-example \
             vat-category-E vat-category-O vat-category-Z; do
-    curl --fail --silent --show-error --location "$base/$name.xml" --output "$target/$name.xml"
+    curl --fail --silent --show-error --location --retry 5 --retry-delay 5 --retry-all-errors "$base/$name.xml" --output "$target/$name.xml"
     echo "fetched $name.xml"
 done

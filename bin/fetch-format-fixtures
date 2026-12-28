@@ -12,7 +12,7 @@ mkdir -p "$root/cii"
 for name in CII_business_example_01 CII_business_example_02 CII_business_example_Z \
             CII_example1 CII_example2 CII_example3 CII_example4 CII_example5 CII_example6 \
             CII_example7 CII_example8 CII_example9 XRechnung-O; do
-    curl --fail --silent --show-error --location "$cen/$name.xml" --output "$root/cii/$name.xml"
+    curl --fail --silent --show-error --location --retry 5 --retry-delay 5 --retry-all-errors "$cen/$name.xml" --output "$root/cii/$name.xml"
     echo "fetched cii/$name.xml"
 done
 
@@ -37,7 +37,7 @@ for path in \
     ZUGFeRDv2/correct/symtrax/Beispiele/EN16931/zugferd_2p1_EN16931_Elektron_XRechnung.pdf \
     ZUGFeRDv2/correct/symtrax/Beispiele/EN16931/zugferd_2p1_EN16931_Betriebskostenabrechnung_XRechnung_embedded.pdf \
     ZUGFeRDv2/correct/symtrax/Beispiele/EN16931/zugferd_2p1_EN16931_Gutschrift.pdf; do
-    curl --fail --silent --show-error --location "$corpus/$path" --output "$root/pdf/$(basename "$path")"
+    curl --fail --silent --show-error --location --retry 5 --retry-delay 5 --retry-all-errors "$corpus/$path" --output "$root/pdf/$(basename "$path")"
     echo "fetched pdf/$(basename "$path")"
 done
 
