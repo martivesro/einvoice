@@ -15,7 +15,7 @@ target="$(cd "$(dirname "$0")/.." && pwd)/build/sapi-sk"
 mkdir -p "$target"
 tmp="$(mktemp "$target/openapi.json.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT
-curl --fail --silent --show-error --location "$url" --output "$tmp"
+curl --fail --silent --show-error --location --retry 5 --retry-delay 5 --retry-all-errors "$url" --output "$tmp"
 actual="$(sha256sum "$tmp" | cut -d' ' -f1)"
 if [ "$actual" != "$sha256" ]; then
     {
