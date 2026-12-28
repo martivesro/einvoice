@@ -430,7 +430,7 @@ A country with a national specification of its own (a CIUS with its own identifi
 
 ## Roadmap
 
-What is released is in [CHANGELOG.md](CHANGELOG.md): 0.1.0 brought reading, validation (EN 16931, Peppol, Slovakia), building and writing UBL, and the SAPI-SK client; 0.2.0 brought the last EN 16931 terms, writing CII, Factur-X writing (experimental), translated messages, the command-line tool and HTML view, the Peppol lookup, and Belgium, Denmark and Germany. The [Symfony](https://github.com/martivesro/einvoice-symfony) and [Laravel](https://github.com/martivesro/einvoice-laravel) bridges are released alongside.
+What is released is in [CHANGELOG.md](CHANGELOG.md): 0.1.0 brought reading, validation (EN 16931, Peppol, Slovakia), building and writing UBL, and the SAPI-SK client; 0.2.0 brought the last EN 16931 terms, writing CII, Factur-X writing (experimental), translated messages, the command-line tool and HTML view, the Peppol lookup, and Belgium, Denmark and Germany; 0.3.0 brought messages in Czech, Danish and German, translated findings in the HTML view, and schema-valid UBL when converting from CII and ISDOC. The [Symfony](https://github.com/martivesro/einvoice-symfony) and [Laravel](https://github.com/martivesro/einvoice-laravel) bridges are released alongside.
 
 Something you need is not listed? [Ask](#need-another-country-format-or-framework). Requests decide the order; there are no dates.
 
