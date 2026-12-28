@@ -143,13 +143,18 @@ final readonly class CalculationRules implements RuleSet
             yield from $this->payable($invoice);
         }
         $vatSum = Amounts::round(Amounts::sum(\array_map(static fn(VatSubtotal $s): ?BigDecimal => $s->taxAmount, $invoice->vatBreakdown)));
-        if ($invoice->vatBreakdown !== [] && ($totals->taxAmount === null || !$totals->taxAmount->isEqualTo($vatSum))) {
+        // BT-110 is optional (0..1). CII leaves it out when no VAT is due, next to a VAT breakdown;
+        // the official CII rules then skip BR-CO-14 and want BT-112 = BT-109 for BR-CO-15. So beside
+        // a breakdown a missing VAT total counts as zero. Without a breakdown it still breaks
+        // BR-CO-15, as in UBL, where the breakdown sits in the TaxTotal that would carry BT-110.
+        $vatTotal = $totals->taxAmount ?? ($invoice->vatBreakdown !== [] ? BigDecimal::zero() : null);
+        if ($invoice->vatBreakdown !== [] && ($vatTotal === null || !$vatTotal->isEqualTo($vatSum))) {
             yield Finding::fatal('BR-CO-14', Message::of('BR-CO-14', ['total' => $totals->taxAmount, 'sum' => $vatSum]), 'BT-110');
         }
         if ($invoice->currency !== null) {
-            $expected = $totals->taxExclusive === null || $totals->taxAmount === null
+            $expected = $totals->taxExclusive === null || $vatTotal === null
                 ? null
-                : Amounts::round($totals->taxExclusive->plus($totals->taxAmount));
+                : Amounts::round($totals->taxExclusive->plus($vatTotal));
             if ($expected === null || $totals->taxInclusive === null || !$totals->taxInclusive->isEqualTo($expected)) {
                 yield Finding::fatal('BR-CO-15', Message::of('BR-CO-15', [
                     'total' => $totals->taxInclusive,

@@ -19,6 +19,7 @@ final readonly class KnownDifference
         Mismatch::WRITTEN_FATAL,
         Mismatch::WRITTEN_CHANGED,
         Mismatch::WRITER_EXCEPTION,
+        Mismatch::FIXTURE_FATAL,
     ];
 
     /**

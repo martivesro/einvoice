@@ -139,7 +139,7 @@ final readonly class Cli
         $implemented = RuleCatalogue::implemented($this->paths->rulesDoc());
         $known = KnownDifference::load($this->paths->knownDifferences());
         $owners = Json::stringListMap(['owners' => Json::readFile($this->paths->owners())], 'owners', 'rules.json');
-        $c = Comparison::run($results, $implemented, $known, $owners, $manifest->syntaxes());
+        $c = Comparison::run($results, $implemented, $known, $owners, $manifest->syntaxes(), $manifest->cleanCorpora());
 
         $out = [];
         $out[] = 'Validation oracle';

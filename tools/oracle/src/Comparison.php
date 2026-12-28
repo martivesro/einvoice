@@ -17,6 +17,8 @@ namespace Martive\EInvoice\Tools\Oracle;
  * Documents this library wrote get a second check, against the official side
  * alone: a built invoice must break no fatal official rule, and a document
  * read and written back must get the same official verdicts as its source.
+ * Our own committed documents (corpora marked "clean") must break no fatal
+ * official rule either, whether we implement it or not.
  */
 final class Comparison
 {
@@ -61,8 +63,9 @@ final class Comparison
      * @param list<KnownDifference> $known
      * @param array<string, list<string>> $owners   rule => the stylesheets that check it
      * @param array<string, string>       $syntaxes stylesheet => the syntax it checks (ubl, cii)
+     * @param list<string>                $clean    corpora whose documents must break no fatal official rule
      */
-    public static function run(array $results, array $implemented, array $known, array $owners, array $syntaxes): self
+    public static function run(array $results, array $implemented, array $known, array $owners, array $syntaxes, array $clean = []): self
     {
         $comparison = new self();
         $used = [];
@@ -85,6 +88,13 @@ final class Comparison
                     ++$comparison->writtenPassing;
                 }
                 $mismatches = [...$mismatches, ...$written];
+            }
+            if (\in_array($document->corpus, $clean, true) && $document->error === null && $result->officialError === null) {
+                foreach ($result->official as $rule => $flag) {
+                    if ($flag === 'fatal' && $applies($rule, $document->syntax, $result->failed)) {
+                        $mismatches[] = new Mismatch($rule, Mismatch::FIXTURE_FATAL, $document->id, 'official: fatal');
+                    }
+                }
             }
             $comparison->checkExpectations($result);
 

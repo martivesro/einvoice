@@ -50,6 +50,7 @@ For each document and rule, a difference is one of:
 - **official error**: the official stylesheet stops with an error on the document. Only the rules of the other stylesheet are compared;
 - **written fatal**: a built invoice breaks a fatal official rule;
 - **written changed**: a rewritten document gets a different official verdict on a rule than its source;
+- **fixture fatal**: one of our own committed documents (a corpus marked `"clean": true` in the manifest: `own-fixtures` and `own-xrechnung`) breaks a fatal official rule, whether we implement the rule or not. Our fixtures are meant as correct examples, so this fails the run;
 - **writer exception**: `InvoiceWriter` refuses to write a model that `InvoiceBuilder` or `InvoiceReader` produced. The CII writer refuses six documents on purpose (two or three preceding invoices, a credit note type code on an Invoice, a tax representative named only by a registration name); they are listed.
 
 ### National specifications (XRechnung)
@@ -139,11 +140,11 @@ To look at one document, find its ID in `var/oracle/documents.json`. The file ne
 
 ## The allow-list
 
-[tools/oracle/known-differences.php](../tools/oracle/known-differences.php) lists the differences we accept. Each entry has the rule(s), the kind, the document(s) and a reason. A bug in our rules is fixed, not listed. On 2026-12-17 it had 44 entries, which matched 409 differences on 379 documents. By kind:
+[tools/oracle/known-differences.php](../tools/oracle/known-differences.php) lists the differences we accept. Each entry has the rule(s), the kind, the document(s) and a reason. A bug in our rules is fixed, not listed. On 2026-12-17 it had 44 entries, which matched 409 differences on 379 documents; on 2026-12-28, 43 entries matched 398 differences on 374 documents. By kind:
 
 | Kind | Entries | What |
 |---|---|---|
-| Places where the official UBL and CII rules differ | 18 | Our rules follow UBL. A CII document may leave out the VAT total (BT-110), which UBL may not (BR-CO-14, BR-CO-15, and KoSIT's R055 for CII); BR-CO-16, BR-S-08, BR-CO-17, BR-51, BR-53 and BR-17 differ between the CEN UBL and CII Schematron (see above); the CII R046 counts a missing price discount as 0; the CII BR-61 cannot fire without an account element. Most of these entries name documents written as CII from our variants |
+| Places where the official UBL and CII rules differ | 16 | Our rules follow UBL. KoSIT's R055 for CII lets a CII document leave out the VAT total (BT-110); BR-CO-16, BR-S-08, BR-CO-17, BR-51, BR-53 and BR-17 differ between the CEN UBL and CII Schematron (see above); the CII R046 counts a missing price discount as 0; the CII BR-61 cannot fire without an account element. Most of these entries name documents written as CII from our variants |
 | XML details the model does not see | 8 | Empty elements, which the reader reads as absent (3); elements in places the UBL schema does not allow (2); two VAT totals in the invoice currency, which the model cannot hold (1); the ChargeIndicator spelled `0`, `no` or `123` instead of `false` (2) |
 | CII structure the model does not keep | 6 | XRechnung CII unit tests: gross-price base quantities (R120, R121, R130), a direct debit spread over several elements (BR-DE-23-b, -24-b, -30, -31), a BIC without its account (BR-DE-25-b), a party identifier written as `ram:ID` instead of `ram:GlobalID` (BR-DEX-04 and -05) |
 | Documents the reader refuses by design | 3 | UBL Order documents, and dates that are not calendar dates (also the XRechnung BR-TMP-6 and -7 tests) |
