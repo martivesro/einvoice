@@ -8,43 +8,7 @@ what to do about them.
 
 ## [Unreleased]
 
-### Fixed
-
-- The UBL writer wrote a price allowance without its mandatory `cbc:Amount`
-  when the model has a gross price (BT-148) but no price discount (BT-147),
-  as models read from CII and Factur-X often do, so the UBL was not
-  schema-valid and broke PEPPOL-EN16931-R046. It now writes the discount
-  EN 16931 implies, gross − net price (usually `0.00`); a gross price below
-  the net price is refused with `UnwritableInvoiceException`
-  (docs/formats.md).
-- The ISDOC reader gave an alternate bank account
-  (`AlternateBankAccounts/AlternateBankAccount`) a payment means without a
-  code (BT-81), so BR-49 fired and the UBL written from it was not
-  schema-valid. It now has code 42, ISDOC's and UNCL 4461's code for a
-  payment to a bank account.
-- BR-CO-14 and BR-CO-15 reported CII invoices that leave out the VAT total
-  (BT-110) because no VAT is due, such as the CEN examples `CII_example7`
-  and `XRechnung-O` (VAT category O). BT-110 is optional in EN 16931 and
-  the official CII rules accept such invoices. A missing VAT total beside a
-  VAT breakdown now counts as zero: the breakdown must then have no VAT and
-  BT-112 must equal BT-109. Without a breakdown, BR-CO-15 still fires, as
-  in the official UBL rules (docs/rules.md).
-- The CII fixture `tests/fixtures/sk-invoice-cii.xml` repeated the VAT point
-  date on both VAT breakdown rows, which the official rule CII-SR-461
-  forbids. It now has it once, on the first row, as the CII writer writes
-  it.
-
-### Changed
-
-- The UBL writer's handling of incomplete models is documented and tested:
-  an invoice without lines (Factur-X MINIMUM and BASIC WL) or a payment
-  means without a code is written as it is, without inventing a line or a
-  code, and is then not valid UBL; the validator reports BR-16 or BR-49.
-  Write such documents as CII.
-- The validation oracle fails when one of our own committed documents
-  (corpora `own-fixtures` and `own-xrechnung`, marked `"clean"` in the
-  manifest) breaks a fatal official rule, including rules the library does
-  not implement (new difference kind `fixture-fatal`, docs/oracle.md).
+## [0.3.0] - 2026-12-28
 
 ### Added
 
@@ -70,6 +34,15 @@ what to do about them.
 
 ### Changed
 
+- The UBL writer's handling of incomplete models is documented and tested:
+  an invoice without lines (Factur-X MINIMUM and BASIC WL) or a payment
+  means without a code is written as it is, without inventing a line or a
+  code, and is then not valid UBL; the validator reports BR-16 or BR-49.
+  Write such documents as CII.
+- The validation oracle fails when one of our own committed documents
+  (corpora `own-fixtures` and `own-xrechnung`, marked `"clean"` in the
+  manifest) breaks a fatal official rule, including rules the library does
+  not implement (new difference kind `fixture-fatal`, docs/oracle.md).
 - `Render\Locale::load()` and `HtmlRenderer::forLocale()` no longer throw
   `UnknownLocaleException` for a locale without labels: like
   `MessageTranslator`, they fall back from the locale to its language to
@@ -94,6 +67,29 @@ what to do about them.
 
 ### Fixed
 
+- The UBL writer wrote a price allowance without its mandatory `cbc:Amount`
+  when the model has a gross price (BT-148) but no price discount (BT-147),
+  as models read from CII and Factur-X often do, so the UBL was not
+  schema-valid and broke PEPPOL-EN16931-R046. It now writes the discount
+  EN 16931 implies, gross − net price (usually `0.00`); a gross price below
+  the net price is refused with `UnwritableInvoiceException`
+  (docs/formats.md).
+- The ISDOC reader gave an alternate bank account
+  (`AlternateBankAccounts/AlternateBankAccount`) a payment means without a
+  code (BT-81), so BR-49 fired and the UBL written from it was not
+  schema-valid. It now has code 42, ISDOC's and UNCL 4461's code for a
+  payment to a bank account.
+- BR-CO-14 and BR-CO-15 reported CII invoices that leave out the VAT total
+  (BT-110) because no VAT is due, such as the CEN examples `CII_example7`
+  and `XRechnung-O` (VAT category O). BT-110 is optional in EN 16931 and
+  the official CII rules accept such invoices. A missing VAT total beside a
+  VAT breakdown now counts as zero: the breakdown must then have no VAT and
+  BT-112 must equal BT-109. Without a breakdown, BR-CO-15 still fires, as
+  in the official UBL rules (docs/rules.md).
+- The CII fixture `tests/fixtures/sk-invoice-cii.xml` repeated the VAT point
+  date on both VAT breakdown rows, which the official rule CII-SR-461
+  forbids. It now has it once, on the first row, as the CII writer writes
+  it.
 - CLI help: `convert` writes UBL or CII, not only UBL; `--country` lists
   every built-in country (BE, DE, DK, SK), not only SK.
 - docs/cli.md said the JSON had exactly the keys of the Symfony bridge; it
