@@ -32,6 +32,7 @@ final readonly class Manifest
      *     write: string,
      *     stylesheets: ?list<string>,
      *     scenarios: ?string,
+     *     clean: bool,
      * }> $corpora
      */
     public function __construct(
@@ -65,6 +66,16 @@ final readonly class Manifest
         $default = \array_keys(\array_filter($this->stylesheets, static fn(array $s): bool => !$s['optIn']));
 
         return \count($default) === \count($this->stylesheets) ? null : $default;
+    }
+
+    /**
+     * The corpora whose documents must break no fatal official rule.
+     *
+     * @return list<string>
+     */
+    public function cleanCorpora(): array
+    {
+        return \array_keys(\array_filter($this->corpora, static fn(array $c): bool => $c['clean']));
     }
 
     /** @return array<string, string> stylesheet => syntax */
@@ -151,6 +162,8 @@ final readonly class Manifest
                 'stylesheets' => isset($corpus['stylesheets']) ? Json::strings($corpus, 'stylesheets', $where) : null,
                 // A built corpus: the class whose static all() returns the invoices to write; default BuiltInvoices.
                 'scenarios' => Json::optionalString($corpus, 'scenarios', $where),
+                // Our own committed documents, meant as correct examples: an official fatal rule on one fails the run.
+                'clean' => ($corpus['clean'] ?? false) === true,
             ];
             foreach ($entry['stylesheets'] ?? [] as $stylesheet) {
                 if (!isset($stylesheets[$stylesheet])) {

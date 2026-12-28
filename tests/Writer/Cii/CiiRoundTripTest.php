@@ -79,9 +79,8 @@ final class CiiRoundTripTest extends TestCase
 
     /**
      * Our CII fixture holds only terms of the model, so every element and
-     * attribute comes out again. One exception: the fixture repeats the VAT
-     * point date (BT-7) on both VAT breakdown rows, which the CII rules do not
-     * allow (CII-SR-461); the writer writes it once.
+     * attribute comes out again, the VAT point date (BT-7) once, on the first
+     * VAT breakdown row, as the CII rules want (CII-SR-461).
      */
     public function testEveryValueOfOurCiiFixtureIsWrittenAgain(): void
     {
@@ -89,11 +88,9 @@ final class CiiRoundTripTest extends TestCase
         $written = (new InvoiceWriter())->write((new InvoiceReader())->read($source)->invoice, Format::Cii);
 
         $expected = self::leaves($source);
-        $taxPointDates = \array_keys(\array_filter($expected, static fn(string $leaf): bool => \str_contains($leaf, '/TaxPointDate/')));
-        self::assertCount(2, $taxPointDates);
-        unset($expected[$taxPointDates[1]]);
+        self::assertCount(1, \array_filter($expected, static fn(string $leaf): bool => \str_contains($leaf, '/TaxPointDate/')));
 
-        self::assertSame(\array_values($expected), self::leaves($written));
+        self::assertSame($expected, self::leaves($written));
     }
 
     /**

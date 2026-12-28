@@ -110,6 +110,38 @@ final class CalculationRulesTest extends TestCase
         self::assertTrue($report->hasRule('BR-CO-15'));
     }
 
+    /**
+     * BT-110 is optional, and CII leaves it out when no VAT is due (the CEN
+     * examples CII_example7 and XRechnung-O, category O): the official CII
+     * rules accept that, so a missing VAT total counts as zero.
+     */
+    public function testAMissingVatTotalCountsAsNoVat(): void
+    {
+        $invoice = V::inCategory('O');
+        self::assertTrue($invoice->totals->taxAmount?->isZero());
+        $report = (new Validator(new CalculationRules()))->validate(Edit::totals(['taxAmount' => null], $invoice));
+
+        self::assertFalse($report->hasRule('BR-CO-14'));
+        self::assertFalse($report->hasRule('BR-CO-15'));
+    }
+
+    /** As in UBL, where no TaxTotal means neither BT-110 nor a breakdown. */
+    public function testAMissingVatTotalWithoutABreakdownBreaksBrCo15(): void
+    {
+        $invoice = Edit::invoice(['vatBreakdown' => []], Edit::totals(['taxAmount' => null], V::inCategory('O')));
+        $report = (new Validator(new CalculationRules()))->validate($invoice);
+
+        self::assertTrue($report->hasRule('BR-CO-15'));
+    }
+
+    public function testAMissingVatTotalBreaksTheRulesWhenVatIsDue(): void
+    {
+        $report = (new Validator(new CalculationRules()))->validate(Edit::totals(['taxAmount' => null]));
+
+        self::assertTrue($report->hasRule('BR-CO-14'));
+        self::assertTrue($report->hasRule('BR-CO-15'));
+    }
+
     public function testTheAmountDueAppliesTheRoundingAmountOnlyWhenGiven(): void
     {
         $base = V::domestic()->totals;

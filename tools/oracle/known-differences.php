@@ -122,19 +122,6 @@ return [
             . 'element, which has none, so the amount is never selected. We check what the rule states, at most two decimals.',
     ],
     [
-        'rule' => ['BR-CO-14', 'BR-CO-15'],
-        'kind' => 'false-positive',
-        'document' => [
-            'cen-cii-examples/cii/examples/CII_example7.xml',
-            'cen-cii-examples/cii/examples/XRechnung-O.xml',
-            'written-cii-rewritten/cen-cii-examples/cii/examples/CII_example7.xml',
-            'written-cii-rewritten/cen-cii-examples/cii/examples/XRechnung-O.xml',
-        ],
-        'reason' => 'CII may leave out the VAT total (BT-110) when the total with VAT equals the total without; UBL may not, '
-            . 'and the model cannot tell which syntax it came from. Our rules follow UBL. The UBL we write from these '
-            . 'documents carries the VAT total and passes; the CII we write keeps the source as it is.',
-    ],
-    [
         'rule' => 'PEPPOL-EN16931-R120',
         'kind' => 'false-positive',
         'document' => $xr . 'cii/cii-br-tmp-3-test.xml#cii-br-tmp-3-case-1-2-only-grossprice',
@@ -287,13 +274,6 @@ return [
             . '(technical-cases/cvd) fails BR-CL-13 in the same way.',
     ],
     [
-        'rule' => ['BR-CO-14', 'BR-CO-15'],
-        'kind' => 'false-positive',
-        'document' => '*xrechnung-testsuite/src/test/technical-cases/cius/01.05_minimal_test_uncefact.xml',
-        'reason' => 'As for the CEN CII examples above: the CII leaves out the VAT total (BT-110), which CII allows when '
-            . 'the totals with and without VAT are equal; our rules follow UBL.',
-    ],
-    [
         'rule' => '*',
         'kind' => 'writer-exception',
         'document' => [
@@ -343,7 +323,7 @@ return [
         'kind' => 'false-positive',
         'document' => [$xr . 'cii/cii-peppol-en16931-r053-1.xml#*', $xr . 'cii/cii-peppol-en16931-r055.xml#*'],
         'reason' => 'KoSIT changed R055 for CII so that the VAT total in the invoice currency (BT-110) may be left out, '
-            . 'which CII allows (see the BR-CO-14 entry); the model cannot tell the syntax, and ours follows UBL.',
+            . 'which CII allows (BR-CO-14 and BR-CO-15 count it as zero); our R055 follows the Peppol rule for UBL.',
     ],
     [
         'rule' => ['BR-DE-23-b', 'BR-DE-24-b', 'BR-DE-30', 'BR-DE-31'],

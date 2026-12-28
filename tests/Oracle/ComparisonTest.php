@@ -8,6 +8,7 @@ use Martive\EInvoice\Tools\Oracle\Comparison;
 use Martive\EInvoice\Tools\Oracle\Corpus;
 use Martive\EInvoice\Tools\Oracle\Document;
 use Martive\EInvoice\Tools\Oracle\KnownDifference;
+use Martive\EInvoice\Tools\Oracle\Manifest;
 use Martive\EInvoice\Tools\Oracle\Mismatch;
 use Martive\EInvoice\Tools\Oracle\Result;
 use Martive\EInvoice\Tools\Oracle\RuleCatalogue;
@@ -105,6 +106,28 @@ final class ComparisonTest extends TestCase
             [['R-9', Mismatch::WRITTEN_FATAL, 'written-built/broken']],
             \array_map(static fn(Mismatch $m): array => [$m->rule, $m->kind, $m->document], $comparison->unexplained),
         );
+    }
+
+    public function testACommittedDocumentOfACleanCorpusMayBreakNoFatalOfficialRule(): void
+    {
+        // R-9 is not ours, so the comparison alone would only count it; R-3 is a warning.
+        $results = [self::documentResult('fixture', ['R-9' => 'fatal', 'R-3' => 'warning'], ['R-3' => 'warning'])];
+
+        self::assertSame([], Comparison::run($results, self::IMPLEMENTED, [], self::OWNERS, self::SYNTAXES)->unexplained);
+        self::assertSame(
+            [['R-9', Mismatch::FIXTURE_FATAL, 'c/fixture']],
+            \array_map(
+                static fn(Mismatch $m): array => [$m->rule, $m->kind, $m->document],
+                Comparison::run($results, self::IMPLEMENTED, [], self::OWNERS, self::SYNTAXES, ['c'])->unexplained,
+            ),
+        );
+    }
+
+    public function testOurCommittedFixturesAreInCleanCorpora(): void
+    {
+        $clean = Manifest::load(\dirname(__DIR__, 2) . '/tools/oracle/manifest.json')->cleanCorpora();
+
+        self::assertSame(['own-fixtures', 'own-xrechnung'], $clean);
     }
 
     public function testABuiltCiiInvoiceIsJudgedOnlyByTheStylesheetsForCii(): void

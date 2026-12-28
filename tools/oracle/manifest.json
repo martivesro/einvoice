@@ -161,6 +161,7 @@
       ]
     },
     "own-fixtures": {
+      "clean": true,
       "root": "tests/fixtures",
       "kind": "documents",
       "patterns": [
@@ -258,6 +259,7 @@
       "stylesheets": ["xrechnung-ubl", "xrechnung-cii"]
     },
     "own-xrechnung": {
+      "clean": true,
       "root": "tests/fixtures",
       "kind": "documents",
       "patterns": [

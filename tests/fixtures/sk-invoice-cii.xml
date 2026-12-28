@@ -175,9 +175,6 @@
         <ram:TypeCode>VAT</ram:TypeCode>
         <ram:BasisAmount>180.00</ram:BasisAmount>
         <ram:CategoryCode>S</ram:CategoryCode>
-        <ram:TaxPointDate>
-          <udt:DateString format="102">20270114</udt:DateString>
-        </ram:TaxPointDate>
         <ram:RateApplicablePercent>5</ram:RateApplicablePercent>
       </ram:ApplicableTradeTax>
       <ram:SpecifiedTradeAllowanceCharge>

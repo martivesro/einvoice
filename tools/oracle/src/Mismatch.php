@@ -21,6 +21,8 @@ final readonly class Mismatch
     public const WRITTEN_FATAL = 'written-fatal';
     /** A document read and written back gets another official verdict on a rule than its source. */
     public const WRITTEN_CHANGED = 'written-changed';
+    /** A committed document of ours, in a corpus marked "clean", breaks a fatal official rule. */
+    public const FIXTURE_FATAL = 'fixture-fatal';
     /** InvoiceWriter refused an invoice the reader or the builder produced (rule "*"). */
     public const WRITER_EXCEPTION = 'writer-exception';
 
