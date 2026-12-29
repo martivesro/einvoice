@@ -8,6 +8,20 @@ what to do about them.
 
 ## [Unreleased]
 
+### Fixed
+
+- A UBL document without its invoice currency code (BT-5) now gets
+  `PEPPOL-EN16931-R051` once for each amount, next to `BR-05`, as the
+  official Peppol rules report it: with no BT-5 no amount can be in it.
+  BT-111 is left out, as the rule says. Before, only `BR-05` was reported.
+  R051 is still not checked for an amount whose `currencyID` differs from a
+  BT-5 that is there: the model keeps amounts without their currency
+  (docs/rules.md). The rules do not know the syntax, so a CII invoice without
+  BT-5 gets R051 too, although the Peppol CII rules report it as R053.
+- `PEPPOL-EN16931-R055` fires when a document has a VAT accounting currency
+  (BT-6) but no invoice currency (BT-5), as the official rule does: there is
+  no VAT total in the invoice currency to compare with BT-111.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

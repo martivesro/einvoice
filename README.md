@@ -206,7 +206,7 @@ This is **our own implementation** of the published rules, written in PHP from t
 
 Every implemented rule, the ones left out and why, and our rounding assumptions are listed in [docs/rules.md](docs/rules.md).
 
-On 2026-12-17 we compared the validator with the official Schematron (CEN validation artefacts 1.3.17, Peppol BIS Billing 3.1.0 and the KoSIT XRechnung Schematron 2.6.0) on 4,726 documents: the official UBL and CII examples and unit tests, the KoSIT XRechnung unit tests and test suite, our fixtures, 181 variants of our own, and 770 documents this library wrote (UBL and CII). Every rule we implement agrees on 4,347 of them. The other 379 differ only in ways that are explained and listed: mostly XML details the model does not see, CII structure the model does not keep, and places where the official UBL and CII rules differ. `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
+On 2026-12-29 we compared the validator with the official Schematron (CEN validation artefacts 1.3.17, Peppol BIS Billing 3.1.0 and the KoSIT XRechnung Schematron 2.6.0) on 4,735 documents: the official UBL and CII examples and unit tests, the KoSIT XRechnung unit tests and test suite, our fixtures, 184 variants of our own, and 776 documents this library wrote (UBL and CII). Every rule we implement agrees on 4,353 of them. The other 382 differ only in ways that are explained and listed: mostly XML details the model does not see, CII structure the model does not keep, and places where the official UBL and CII rules differ. `bin/oracle` repeats the comparison with Docker; see [docs/oracle.md](docs/oracle.md).
 
 ## Build an invoice
 

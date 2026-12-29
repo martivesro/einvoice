@@ -103,6 +103,24 @@ return [
             . 'AccountingSellerParty, an InvoiceLine in a CreditNote); the reader does not look there.',
     ],
     [
+        'rule' => 'PEPPOL-EN16931-R051',
+        'kind' => 'false-negative',
+        'document' => $unit . 'PEPPOL-EN16931-R051.xml#[2-6]',
+        'reason' => 'One amount has a currencyID other than the invoice currency (BT-5). The model keeps amounts without their '
+            . 'currencyID, so we check R051 only where the model can see it, a missing BT-5 (docs/rules.md).',
+    ],
+    [
+        'rule' => ['BR-CL-03', 'PEPPOL-EN16931-CL007'],
+        'kind' => 'written-changed',
+        'document' => [
+            'written-rewritten/own-variants/r051-no-invoice-currency',
+            'written-rewritten/own-variants/r055-no-invoice-currency-with-vat-currency',
+            'written-rewritten/own-dk-credit-note-variants/r051-credit-note-no-invoice-currency',
+        ],
+        'reason' => 'The source has no invoice currency (BT-5) and breaks BR-05 and R051 for it. The writer writes each amount '
+            . 'in BT-5, and the model has none, so the written amounts carry no currencyID, which BR-CL-03 and CL007 reject.',
+    ],
+    [
         'rule' => 'BR-CO-15',
         'kind' => 'false-negative',
         'document' => 'cen-unit/test/*-unit-UBL/BR-CO-15.xml#8',

@@ -27,10 +27,13 @@ use Martive\EInvoice\Validation\Support\Locations;
  * format rules.
  *
  * Left out because they are about the XML rather than the invoice: R008
- * (empty elements), R043 (ChargeIndicator spelling), R051 and CL007
- * (currencyID attributes), R053 / R054 (number of TaxTotal elements), R080,
- * R100, R101, F001 and the cardinality rules R141 to R276. The national rules
- * (DE-R, NL-R, …) belong in country profiles.
+ * (empty elements), R043 (ChargeIndicator spelling), CL007 (currencyID
+ * attributes), R053 / R054 (number of TaxTotal elements), R080, R100, R101,
+ * F001 and the cardinality rules R141 to R276. R051 (every amount in the
+ * invoice currency) is checked only where the model can see it: the model
+ * keeps amounts without their currencyID, so it reports R051 when the invoice
+ * currency (BT-5) is missing, the one case in which no amount can match it.
+ * The national rules (DE-R, NL-R, …) belong in country profiles.
  *
  * Where a rule depends on the parties' countries, it uses the definition the
  * rule names (see Support\Countries): the German exceptions look at the postal
@@ -83,6 +86,7 @@ final readonly class PeppolRules implements RuleSet
             return;
         }
         yield from $this->document($invoice);
+        yield from $this->amountCurrencies($invoice);
         yield from $this->profile($invoice);
         yield from $this->allowancesCharges($invoice);
         foreach ($invoice->lines as $index => $line) {
@@ -153,6 +157,13 @@ final readonly class PeppolRules implements RuleSet
         if ($invoice->taxCurrency === null) {
             return;
         }
+        if ($invoice->currency === null) {
+            // The rule finds BT-110 by the invoice currency. Without BT-5 no VAT total is in it,
+            // so there is no BT-110 to compare, whatever amounts the document carries.
+            yield Finding::fatal('PEPPOL-EN16931-R055', Message::of('PEPPOL-EN16931-R055.missing-bt5', ['currency' => $invoice->taxCurrency]), 'BT-111');
+
+            return;
+        }
         $tax = $invoice->totals->taxAmount;
         // When BT-6 equals BT-5, the document's own VAT total is the one in the accounting currency.
         $taxInTaxCurrency = $invoice->totals->taxAmountInTaxCurrency ?? ($invoice->taxCurrency === $invoice->currency ? $tax : null);
@@ -170,6 +181,84 @@ final readonly class PeppolRules implements RuleSet
                 'totalInTaxCurrency' => $taxInTaxCurrency,
             ]), 'BT-111');
         }
+    }
+
+    /**
+     * R051: every amount is in the invoice currency (BT-5), except the VAT
+     * total in accounting currency (BT-111). The model keeps amounts without
+     * their currencyID, so only a missing BT-5 can be seen: then no amount is
+     * in it, and each amount the document carries breaks the rule, one
+     * finding per amount as in the official rule. The amounts are those the
+     * rule names (prices, allowances and charges with their bases, the VAT
+     * breakdown, the totals, the line net amounts). BT-110 counts only beside
+     * a VAT breakdown, because the rule names the VAT total of the TaxTotal
+     * that has one; without BT-5 the reader takes the VAT total that has a
+     * breakdown as BT-110.
+     *
+     * @return iterable<Finding>
+     */
+    private function amountCurrencies(Invoice $invoice): iterable
+    {
+        if ($invoice->currency !== null) {
+            return;
+        }
+        foreach (self::amounts($invoice) as [$term, $location]) {
+            yield Finding::fatal('PEPPOL-EN16931-R051', Message::of('PEPPOL-EN16931-R051.missing-bt5', ['term' => $term]), $term, $location);
+        }
+    }
+
+    /**
+     * The amounts R051 is about that the invoice carries, in document order:
+     * each as its term and its location.
+     *
+     * @return list<array{string, ?string}>
+     */
+    private static function amounts(Invoice $invoice): array
+    {
+        $amounts = [];
+        $add = static function (?BigDecimal $amount, string $term, ?string $location) use (&$amounts): void {
+            if ($amount !== null) {
+                $amounts[] = [$term, $location];
+            }
+        };
+        foreach ($invoice->allowancesCharges as $index => $allowanceCharge) {
+            $where = Locations::allowanceCharge($allowanceCharge, $index);
+            $add($allowanceCharge->amount, $allowanceCharge->isCharge ? 'BT-99' : 'BT-92', $where);
+            $add($allowanceCharge->baseAmount, $allowanceCharge->isCharge ? 'BT-100' : 'BT-93', $where);
+        }
+        $totals = $invoice->totals;
+        if ($invoice->vatBreakdown !== []) {
+            $add($totals->taxAmount, 'BT-110', null);
+        }
+        foreach ($invoice->vatBreakdown as $subtotal) {
+            $where = Locations::subtotal($subtotal);
+            $add($subtotal->taxableAmount, 'BT-116', $where);
+            $add($subtotal->taxAmount, 'BT-117', $where);
+        }
+        $add($totals->lineNetAmount, 'BT-106', null);
+        $add($totals->taxExclusive, 'BT-109', null);
+        $add($totals->taxInclusive, 'BT-112', null);
+        $add($totals->allowances, 'BT-107', null);
+        $add($totals->charges, 'BT-108', null);
+        $add($totals->prepaid, 'BT-113', null);
+        $add($totals->rounding, 'BT-114', null);
+        $add($totals->payable, 'BT-115', null);
+        foreach ($invoice->lines as $index => $line) {
+            $where = Locations::line($line, $index);
+            $add($line->netAmount, 'BT-131', $where);
+            foreach ($line->allowancesCharges as $i => $allowanceCharge) {
+                $at = Locations::lineAllowanceCharge($where, $allowanceCharge, $i);
+                $add($allowanceCharge->amount, $allowanceCharge->isCharge ? 'BT-141' : 'BT-136', $at);
+                $add($allowanceCharge->baseAmount, $allowanceCharge->isCharge ? 'BT-142' : 'BT-137', $at);
+            }
+            $add($line->unitPrice, 'BT-146', $where);
+            if ($line->priceAllowanceCharge !== null) {
+                $add($line->priceAllowanceCharge->amount, 'BT-147', $where);
+                $add($line->priceAllowanceCharge->baseAmount, 'BT-148', $where);
+            }
+        }
+
+        return $amounts;
     }
 
     /** @return iterable<Finding> */

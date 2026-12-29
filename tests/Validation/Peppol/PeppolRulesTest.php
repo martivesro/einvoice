@@ -13,6 +13,7 @@ use Martive\EInvoice\Model\Period;
 use Martive\EInvoice\Tests\Validation\ChecksViolations;
 use Martive\EInvoice\Tests\Validation\Edit;
 use Martive\EInvoice\Tests\Validation\ValidInvoices as V;
+use Martive\EInvoice\Validation\Finding;
 use Martive\EInvoice\Validation\Peppol\PeppolRules;
 use Martive\EInvoice\Validation\RuleSet;
 use Martive\EInvoice\Validation\Severity;
@@ -52,6 +53,7 @@ final class PeppolRulesTest extends TestCase
         yield 'R042 base without percentage' => ['PEPPOL-EN16931-R042', Edit::allowanceCharge(1, ['baseAmount' => V::d('100.00')])];
         yield 'R044 charge on the price' => ['PEPPOL-EN16931-R044', Edit::line(1, ['priceAllowanceCharge' => new AllowanceCharge(true, V::d('2.00'), V::d('12.00'))])];
         yield 'R046 net price is not gross minus discount' => ['PEPPOL-EN16931-R046', Edit::line(1, ['priceAllowanceCharge' => new AllowanceCharge(false, V::d('1.99'), V::d('12.00'))])];
+        yield 'R051 no invoice currency' => ['PEPPOL-EN16931-R051', Edit::invoice(['currency' => null])];
         yield 'R055 VAT totals of different sign' => ['PEPPOL-EN16931-R055', Edit::totals(['taxAmountInTaxCurrency' => V::d('-1600.00')], Edit::invoice(['taxCurrency' => 'CZK']))];
         yield 'R061 direct debit without mandate' => ['PEPPOL-EN16931-R061', Edit::payment(['code' => '59'])];
         yield 'R110 line starts before the invoicing period' => ['PEPPOL-EN16931-R110', Edit::line(0, ['period' => new Period(V::date('2026-10-31'), V::date('2026-11-15'))])];
@@ -69,6 +71,10 @@ final class PeppolRulesTest extends TestCase
         yield 'CL006 invoice period description code' => ['PEPPOL-EN16931-CL006', Edit::invoice(['period' => new Period(V::date('2026-11-01'), null, '29')])];
         yield 'R007 another billing process number' => ['PEPPOL-EN16931-R007', Edit::invoice(['profileId' => 'urn:fdc:peppol.eu:2017:poacc:billing:02:1.0'])];
         yield 'R055 VAT accounting currency without its total' => ['PEPPOL-EN16931-R055', Edit::invoice(['taxCurrency' => 'CZK'])];
+        yield 'R055 VAT accounting currency without the invoice currency' => ['PEPPOL-EN16931-R055', Edit::totals(
+            ['taxAmountInTaxCurrency' => V::d('1600.00')],
+            Edit::invoice(['taxCurrency' => 'CZK', 'currency' => null]),
+        )];
         yield 'R046 gross price without a discount amount' => ['PEPPOL-EN16931-R046', Edit::line(0, ['priceAllowanceCharge' => new AllowanceCharge(isCharge: false, baseAmount: V::d('100.00'))])];
         yield 'R120 missing quantity counts as one' => ['PEPPOL-EN16931-R120', Edit::line(0, ['quantity' => null])];
         yield 'P0112 German VAT numbers at Slovak addresses' => ['PEPPOL-EN16931-P0112', Edit::buyer(['vatId' => 'DE123456789'], Edit::seller(['vatId' => 'DE987654321'], Edit::invoice(['typeCode' => '326'])))];
@@ -231,6 +237,40 @@ final class PeppolRulesTest extends TestCase
 
         self::assertTrue($report->hasRule('PEPPOL-EN16931-R005'));
         self::assertFalse($report->hasRule('PEPPOL-EN16931-R055'));
+    }
+
+    public function testWithoutAnInvoiceCurrencyR051ReportsEachAmountOnce(): void
+    {
+        $price = new AllowanceCharge(isCharge: false, amount: V::d('2.00'), baseAmount: V::d('12.00'));
+        $lineCharge = new AllowanceCharge(isCharge: true, amount: V::d('1.00'), baseAmount: V::d('10.00'), percentage: V::d('10'), reason: 'x');
+        $invoice = Edit::line(1, ['priceAllowanceCharge' => $price, 'allowancesCharges' => [$lineCharge]], Edit::invoice(['currency' => null]));
+
+        $findings = (new Validator(new PeppolRules()))->validate($invoice)->forRule('PEPPOL-EN16931-R051');
+
+        // In document order; the VAT total in accounting currency (BT-111) is the one amount the rule leaves out.
+        self::assertSame([
+            'BT-92 document allowance #1', 'BT-99 document charge #2',
+            'BT-110 -', 'BT-116 VAT breakdown S 23%', 'BT-117 VAT breakdown S 23%',
+            'BT-106 -', 'BT-109 -', 'BT-112 -', 'BT-107 -', 'BT-108 -', 'BT-113 -', 'BT-114 -', 'BT-115 -',
+            'BT-131 line 1', 'BT-146 line 1',
+            'BT-131 line 2', 'BT-141 line 2, charge #1', 'BT-142 line 2, charge #1', 'BT-146 line 2', 'BT-147 line 2', 'BT-148 line 2',
+        ], \array_map(static fn(Finding $f): string => $f->term . ' ' . ($f->location ?? '-'), $findings));
+    }
+
+    public function testWithoutAVatBreakdownTheVatTotalIsNotAnAmountOfR051(): void
+    {
+        // R051 names the VAT total of the TaxTotal that has a breakdown; a bare TaxTotal is not one of its amounts.
+        $invoice = Edit::invoice(['currency' => null, 'vatBreakdown' => []]);
+
+        $terms = \array_map(static fn(Finding $f): ?string => $f->term, (new Validator(new PeppolRules()))->validate($invoice)->forRule('PEPPOL-EN16931-R051'));
+
+        self::assertNotContains('BT-110', $terms);
+        self::assertContains('BT-112', $terms);
+    }
+
+    public function testAnInvoiceCurrencySilencesR051(): void
+    {
+        self::assertFalse((new Validator(new PeppolRules()))->validate(V::domestic())->hasRule('PEPPOL-EN16931-R051'));
     }
 
     public function testABaseQuantityOfZeroCountsAsOneInTheLineNetAmount(): void
