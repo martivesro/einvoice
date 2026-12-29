@@ -36,4 +36,6 @@ return [
     'dk-credit-note-payment-means-not-checked' => [['set', $note . '/cac:PaymentMeans/cbc:PaymentMeansCode', '30']],
     'dk-r-003-credit-note-line' => [['remove', $note . '/cac:CreditNoteLine//cbc:ItemClassificationCode/@listVersionID']],
     'dk-r-017-credit-note' => [['remove', $buyer . '/cac:PartyLegalEntity/cbc:CompanyID/@schemeID']],
+    // No invoice currency (BT-5): PEPPOL-EN16931-R051 fires once for each amount of the credit note.
+    'r051-credit-note-no-invoice-currency' => [['remove', $note . '/cbc:DocumentCurrencyCode']],
 ];

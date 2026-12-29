@@ -114,7 +114,7 @@ $invoice = InvoiceBuilder::invoice('FV-2026/000123', '2026-12-14')
 `bin/oracle` compares our rules with the official Peppol BIS Billing 3.1.0 Schematron (commit `35f81dfd97a0`). On 2026-12-17 it ended in PASS with 0 unexplained differences ([oracle.md](../oracle.md)) on, among others:
 
 - Peppol's official Slovak unit tests (`rules/unit-UBL-SK`, 11 test documents);
-- our Slovak fixtures and 63 variants of `sk-invoice.xml` ([tools/oracle/corpus/variants.php](../../tools/oracle/corpus/variants.php));
+- our Slovak fixtures and 65 variants of `sk-invoice.xml` ([tools/oracle/corpus/variants.php](../../tools/oracle/corpus/variants.php));
 - the 13 general builder scenarios of [tests/Builder/BuiltInvoices.php](../../tests/Builder/BuiltInvoices.php), which use Slovak parties, written as UBL and as CII: none breaks a fatal official rule.
 
 The SAPI-SK client is tested with in-process fakes and, over real HTTP, against our own fake provider whose every request and response is checked against the OpenAPI document ([sapi-testing.md](../sapi-testing.md)).

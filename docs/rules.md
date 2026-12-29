@@ -257,7 +257,7 @@ Every rule this library checks, and the official rules it does not. This is our 
 
 ## Peppol BIS Billing 3.0
 
-`Validation\Peppol\PeppolRules`: 56 rules.
+`Validation\Peppol\PeppolRules`: 57 rules.
 
 | Rule | Severity | Term | Checks |
 |---|---|---|---|
@@ -310,7 +310,8 @@ Every rule this library checks, and the official rules it does not. This is our 
 | `PEPPOL-EN16931-R042` | fatal | BT-94 | Base amount needs a percentage |
 | `PEPPOL-EN16931-R044` | fatal | BT-147 | No charge on the item price |
 | `PEPPOL-EN16931-R046` | fatal | BT-146 | Net price = gross price - price discount |
-| `PEPPOL-EN16931-R055` | fatal | BT-111 | BT-110 and BT-111 have the same sign |
+| `PEPPOL-EN16931-R051` | fatal | BT-5 | Amounts in the invoice currency, BT-111 excepted: only a missing BT-5 is checked (the model keeps no `currencyID`), one finding per amount, under the amount's term |
+| `PEPPOL-EN16931-R055` | fatal | BT-111 | BT-110 and BT-111 have the same sign; with BT-6 but no BT-5 there is no BT-110 to compare |
 | `PEPPOL-EN16931-R061` | fatal | BT-89 | Direct debit (49, 59) has a mandate reference |
 | `PEPPOL-EN16931-R110` | fatal | BT-134 | Line period starts within the invoicing period |
 | `PEPPOL-EN16931-R111` | fatal | BT-135 | Line period ends within the invoicing period |
@@ -480,7 +481,8 @@ XRechnung also includes Peppol BIS Billing 3.0 rules; this rule set reports thos
 | `BR-CO-05` to `BR-CO-08` | Whether a free-text reason "indicates the same type" as its code is not decidable by a program. |
 | `BR-CL-03` | Checks the `currencyID` attribute of every amount: syntax-level, the model keeps amounts without it. |
 | `UBL-CR-*`, `UBL-SR-*`, `UBL-DT-*` | Syntax-level rules about the UBL XML; they need the document, not the model. |
-| `PEPPOL-EN16931-R008`, `-R043`, `-R051`, `-CL007`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, the `currencyID` attributes of the amounts, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read; BR-CL-04 / BR-CL-05 check the currency codes BT-5 and BT-6 themselves. |
+| `PEPPOL-EN16931-R008`, `-R043`, `-CL007`, `-R053`, `-R054`, `-F001` | Syntax-level (empty elements, the spelling of ChargeIndicator, the `currencyID` attributes of the amounts, the number of TaxTotal elements, the lexical form of dates). The reader already refuses a date it cannot read; BR-CL-04 / BR-CL-05 check the currency codes BT-5 and BT-6 themselves. |
+| `PEPPOL-EN16931-R051`, in part | An amount whose `currencyID` differs from BT-5: the model keeps amounts without their currency, so only a missing BT-5 is checked (in the Peppol table above). |
 | `PEPPOL-EN16931-R080`, `-R100`, `-R101` | Count or type document references: syntax-level. The model holds one line object identifier (BT-128), read only from a line document reference with type code 130, so a second reference (R100) or one with another type code (R101) is not in the model; R080 counts the document references with type code 50. |
 | `PEPPOL-EN16931-R141` to `-R276` | Cardinality of UBL elements: syntax-level. |
 | `GR-R-*`, `GR-S-*`, `IS-R-*`, `IT-R-*`, `NL-R-*`, `NO-R-*`, `SE-R-*` | National rules of countries without a profile yet (Greece, Iceland, Italy, the Netherlands, Norway, Sweden). See [How to add a country](../README.md#how-to-add-a-country). |

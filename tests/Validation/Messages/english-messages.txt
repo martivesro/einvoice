@@ -4,6 +4,27 @@ CoreRulesTest::violations/BR-02 no invoice number	BR-02	fatal	BT-1	-	The invoice
 CoreRulesTest::violations/BR-03 no issue date	BR-03	fatal	BT-2	-	The invoice issue date (BT-2) is missing.
 CoreRulesTest::violations/BR-04 no type code	BR-04	fatal	BT-3	-	The invoice type code (BT-3) is missing.
 CoreRulesTest::violations/BR-05 no currency	BR-05	fatal	BT-5	-	The invoice currency code (BT-5) is missing.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-92	document allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-92 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-99	document charge #2	The invoice currency code (BT-5) is missing, so the amount BT-99 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-110	-	The invoice currency code (BT-5) is missing, so the amount BT-110 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-116	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-116 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-117	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-117 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-106	-	The invoice currency code (BT-5) is missing, so the amount BT-106 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-109	-	The invoice currency code (BT-5) is missing, so the amount BT-109 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-112	-	The invoice currency code (BT-5) is missing, so the amount BT-112 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-107	-	The invoice currency code (BT-5) is missing, so the amount BT-107 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-108	-	The invoice currency code (BT-5) is missing, so the amount BT-108 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-113	-	The invoice currency code (BT-5) is missing, so the amount BT-113 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-114	-	The invoice currency code (BT-5) is missing, so the amount BT-114 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-115	-	The invoice currency code (BT-5) is missing, so the amount BT-115 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-131	line 1	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-146	line 1	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-131	line 2	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-136	line 2, allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-136 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-137	line 2, allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-137 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-146	line 2	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-147	line 2	The invoice currency code (BT-5) is missing, so the amount BT-147 cannot be in the invoice currency.
+CoreRulesTest::violations/BR-05 no currency	PEPPOL-EN16931-R051	fatal	BT-148	line 2	The invoice currency code (BT-5) is missing, so the amount BT-148 cannot be in the invoice currency.
 CoreRulesTest::violations/BR-06 seller has only a trading name	BR-06	fatal	BT-27	-	The seller name (BT-27) is missing.
 CoreRulesTest::violations/BR-07 no buyer name	BR-07	fatal	BT-44	-	The buyer name (BT-44) is missing.
 CoreRulesTest::violations/BR-08 no seller address	BR-08	fatal	BG-5	-	The seller postal address (BG-5) is missing.
@@ -557,6 +578,28 @@ PeppolRulesTest::violations/R041 percentage without base	PEPPOL-EN16931-R041	fat
 PeppolRulesTest::violations/R042 base without percentage	PEPPOL-EN16931-R042	fatal	BT-94	document charge #2	The allowance/charge has a base amount (100.00) but no percentage.
 PeppolRulesTest::violations/R044 charge on the price	PEPPOL-EN16931-R044	fatal	BT-147	line 2	A charge on the item price is not allowed; only a price discount is.
 PeppolRulesTest::violations/R046 net price is not gross minus discount	PEPPOL-EN16931-R046	fatal	BT-146	line 2	The item net price (BT-146) is 10.00, but gross price (BT-148) 12.00 - discount (BT-147) 1.99 = 10.01.
+PeppolRulesTest::violations/R051 no invoice currency	BR-05	fatal	BT-5	-	The invoice currency code (BT-5) is missing.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-92	document allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-92 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-99	document charge #2	The invoice currency code (BT-5) is missing, so the amount BT-99 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-110	-	The invoice currency code (BT-5) is missing, so the amount BT-110 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-116	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-116 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-117	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-117 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-106	-	The invoice currency code (BT-5) is missing, so the amount BT-106 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-109	-	The invoice currency code (BT-5) is missing, so the amount BT-109 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-112	-	The invoice currency code (BT-5) is missing, so the amount BT-112 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-107	-	The invoice currency code (BT-5) is missing, so the amount BT-107 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-108	-	The invoice currency code (BT-5) is missing, so the amount BT-108 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-113	-	The invoice currency code (BT-5) is missing, so the amount BT-113 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-114	-	The invoice currency code (BT-5) is missing, so the amount BT-114 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-115	-	The invoice currency code (BT-5) is missing, so the amount BT-115 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-131	line 1	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-146	line 1	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-131	line 2	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-136	line 2, allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-136 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-137	line 2, allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-137 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-146	line 2	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-147	line 2	The invoice currency code (BT-5) is missing, so the amount BT-147 cannot be in the invoice currency.
+PeppolRulesTest::violations/R051 no invoice currency	PEPPOL-EN16931-R051	fatal	BT-148	line 2	The invoice currency code (BT-5) is missing, so the amount BT-148 cannot be in the invoice currency.
 PeppolRulesTest::violations/R055 VAT totals of different sign	PEPPOL-EN16931-R055	fatal	BT-111	-	The VAT total (BT-110) 66.70 and the VAT total in accounting currency (BT-111) -1600.00 have different signs.
 PeppolRulesTest::violations/R061 direct debit without mandate	PEPPOL-EN16931-R061	fatal	BT-89	payment means #1	Payment means code 59 is a direct debit, but the mandate reference (BT-89) is missing.
 PeppolRulesTest::violations/R110 line starts before the invoicing period	PEPPOL-EN16931-R110	fatal	BT-134	line 1	The line period starts (BT-134, 2026-10-31) before the invoicing period (BT-73, 2026-11-01).
@@ -578,6 +621,29 @@ PeppolRulesTest::violations/CL006 invoice period description code	PEPPOL-EN16931
 PeppolRulesTest::violations/R007 another billing process number	PEPPOL-EN16931-R007	fatal	BT-23	-	The business process type (BT-23) "urn:fdc:peppol.eu:2017:poacc:billing:02:1.0" is not one Peppol BIS Billing 3.0 accepts, such as "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0".
 PeppolRulesTest::violations/R055 VAT accounting currency without its total	BR-53	fatal	BT-111	-	The VAT accounting currency (BT-6) is CZK, but the VAT total in that currency (BT-111) is missing.
 PeppolRulesTest::violations/R055 VAT accounting currency without its total	PEPPOL-EN16931-R055	fatal	BT-111	-	The VAT accounting currency (BT-6) is CZK, but the VAT total in the accounting currency (BT-111) is missing, so the signs of BT-110 and BT-111 cannot be compared.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	BR-05	fatal	BT-5	-	The invoice currency code (BT-5) is missing.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R055	fatal	BT-111	-	The VAT accounting currency (BT-6) is CZK, but the invoice currency code (BT-5) is missing, so there is no VAT total in the invoice currency (BT-110) to compare with the VAT total in the accounting currency (BT-111).
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-92	document allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-92 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-99	document charge #2	The invoice currency code (BT-5) is missing, so the amount BT-99 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-110	-	The invoice currency code (BT-5) is missing, so the amount BT-110 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-116	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-116 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-117	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-117 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-106	-	The invoice currency code (BT-5) is missing, so the amount BT-106 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-109	-	The invoice currency code (BT-5) is missing, so the amount BT-109 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-112	-	The invoice currency code (BT-5) is missing, so the amount BT-112 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-107	-	The invoice currency code (BT-5) is missing, so the amount BT-107 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-108	-	The invoice currency code (BT-5) is missing, so the amount BT-108 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-113	-	The invoice currency code (BT-5) is missing, so the amount BT-113 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-114	-	The invoice currency code (BT-5) is missing, so the amount BT-114 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-115	-	The invoice currency code (BT-5) is missing, so the amount BT-115 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-131	line 1	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-146	line 1	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-131	line 2	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-136	line 2, allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-136 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-137	line 2, allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-137 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-146	line 2	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-147	line 2	The invoice currency code (BT-5) is missing, so the amount BT-147 cannot be in the invoice currency.
+PeppolRulesTest::violations/R055 VAT accounting currency without the invoice currency	PEPPOL-EN16931-R051	fatal	BT-148	line 2	The invoice currency code (BT-5) is missing, so the amount BT-148 cannot be in the invoice currency.
 PeppolRulesTest::violations/R046 gross price without a discount amount	PEPPOL-EN16931-R046	fatal	BT-146	line 1	The item net price (BT-146) is 100.00, but gross price (BT-148) 100.00 - discount (BT-147) missing = ?.
 PeppolRulesTest::violations/R120 missing quantity counts as one	BR-22	fatal	BT-129	line 1	The invoice line has no invoiced quantity (BT-129).
 PeppolRulesTest::violations/R120 missing quantity counts as one	PEPPOL-EN16931-R120	fatal	BT-131	line 1	The line net amount (BT-131) is 200.00, but quantity 1 x price 100.00 / base quantity 1 + charges 0.00 - allowances 0.00 = 100.00.
@@ -917,3 +983,42 @@ variant/seller-with-sepa-identifier-only	BR-S-02	fatal	BT-31	-	The invoice has a
 variant/seller-with-sepa-identifier-only	BR-S-03	fatal	BT-31	-	The invoice has a document level allowance in category S ("Standard rated"), so the seller VAT identifier (BT-31), tax registration identifier (BT-32) or tax representative VAT identifier (BT-63) is required.
 variant/seller-with-sepa-identifier-only	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
 variant/seller-with-sepa-identifier-only	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/r051-no-invoice-currency	BR-05	fatal	BT-5	-	The invoice currency code (BT-5) is missing.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-92	document allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-92 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-110	-	The invoice currency code (BT-5) is missing, so the amount BT-110 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-116	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-116 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-117	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-117 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-116	VAT breakdown S 5%	The invoice currency code (BT-5) is missing, so the amount BT-116 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-117	VAT breakdown S 5%	The invoice currency code (BT-5) is missing, so the amount BT-117 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-106	-	The invoice currency code (BT-5) is missing, so the amount BT-106 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-109	-	The invoice currency code (BT-5) is missing, so the amount BT-109 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-112	-	The invoice currency code (BT-5) is missing, so the amount BT-112 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-107	-	The invoice currency code (BT-5) is missing, so the amount BT-107 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-113	-	The invoice currency code (BT-5) is missing, so the amount BT-113 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-115	-	The invoice currency code (BT-5) is missing, so the amount BT-115 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-131	line 1	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-146	line 1	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-131	line 2	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	PEPPOL-EN16931-R051	fatal	BT-146	line 2	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+variant/r051-no-invoice-currency	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/r051-no-invoice-currency	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.
+variant/r055-no-invoice-currency-with-vat-currency	BR-05	fatal	BT-5	-	The invoice currency code (BT-5) is missing.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R055	fatal	BT-111	-	The VAT accounting currency (BT-6) is CZK, but the invoice currency code (BT-5) is missing, so there is no VAT total in the invoice currency (BT-110) to compare with the VAT total in the accounting currency (BT-111).
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-92	document allowance #1	The invoice currency code (BT-5) is missing, so the amount BT-92 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-110	-	The invoice currency code (BT-5) is missing, so the amount BT-110 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-116	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-116 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-117	VAT breakdown S 23%	The invoice currency code (BT-5) is missing, so the amount BT-117 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-116	VAT breakdown S 5%	The invoice currency code (BT-5) is missing, so the amount BT-116 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-117	VAT breakdown S 5%	The invoice currency code (BT-5) is missing, so the amount BT-117 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-106	-	The invoice currency code (BT-5) is missing, so the amount BT-106 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-109	-	The invoice currency code (BT-5) is missing, so the amount BT-109 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-112	-	The invoice currency code (BT-5) is missing, so the amount BT-112 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-107	-	The invoice currency code (BT-5) is missing, so the amount BT-107 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-113	-	The invoice currency code (BT-5) is missing, so the amount BT-113 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-115	-	The invoice currency code (BT-5) is missing, so the amount BT-115 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-131	line 1	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-146	line 1	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-131	line 2	The invoice currency code (BT-5) is missing, so the amount BT-131 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	PEPPOL-EN16931-R051	fatal	BT-146	line 2	The invoice currency code (BT-5) is missing, so the amount BT-146 cannot be in the invoice currency.
+variant/r055-no-invoice-currency-with-vat-currency	MRT-001	warning	BT-2	-	The issue date (BT-2) 2027-01-15 is more than 7 days in the future.
+variant/r055-no-invoice-currency-with-vat-currency	MRT-003	warning	BT-84	payment means #1	The payment account (BT-84) "SK0000000000000000000000" looks like an IBAN but its check digits are wrong.

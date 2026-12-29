@@ -14,19 +14,19 @@ Our rules are our own PHP code, written from the published rule definitions (see
 | `cen-unit` | CEN unit tests | 1,131 |
 | `cen-cii-examples` | CEN CII example invoices, checked with the CEN CII stylesheet | 15 |
 | `own-fixtures` | Our fixtures in `tests/fixtures`: the Slovak UBL invoice and credit note, CII and ISDOC, a UBL / CII pair that carries the terms the CII reader learned last, and the Belgian and Danish UBL invoice and credit note | 10 |
-| `own-variants` | Our own: [tools/oracle/corpus/variants.php](../tools/oracle/corpus/variants.php) applied to `tests/fixtures/sk-invoice.xml` | 63 |
+| `own-variants` | Our own: [tools/oracle/corpus/variants.php](../tools/oracle/corpus/variants.php) applied to `tests/fixtures/sk-invoice.xml` | 65 |
 | `own-variants-be` | Our own: [tools/oracle/corpus/variants-be.php](../tools/oracle/corpus/variants-be.php) applied to `tests/fixtures/be-invoice.xml`, at the edges of PEPPOL-COMMON-R043 and -R062 | 14 |
-| `own-dk-variants`, `own-dk-credit-note-variants` | Our own: [tools/oracle/corpus/dk-variants.php](../tools/oracle/corpus/dk-variants.php) applied to `tests/fixtures/dk-invoice.xml`, [dk-credit-note-variants.php](../tools/oracle/corpus/dk-credit-note-variants.php) to `dk-credit-note.xml` | 53 + 7 |
+| `own-dk-variants`, `own-dk-credit-note-variants` | Our own: [tools/oracle/corpus/dk-variants.php](../tools/oracle/corpus/dk-variants.php) applied to `tests/fixtures/dk-invoice.xml`, [dk-credit-note-variants.php](../tools/oracle/corpus/dk-credit-note-variants.php) to `dk-credit-note.xml` | 53 + 8 |
 | `written-built` | UBL written by `InvoiceWriter` from each `InvoiceBuilder` scenario in [tests/Builder/BuiltInvoices.php](../tests/Builder/BuiltInvoices.php), the Belgian and Danish scenarios included | 21 |
-| `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 223 |
+| `written-rewritten` | Every document of the corpora above that are not unit tests, read with `InvoiceReader` and written back as UBL | 226 |
 | `written-cii-built` | The same builder scenarios, written as CII (`Format::Cii`) and checked with the CEN CII stylesheet | 21 |
-| `written-cii-rewritten` | The same documents as `written-rewritten`, UBL and CII alike, read and written back as CII | 223 |
+| `written-cii-rewritten` | The same documents as `written-rewritten`, UBL and CII alike, read and written back as CII | 226 |
 | `xrechnung-unit` | The xml-mutate unit tests of the KoSIT XRechnung Schematron, checked with the XRechnung stylesheets only | 1,754 (from 354 files) |
 | `xrechnung-testsuite` | The KoSIT XRechnung test suite (business cases, Extension, CVD) | 86 |
 | `own-xrechnung`, `own-xrechnung-variants` | Our German fixtures, and [tools/oracle/corpus/variants-de.php](../tools/oracle/corpus/variants-de.php) applied to `tests/fixtures/de-xrechnung.xml` | 3 + 44 |
 | `written-xrechnung-built`, `written-xrechnung-cii-built` | The XRechnung scenarios of [tests/Country/De/XRechnungInvoices.php](../tests/Country/De/XRechnungInvoices.php), written as UBL and as CII | 8 + 8 |
 | `written-xrechnung-rewritten`, `written-xrechnung-cii-rewritten` | The XRechnung documents above that are not unit tests, read and written back as UBL and as CII | 133 + 133 |
-| **Total** | Counted on 2026-12-17 | **4,726**, of which 770 written |
+| **Total** | Counted on 2026-12-29 | **4,735**, of which 776 written |
 
 Every document has a syntax, UBL, CII or other (ISDOC), and every stylesheet has one: the CEN UBL, Peppol and XRechnung UBL stylesheets check UBL, the CEN CII and XRechnung CII stylesheets check CII. A document is compared only on the rules of the stylesheets for its syntax, so a Peppol rule our validator fires on a CII invoice is not a difference. Nothing official checks ISDOC: our verdicts on it are not compared.
 
@@ -114,10 +114,10 @@ It is separate from the required `CI passed` check and uses no secrets. It must 
 
 ## Reading the report
 
-The last line is the verdict; this one is from the run of 2026-12-17:
+The last line is the verdict; this one is from the run of 2026-12-29:
 
 ```
-oracle: PASS; 4347/4726 documents agree (379 more only with allowed differences), 748/770 written documents meet the official rules, 0 unexplained differences, 44 allow-list entries, saxon 12.10, xmlresolver 5.3.3, schxslt 1.10.1, cen validation-1.3.17, peppol 3.1.0, xrechnung 2.6.0, xrechnung-testsuite 2026-08-31
+oracle: PASS; 4353/4735 documents agree (382 more only with allowed differences), 750/776 written documents meet the official rules, 0 unexplained differences, 45 allow-list entries, saxon 12.10, xmlresolver 5.3.3, schxslt 1.10.1, cen validation-1.3.17, peppol 3.1.0, xrechnung 2.6.0, xrechnung-testsuite 2026-08-31
 ```
 
 Above it, the report lists the following:
@@ -140,12 +140,12 @@ To look at one document, find its ID in `var/oracle/documents.json`. The file ne
 
 ## The allow-list
 
-[tools/oracle/known-differences.php](../tools/oracle/known-differences.php) lists the differences we accept. Each entry has the rule(s), the kind, the document(s) and a reason. A bug in our rules is fixed, not listed. On 2026-12-17 it had 44 entries, which matched 409 differences on 379 documents; on 2026-12-28, 43 entries matched 398 differences on 374 documents. By kind:
+[tools/oracle/known-differences.php](../tools/oracle/known-differences.php) lists the differences we accept. Each entry has the rule(s), the kind, the document(s) and a reason. A bug in our rules is fixed, not listed. On 2026-12-17 it had 44 entries, which matched 409 differences on 379 documents; on 2026-12-28, 43 entries matched 398 differences on 374 documents; on 2026-12-29, 45 entries matched 409 differences on 382 documents. By kind:
 
 | Kind | Entries | What |
 |---|---|---|
 | Places where the official UBL and CII rules differ | 16 | Our rules follow UBL. KoSIT's R055 for CII lets a CII document leave out the VAT total (BT-110); BR-CO-16, BR-S-08, BR-CO-17, BR-51, BR-53 and BR-17 differ between the CEN UBL and CII Schematron (see above); the CII R046 counts a missing price discount as 0; the CII BR-61 cannot fire without an account element. Most of these entries name documents written as CII from our variants |
-| XML details the model does not see | 8 | Empty elements, which the reader reads as absent (3); elements in places the UBL schema does not allow (2); two VAT totals in the invoice currency, which the model cannot hold (1); the ChargeIndicator spelled `0`, `no` or `123` instead of `false` (2) |
+| XML details the model does not see | 9 | Empty elements, which the reader reads as absent (3); elements in places the UBL schema does not allow (2); two VAT totals in the invoice currency, which the model cannot hold (1); the ChargeIndicator spelled `0`, `no` or `123` instead of `false` (2); an amount whose `currencyID` differs from BT-5, which the model does not keep (R051, 1) |
 | CII structure the model does not keep | 6 | XRechnung CII unit tests: gross-price base quantities (R120, R121, R130), a direct debit spread over several elements (BR-DE-23-b, -24-b, -30, -31), a BIC without its account (BR-DE-25-b), a party identifier written as `ram:ID` instead of `ram:GlobalID` (BR-DEX-04 and -05) |
 | Documents the reader refuses by design | 3 | UBL Order documents, and dates that are not calendar dates (also the XRechnung BR-TMP-6 and -7 tests) |
 | Official rules that cannot fire | 2 | BR-DEC-13 and BR-DEC-15 in UBL: their XPath looks for the currency code inside the amount element |
@@ -153,6 +153,7 @@ To look at one document, find its ID in `var/oracle/documents.json`. The file ne
 | XRechnung chosen by BT-24 | 2 | This library applies the XRechnung rules to a document that claims XRechnung, and only then: BR-DE-21 on a document that does not claim it, DE-R-T02 on Peppol tests that claim it |
 | Official stylesheet crash | 1 | The Peppol stylesheet stops on an empty quantity; the CEN rules are still compared |
 | Terms the model does not have | 1 | A third party payment of the XRechnung Extension (BR-DEX-09), lost when written again |
+| Amounts written without a currency | 1 | Our variants without BT-5, written again: the writer writes each amount in BT-5, so the amounts have no `currencyID`, and BR-CL-03 and CL007 fire beside the BR-05 and R051 of the source |
 | CVD classification list | 1 | The CVD list is not in UNTDID 7143, so the written CVD scenario breaks BR-CL-13, as KoSIT's own CVD test case does |
 
 [docs/countries/de.md](countries/de.md#verification) explains the XRechnung entries.

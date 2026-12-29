@@ -134,6 +134,74 @@ final class ValidatorTest extends TestCase
         self::assertSame([], \array_map(\strval(...), $report->fatals()));
     }
 
+    /**
+     * A document without its invoice currency (BT-5): BR-05 once, and
+     * PEPPOL-EN16931-R051 once for each amount, as the official Peppol rules
+     * report it (one finding per amount element, BT-111 left out).
+     *
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function documentsWithoutInvoiceCurrency(): iterable
+    {
+        // Our fixtures without BT-5. The oracle variants r051-no-invoice-currency (sk-invoice.xml) and
+        // r051-credit-note-no-invoice-currency (dk-credit-note.xml) check the same edit against the official rules.
+        $invoice = \str_replace(
+            "  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>\n",
+            '',
+            (string) \file_get_contents(self::FIXTURES . '/sk-invoice.xml'),
+        );
+        $twoRates = [
+            'BR-05 -',
+            'R051 BT-92 document allowance #1',
+            'R051 BT-110 -',
+            'R051 BT-116 VAT breakdown S 23%', 'R051 BT-117 VAT breakdown S 23%',
+            'R051 BT-116 VAT breakdown S 5%', 'R051 BT-117 VAT breakdown S 5%',
+            'R051 BT-106 -', 'R051 BT-109 -', 'R051 BT-112 -', 'R051 BT-107 -', 'R051 BT-113 -', 'R051 BT-115 -',
+            'R051 BT-131 line 1', 'R051 BT-146 line 1', 'R051 BT-131 line 2', 'R051 BT-146 line 2',
+        ];
+        yield 'UBL invoice' => [$invoice, $twoRates];
+
+        // The credit note has a VAT accounting currency (BT-6): its VAT total in that currency is no R051 amount,
+        // and R055 finds no VAT total in the invoice currency to compare it with.
+        $creditNote = \str_replace(
+            "  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>\n",
+            '',
+            (string) \file_get_contents(self::FIXTURES . '/sk-credit-note.xml'),
+        );
+        yield 'UBL credit note' => [$creditNote, [
+            'BR-05 -',
+            'PEPPOL-EN16931-R055 BT-111 -',
+            'R051 BT-110 -', 'R051 BT-116 VAT breakdown S 23%', 'R051 BT-117 VAT breakdown S 23%',
+            'R051 BT-106 -', 'R051 BT-109 -', 'R051 BT-112 -', 'R051 BT-115 -',
+            'R051 BT-131 line 1', 'R051 BT-146 line 1',
+        ]];
+
+        // CII carries BT-5 as InvoiceCurrencyCode. The rules do not know the syntax and follow UBL, so a CII invoice
+        // gets R051 too, although the Peppol CII rules leave R051 out (they report the missing BT-5 through R053).
+        $cii = \str_replace(
+            "      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>\n",
+            '',
+            (string) \file_get_contents(self::FIXTURES . '/sk-invoice-cii.xml'),
+        );
+        yield 'CII invoice' => [$cii, $twoRates];
+    }
+
+    /** @param list<string> $expected */
+    #[DataProvider('documentsWithoutInvoiceCurrency')]
+    public function testAMissingInvoiceCurrencyBreaksR051OnceForEachAmount(string $xml, array $expected): void
+    {
+        $invoice = (new InvoiceReader())->read($xml)->invoice;
+        self::assertNull($invoice->currency);
+
+        $fatals = Validator::default()->validate($invoice)->fatals();
+
+        self::assertSame($expected, \array_map(
+            static fn(Finding $f): string => \str_replace('PEPPOL-EN16931-R051', 'R051', $f->ruleId)
+                . ($f->ruleId === 'BR-05' ? '' : ' ' . $f->term) . ' ' . ($f->location ?? '-'),
+            $fatals,
+        ));
+    }
+
     public function testTheDefaultRunsTheSlovakRulesForASlovakSeller(): void
     {
         $invoice = ValidInvoices::domestic();

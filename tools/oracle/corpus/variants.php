@@ -224,4 +224,13 @@ return [
         ['remove', $seller . '/cac:PartyLegalEntity/cbc:CompanyID'],
         ['before', $seller . '/cac:PartyName', '<cac:PartyIdentification><cbc:ID schemeID="SEPA">SK00ZZZ000000000001</cbc:ID></cac:PartyIdentification>'],
     ],
+
+    // No invoice currency (BT-5): no amount can be in it, so R051 fires once for each amount; with a VAT accounting
+    // currency (BT-6), R055 finds no VAT total in the invoice currency either.
+    'r051-no-invoice-currency' => [['remove', '/ubl:Invoice/cbc:DocumentCurrencyCode']],
+    'r055-no-invoice-currency-with-vat-currency' => [
+        ['remove', '/ubl:Invoice/cbc:DocumentCurrencyCode'],
+        ['before', '/ubl:Invoice/cbc:BuyerReference', '<cbc:TaxCurrencyCode>CZK</cbc:TaxCurrencyCode>'],
+        ['before', $totals, '<cac:TaxTotal><cbc:TaxAmount currencyID="CZK">3387.50</cbc:TaxAmount></cac:TaxTotal>'],
+    ],
 ];
